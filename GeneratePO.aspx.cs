@@ -300,7 +300,16 @@ namespace LIMS
                             sb.Append("<td colspan='6' style='border:1px solid #ddd; padding:5px; text-align:right; font-weight:bold;'>Total</td>");
 
                             sb.Append("<td colspan='1' style='border:1px solid #ddd; padding:5px; text-align:right; font-weight:bold;'>");
-                            sb.Append(_cm.ToAnyCurrency(Currency, TotalAmount));
+                            if (Currency.Trim().Equals("IDR", StringComparison.OrdinalIgnoreCase))
+                            {
+                                sb.Append(_cm.ToAnyCurrency(Currency, TotalAmount, true));
+                            }
+                            else
+                            {
+                                sb.Append(_cm.ToAnyCurrency(Currency, TotalAmount));
+                            }
+                           
+
                             sb.Append("</td>");
 
                             sb.Append("</tr>");

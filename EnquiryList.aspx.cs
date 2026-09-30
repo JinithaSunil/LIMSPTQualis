@@ -358,7 +358,7 @@ namespace LIMS
 
                 _cm.EnquiryID = Convert.ToInt32(lblEnquiryID.Text);
                 _cm.EnquiryDetailsID = Convert.ToInt32(hdEnquiryDetailsID.Value);
-                _cm.StatusID = 2;//Approve by Purchase
+                _cm.StatusID = 1013;//Approve by Director
                 _cm.ItemCode = lblItemCode.Text;
                 try
                 {

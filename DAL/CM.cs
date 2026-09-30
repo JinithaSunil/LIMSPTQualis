@@ -1,4 +1,5 @@
 ﻿using DocumentFormat.OpenXml.Bibliography;
+using DocumentFormat.OpenXml.VariantTypes;
 using LIMS.Models;
 using System;
 using System.Collections.Generic;
@@ -11821,7 +11822,7 @@ inner join Verification v on v.Code=vn.VendorCode where vq.VendorQuotationID='" 
         public DataTable GetPRHistory(string PRID, string PRStatus)
         {
             sQuery = @"select distinct EmployeeName,EmployeeDepartmentName,DesignationName, PRStatus,ph.userid,
-                    e.ID,DigiSign,ph.CreatedDate as ApprovedDate from PurchaseRequisitiondetails pr
+                    e.ID,DigiSign, DATEADD(MINUTE, 90, ph.CreatedDate) AS ApprovedDate from PurchaseRequisitiondetails pr
                     inner join PRHistory ph on pr.PurchaseRequisitionID = ph.PurchaseRequisitiondetailsID
 					inner join Employees e on e.ID = ph.employeeid
 					inner join EmployeeDepartment ed on ed.EmployeeDepartmentID = e.DepartmentID
@@ -14279,7 +14280,7 @@ where cl.enquiryId='" + InquiryID + "' and cl.sampleID='" + sampleidID + "'";
             dt = GetDataUsingQuery(sQuery);
             return dt;
         }
-        public string ToAnyCurrency(string currencyCode, decimal amount)
+        public string ToAnyCurrency(string currencyCode, decimal amount, bool noDecimal = false)
         {
             string s = "";
             DataTable dt = GetCurrencyDetails(currencyCode);
@@ -14287,12 +14288,25 @@ where cl.enquiryId='" + InquiryID + "' and cl.sampleID='" + sampleidID + "'";
             {
                 // USD
                 CultureInfo Culture = new CultureInfo(dt.Rows[0]["CultureInfo"].ToString());
-                s = amount.ToString("N2", Culture);
+                if (noDecimal)
+                {
+                    amount = Math.Round(
+                        amount,
+                        0,
+                        MidpointRounding.AwayFromZero
+                    );
+
+                    s = amount.ToString("N0", Culture);
+                }
+                else
+                {
+                    s = amount.ToString("N2", Culture);
+                }
             }
 
             return s;
         }
-        public string ToAnyCurrency(decimal amount, int currencyID)
+        public string ToAnyCurrency(decimal amount, int currencyID, bool noDecimal = false)
         {
             string s = "";
             DataTable dt = GetCurrencyDetails(currencyID);
@@ -14300,7 +14314,20 @@ where cl.enquiryId='" + InquiryID + "' and cl.sampleID='" + sampleidID + "'";
             {
                 // USD
                 CultureInfo Culture = new CultureInfo(dt.Rows[0]["CultureInfo"].ToString());
-                s = amount.ToString("N2", Culture);
+                if (noDecimal)
+                {
+                    amount = Math.Round(
+                        amount,
+                        0,
+                        MidpointRounding.AwayFromZero
+                    );
+
+                    s = amount.ToString("N0", Culture);
+                }
+                else
+                {
+                    s = amount.ToString("N2", Culture);
+                }
             }
 
             return s;
@@ -14312,9 +14339,17 @@ where cl.enquiryId='" + InquiryID + "' and cl.sampleID='" + sampleidID + "'";
             if (dt.Rows.Count > 0)
             {
                 CultureInfo Culture = new CultureInfo(dt.Rows[0]["CultureInfo"].ToString());
+                try
+                {
+                    decimal value = decimal.Parse(amount, NumberStyles.Number, Culture);
+                    s = value.ToString("0.00", CultureInfo.InvariantCulture);
 
-                decimal value = decimal.Parse(amount, NumberStyles.Number, Culture);
-                s = value.ToString("0.00", CultureInfo.InvariantCulture);
+                }
+                catch(Exception ex)
+                {
+                    string x = ex.Message;
+                }
+               
             }
 
             return Convert.ToDecimal(s);
@@ -19528,7 +19563,7 @@ WHERE ad.InquiryID  = '" + InquiryID + "'ORDER BY cf.WorkOrderNumber, sampleIDSe
         }
         public DataTable GetPaymentRequisitionHistory(string PaymentRequisitionID, string PRStatus)
         {
-            sQuery = @"select distinct EmployeeName,EmployeeDepartmentName,DesignationName, PRStatus,e.ID,DigiSign,ph.CreatedDate as ApprovedDate from PaymentRequisitionDetails pr
+            sQuery = @"select distinct EmployeeName,EmployeeDepartmentName,DesignationName, PRStatus,e.ID,DigiSign,DATEADD(MINUTE, 90,ph.CreatedDate) as ApprovedDate from PaymentRequisitionDetails pr
                     inner join PaymentRequisitionHistory ph on pr.PaymentRequisitionDetailsID = ph.PaymentRequisitionDetailsID
 					inner join Employees e on e.ID = ph.employeeid
 					inner join EmployeeDepartment ed on ed.EmployeeDepartmentID = e.DepartmentID

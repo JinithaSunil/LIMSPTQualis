@@ -2,38 +2,6 @@
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <script type="text/javascript">
-        function calculatePRRow(element) {
-
-            var row = $(element).closest('tr');
-
-            var totalAmount =
-                parseFloat(row.find('.total-amount').val()) || 0;
-
-            var amountPaid =
-                parseFloat(row.find('.amount-paid').val()) || 0;
-
-            var debitAmount =
-                parseFloat(row.find('.debit-amount').val()) || 0;
-
-            var remaining =
-                totalAmount - amountPaid;
-
-            var difference =
-                remaining - debitAmount;
-            alert(totalAmount + ":" + amountPaid + ":" + debitAmount + ":" + remaining);
-            // No difference
-            if (Math.abs(difference) < 0.01) {
-                difference = 0;
-            }
-
-            // Credit cannot be negative
-            var creditAmount =
-                difference > 0 ? difference : 0;
-
-            row.find('.credit-amount').val(
-                creditAmount.toFixed(2)
-            );
-        }
 
         function selectAllPRs(source) {
 
@@ -180,6 +148,24 @@
                                     <b>Amount Paid</b>
                                     <asp:TextBox ID="txtAmountPaid" runat="server" CssClass="form-control" Enabled="false" Placeholder="Previous Paid"></asp:TextBox>
                                 </div>
+                                <div class="col-sm-3">
+                                    <b>Total Debit</b>
+                                    <asp:TextBox ID="txtTotalDebit" runat="server" CssClass="form-control" Enabled="false" Placeholder="Total Debit"></asp:TextBox>
+                                </div>
+                                <div class="col-sm-3">
+                                    <b>Total Credit</b>
+                                    <asp:TextBox ID="txtTotalCredit" runat="server" CssClass="form-control" Enabled="false" Placeholder="Total Credit"></asp:TextBox>
+                                </div>
+                                <div class="col-sm-2">
+                                    <br />
+                                    <asp:Button ID="btnSave"
+                                        runat="server"
+                                        Text="SAVE PAYMENT"
+                                        CssClass="btn btn-primary"
+                                        CausesValidation="false"
+                                        UseSubmitBehavior="false"
+                                        OnClick="btnSave_Click1" />
+                                </div>
                             </div>
 
                             <div class="row">
@@ -270,9 +256,8 @@
                                                             ID="txtDebitPayAmount"
                                                             runat="server"
                                                             CssClass="form-control form-control-sm debit-amount"
-                                                            onkeyup="calculatePRRow(this)"
-                                                            onchange="calculatePRRow(this)">
-                                                            </asp:TextBox>
+                                                            OnTextChanged="txtDebitPayAmount_TextChanged" AutoPostBack="true">
+                                                        </asp:TextBox>
                                                     </div>
 
 
@@ -323,8 +308,7 @@
                                                             runat="server"
                                                             CssClass="form-control form-control-sm credit-amount"
                                                             Text='<%# Eval("TotalAmount", "{0:0.00}") %>'
-                                                            onkeyup="calculatePRRow(this)"
-                                                            onchange="calculatePRRow(this)">
+                                                            OnTextChanged="txtCreditPayAmount_TextChanged" AutoPostBack="true">
                                                         </asp:TextBox>
 
                                                     </div>
@@ -377,17 +361,7 @@
                 </div>
                 <div class="row-clearfix">
 
-                    <div class="col-sm-3">
-                        <br />
-                        <asp:Button ID="btnSave"
-                            runat="server"
-                            Text="SAVE TEST"
-                            CssClass="btn btn-danger"
-                            CausesValidation="false"
-                            UseSubmitBehavior="false"
-                            OnClick="btnSave_Click1" Visible="true" />
 
-                    </div>
                     <br>
                 </div>
 

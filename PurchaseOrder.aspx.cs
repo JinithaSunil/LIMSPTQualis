@@ -441,6 +441,7 @@ namespace LIMS
             }
 
             grandTotal = subTotal + additionalCharges + vatTotal;
+            grandTotal = Math.Round(grandTotal);
 
             if (gvPO.FooterRow != null)
             {
@@ -480,6 +481,20 @@ namespace LIMS
                 lblAdditionalCharges1.Text = additionalChargeDescription;
                 lblAdditionalCharges.Text = _cm.FormatCurrency(additionalCharges, txtcurrency.Text);
                 if (lblGrandTotal != null) lblGrandTotal.Text = _cm.FormatCurrency(grandTotal, txtcurrency.Text);// grandTotal.ToString("0.00");
+                if (txtcurrency.Text.Trim().Equals("IDR", StringComparison.OrdinalIgnoreCase))
+                {
+                    decimal formattedTotal = _cm.ToAnyCurrencyToDecimal(
+                        lblGrandTotal.Text,
+                        txtcurrency.Text
+                    );
+
+                    lblGrandTotal.Text = Math.Round(
+                        formattedTotal,
+                        0,
+                        MidpointRounding.AwayFromZero
+                    ).ToString("#,##0");
+                }
+
                 DateTime Today = DateTime.Now.AddHours(1.5);
                 txtDate.Text = Today.ToString("dd/MMM/yyyy");
             }
@@ -694,7 +709,14 @@ namespace LIMS
                     {
                         _cm.GrandTotal = _cm.ToAnyCurrencyToDecimal("0.0",txtcurrency.Text);
                     }
-
+                    if (txtcurrency.Text.Trim().Equals("IDR", StringComparison.OrdinalIgnoreCase))
+                    {
+                        _cm.GrandTotal = Math.Round(
+                            _cm.GrandTotal,
+                            0,
+                            MidpointRounding.AwayFromZero
+                        );
+                    }
                     if (lblVAT != null)
                     {
                         if(lblVAT.Text != "")
