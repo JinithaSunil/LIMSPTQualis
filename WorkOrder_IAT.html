@@ -1,0 +1,731 @@
+<!--<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>Booking Form - {DocNo}</title>
+    <style>
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 11pt;
+            color: #000;
+            margin: 0;
+            padding: 0;
+            background: #e5e5e5;
+        }
+
+        .page {
+            background: #fff;
+            width: 210mm;
+            min-height: 297mm;
+            margin: 12px auto;
+            padding: 18mm 16mm;
+            box-sizing: border-box;
+            box-shadow: 0 0 6px rgba(0,0,0,0.15);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .page-content {
+            flex: 1;
+        }
+
+        .header {
+            display: table;
+            width: 100%;
+            margin-bottom: 6px;
+        }
+
+            .header .logo-cell {
+                display: table-cell;
+                width: 90px;
+                vertical-align: middle;
+            }
+
+                .header .logo-cell img {
+                    height: 70px;
+                    width: 130px;
+                }
+
+            .header .text-cell {
+                display: table-cell;
+                vertical-align: middle;
+                text-align: center;
+            }
+
+            .header h1 {
+                font-size: 14pt;
+                margin: 0 0 2px 0;
+                letter-spacing: 0.5px;
+            }
+
+            .header .company {
+                font-weight: bold;
+                font-size: 11pt;
+            }
+
+            .header .company-addr {
+                font-size: 9pt;
+                color: #333;
+            }
+
+        .hr-thick {
+            border: none;
+            border-top: 3px solid #000;
+            margin: 6px 0 14px 0;
+        }
+
+        table.top-info {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 10px;
+            font-size: 10.5pt;
+        }
+
+            table.top-info td {
+                padding: 2px 4px;
+            }
+
+                table.top-info td.label {
+                    font-weight: bold;
+                    width: 22%;
+                }
+
+        table.form-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 14px;
+            font-size: 10.5pt;
+        }
+
+            table.form-table td {
+                border: 1px solid #000;
+                padding: 6px 8px;
+                vertical-align: top;
+            }
+
+                table.form-table td.label {
+                    font-weight: bold;
+                    width: 22%;
+                    background: #fafafa;
+                }
+
+                table.form-table td.label-sm {
+                    font-weight: bold;
+                    width: 14%;
+                    background: #fafafa;
+                }
+
+        .section-title {
+            text-align: center;
+            font-weight: bold;
+            font-size: 10.5pt;
+            border: 1px solid #000;
+            border-bottom: none;
+            padding: 6px;
+            background: #fafafa;
+        }
+
+        .chk {
+            display: inline-block;
+            margin-right: 4px;
+            white-space: nowrap;
+        }
+
+        .chk-glyph {
+            font-family: "Segoe UI Symbol", "Segoe UI", Arial, sans-serif;
+            font-size: 12.5pt;
+            vertical-align: -1px;
+        }
+
+        .chk-label {
+            font-size: 10.5pt;
+        }
+
+        .chk-sep {
+            display: inline-block;
+            width: 22px;
+        }
+
+        .sign-table {
+            width: 100%;
+            margin-top: 30px;
+            font-size: 13px;
+            border-collapse: collapse;
+        }
+
+            .sign-table td {
+                width: 50%;
+                vertical-align: top;
+                padding: 2px 8px;
+            }
+
+        .sign-space {
+            height: 70px;
+        }
+
+        .contact-note {
+            font-size: 8pt;
+            margin-top: 20px;
+        }
+
+        .page-no {
+            text-align: center;
+            font-size: 9pt;
+            margin-top: 16px;
+        }
+
+        .footer {
+            margin-top: 4px;
+            padding-top: 6px;
+            border-top: 1px solid #000;
+            font-size: 8.5pt;
+            display: table;
+            width: 100%;
+        }
+
+            .footer .f-cell {
+                display: table-cell;
+                width: 33.33%;
+            }
+
+            .footer .f-center {
+                text-align: center;
+            }
+
+            .footer .f-right {
+                text-align: right;
+            }
+
+        .remark-box {
+            border: 1px solid #000;
+            padding: 10px 12px;
+            font-size: 9.5pt;
+            margin-top: 10px;
+        }
+
+            .remark-box ol {
+                margin: 0;
+                padding-left: 18px;
+            }
+
+            .remark-box li {
+                margin-bottom: 4px;
+            }
+
+        table.tc-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 9pt;
+            margin-top: 8px;
+        }
+
+            table.tc-table th, table.tc-table td {
+                border: 1px solid #000;
+                padding: 5px 7px;
+                text-align: left;
+                vertical-align: top;
+            }
+
+            table.tc-table th {
+                background: #fafafa;
+            }
+
+            table.tc-table td.desc-col {
+                width: 20%;
+                font-weight: bold;
+            }
+
+        @media print {
+            body {
+                background: #fff;
+            }
+
+            .page {
+                margin: 0;
+                box-shadow: none;
+                page-break-after: always;
+            }
+
+                .page:last-child {
+                    page-break-after: avoid;
+                }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="page">
+
+        <div class="page-content">
+
+            <div class="header">
+                <div class="logo-cell"><img src="F:/Purchase Requisition/LIMSPTQualis/assets/img/logo.png" alt="PT Qualis Indonesia" /></div>
+                <div class="text-cell">
+                    <h1>LEMBAGA INSPEKSI PT QUALIS INDONESIA</h1>
+                    <div class="company-addr">Jl. Pajajaran No.17 Kel. Gandasari, Kec. Jatiuwung, Tangerang, Banten 15137</div>
+                    <div class="company-addr">Phone: (021) 55652583 &ndash; 55652586&nbsp;&nbsp;&nbsp;Fax.: (021) 55652489</div>
+                </div>
+            </div>
+            <hr class="hr-thick" />
+
+            <table style="width:100%; font-family:Arial, sans-serif; font-size:13px;">
+                <tr><td colspan="2" style="text-align:center; font-weight:bold; font-size:18px;">WORK ORDER</td></tr>
+                <tr><td colspan="2" style="text-align:center;">Letter No.: {WONumber}</td></tr>
+            </table>
+            <br />
+            <table style="font-size:13px;">
+                <tr><td style="width:120px;">Date</td><td>: {Tanggal}</td></tr>
+                <tr><td>Attachment</td><td>: {Lampiran}</td></tr>
+                <tr><td>Subject</td><td>: {Perihal}</td></tr>
+            </table>
+            <br />
+            <p>In relation to the inspection activity conducted by Lembaga Inspeksi PT Qualis Indonesia, with the following details:</p>
+            <table style="font-size:13px;">
+                <tr><td style="width:180px;">Company Name</td><td>: {NamaPerusahaan}</td></tr>
+                <tr><td>Company Address</td><td>: {AlamatPerusahaan}</td></tr>
+                <tr><td>Product</td><td>: {Produk}</td></tr>
+                <tr><td>PO Number</td><td>: {PONumber}</td></tr>
+                <tr><td>Quantity</td><td>: {Quantity}</td></tr>
+                <tr><td>Inspection Date</td><td>: {TanggalInspeksi}</td></tr>
+                <tr><td>Contact Person</td><td>: {ContactPerson}</td></tr>
+                <tr><td>Inspection Address</td><td>: {AlamatInspeksi}</td></tr>
+            </table>
+            <br />
+            <p>The following inspectors are assigned to carry out this inspection:</p>
+            <table style="font-size:13px;">
+                {InspectorRows}
+            </table>
+            <br />
+            <p>This Work Order is issued for use as required. Should you have any questions regarding this letter, please contact us. Thank you for your cooperation.</p>
+
+            <table class="sign-table">
+                <tr>
+                    <td>Approved by,<br />PT. Qualis Indonesia<br />Date : {ApprovedDate}</td>
+                    <td style="text-align:right;"><br />Sincerely,</td>
+                </tr>
+                <tr>
+                    <td class="sign-space"></td>
+                    <td class="sign-space"></td>
+                </tr>
+                <tr>
+                    <td><u>( {ApproverName} )</u><br />Inspection Manager</td>
+                    <td style="text-align:right;"><u>( {SignerName} )</u><br />Operations Supervisor</td>
+                </tr>
+            </table>
+
+            <div class="contact-note">
+                Contact Person Lembaga Inspeksi PT Qualis Indonesia<br />
+                {QualisContact}
+            </div>
+        </div>
+
+        <div style="text-align:center; font-size:9pt; margin-top:16px;">{Page}</div>
+        <div class="footer">
+            <div class="f-cell">Doc. No.: {DocumentNo}</div>
+            <div class="f-cell f-center">Revision No.: {Revision}</div>
+            <div class="f-cell f-right">Effective Date: {IssueDate}</div>
+        </div>
+
+    </div>
+
+</body>
+</html>-->
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8" />
+    <title>Work Order - {DocNo}</title>
+    <style>
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 11pt;
+            color: #000;
+            margin: 0;
+            padding: 0;
+            background: #e5e5e5;
+        }
+
+        .page {
+            background: #fff;
+            width: 210mm;
+            min-height: 297mm;
+            margin: 12px auto;
+            padding: 18mm 16mm;
+            box-sizing: border-box;
+            box-shadow: 0 0 6px rgba(0, 0, 0, 0.15);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .page-content {
+            flex: 1;
+        }
+
+        .header {
+            display: table;
+            width: 100%;
+            margin-bottom: 6px;
+        }
+
+            .header .logo-cell {
+                display: table-cell;
+                width: 90px;
+                vertical-align: middle;
+            }
+
+                .header .logo-cell img {
+                    height: 70px;
+                    width: 130px;
+                }
+
+            .header .text-cell {
+                display: table-cell;
+                vertical-align: middle;
+                text-align: center;
+            }
+
+            .header h1 {
+                font-size: 14pt;
+                margin: 0 0 2px 0;
+                letter-spacing: 0.5px;
+            }
+
+            .header .company-addr {
+                font-size: 9pt;
+                color: #333;
+            }
+
+        .hr-thick {
+            border: none;
+            border-top: 3px solid #000;
+            margin: 6px 0 14px 0;
+        }
+
+        .pair {
+            margin-bottom: 10px;
+        }
+
+        .pair-en {
+            font-style: italic;
+            font-size: 12px;
+            color: #1a1a1a;
+        }
+
+        .info-table {
+            width: 100%;
+            font-size: 13px;
+            border-collapse: collapse;
+        }
+
+            .info-table td {
+                padding: 2px 0;
+                vertical-align: top;
+            }
+
+                .info-table td:first-child {
+                    width: 180px;
+                }
+
+        .label-en {
+            font-style: italic;
+            font-size: 12px;
+            color: #1a1a1a;
+        }
+
+        .sign-table {
+            width: 100%;
+            margin-top: 30px;
+            font-size: 13px;
+            border-collapse: collapse;
+        }
+
+            .sign-table td {
+                width: 50%;
+                vertical-align: top;
+                padding: 2px 8px;
+            }
+
+        .sign-space {
+            height: 70px;
+        }
+
+        .contact-note {
+            font-size: 8pt;
+            margin-top: 20px;
+        }
+
+        .page-no {
+            text-align: center;
+            font-size: 9pt;
+            margin-top: 16px;
+        }
+
+        .footer {
+            margin-top: 4px;
+            padding-top: 6px;
+            border-top: 1px solid #000;
+            font-size: 8.5pt;
+            display: table;
+            width: 100%;
+        }
+
+            .footer .f-cell {
+                display: table-cell;
+                width: 33.33%;
+            }
+
+            .footer .f-center {
+                text-align: center;
+            }
+
+            .footer .f-right {
+                text-align: right;
+            }
+
+        @media print {
+            body {
+                background: #fff;
+            }
+
+            .page {
+                margin: 0;
+                box-shadow: none;
+                page-break-after: always;
+            }
+
+                .page:last-child {
+                    page-break-after: avoid;
+                }
+        }
+
+        .subtitle-id {
+            text-align: center;
+            font-weight: bold;
+            font-size: 18px;
+        }
+
+        .subtitle-en {
+            text-align: center;
+            font-style: italic;
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+
+        .letter-no-id {
+            text-align: center;
+            font-size: 13px;
+        }
+
+        .letter-no-en {
+            text-align: center;
+            font-style: italic;
+            font-size: 12px;
+            margin-bottom: 8px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="page">
+
+        <div class="page-content">
+
+            <div class="header">
+                <div class="logo-cell">
+                    <img src="F:/Purchase Requisition/LIMSPTQualis/assets/img/logo.png" alt="PT Qualis Indonesia" />
+                </div>
+                <div class="text-cell">
+                    <h1>LEMBAGA INSPEKSI PT QUALIS INDONESIA</h1>
+                    <div class="company-addr">Jl. Pajajaran No.17 Kel. Gandasari, Kec. Jatiuwung, Tangerang, Banten 15137</div>
+                    <div class="company-addr">Phone: (021) 55652583 &ndash; 55652586&nbsp;&nbsp;&nbsp;Fax.: (021) 55652489</div>
+                </div>
+            </div>
+            <hr class="hr-thick" />
+
+            <table style="width:100%; font-family:Arial, sans-serif;">
+                <tr>
+                    <td class="subtitle-id">PERINTAH KERJA</td>
+                </tr>
+                <tr>
+                    <td class="letter-no-id">Nomor Surat: {WONumber}</td>
+                </tr>
+            </table>
+
+            <br />
+
+            <table class="info-table">
+                <tr>
+                    <td>Tanggal</td>
+                    <td>: {Tanggal}</td>
+                </tr>
+                <tr>
+                    <td class="label-en">Date</td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td>Lampiran</td>
+                    <td>: {Lampiran}</td>
+                </tr>
+                <tr>
+                    <td class="label-en">Attachment</td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td>Perihal</td>
+                    <td>: {Perihal}</td>
+                </tr>
+                <tr>
+                    <td class="label-en">Subject</td>
+                    <td></td>
+                </tr>
+            </table>
+
+            <br />
+
+            <div class="pair">
+                <div>
+                    Sehubungan dengan kegiatan inspeksi untuk tujuan inspeksi di Lembaga Inspeksi PT Qualis
+                    Indonesia dengan rincian sebagai berikut :
+                </div>
+                <div class="pair-en">Regarding inspection activities for inspection purposes at the PT Qualis Indonesia Inspection Institute, the details are as follows:</div>
+            </div>
+
+            <table class="info-table">
+                <tr>
+                    <td>Nama Perusahaan</td>
+                    <td>: {NamaPerusahaan}</td>
+                </tr>
+                <tr>
+                    <td class="label-en">Company Name</td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td>Alamat Perusahaan</td>
+                    <td>: {AlamatPerusahaan}</td>
+                </tr>
+                <tr>
+                    <td class="label-en">Company Address</td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td>Produk</td>
+                    <td>: {Produk}</td>
+                </tr>
+                <tr>
+                    <td class="label-en">Product</td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td>Nomor PO</td>
+                    <td>: {PONumber}</td>
+                </tr>
+                <tr>
+                    <td class="label-en">PO Number</td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td>Kuantitas</td>
+                    <td>: {Quantity}</td>
+                </tr>
+                <tr>
+                    <td class="label-en">Quantity</td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td>Tanggal Inspeksi</td>
+                    <td>: {TanggalInspeksi}</td>
+                </tr>
+                <tr>
+                    <td class="label-en">Inspection Date</td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td>Narahubung</td>
+                    <td>: {ContactPerson}</td>
+                </tr>
+                <tr>
+                    <td class="label-en">Contact Person</td>
+                    <td></td>
+                </tr>
+                <tr>
+                    <td>Alamat Inspeksi</td>
+                    <td>: {AlamatInspeksi}</td>
+                </tr>
+                <tr>
+                    <td class="label-en">Inspection Address</td>
+                    <td></td>
+                </tr>
+            </table>
+
+            <br />
+
+            <div class="pair">
+                <div>Dengan ini berikut Inspektur yang bertugas untuk melakukan inspeksi :</div>
+                <div class="pair-en">Hereby the following Inspectors are tasked with carrying out inspections:</div>
+            </div>
+
+            <table class="info-table" style="margin-top:6px;">
+                {InspectorRows}
+            </table>
+
+            <br />
+
+            <div class="pair">
+                <div>
+                    Demikian Surat Perintah Kerja ini dibuat untuk dipergunakan seperlunya. Jika ada hal lain
+                    yang perlu diklarifikasikan mengenai surat ini silahkan menghubungi kami. Terima kasih
+                    atas perhatian dan kerjasamanya.
+                </div>
+                <div class="pair-en">This Work Order Letter is hereby prepared for your use as necessary. If you have any further questions regarding this letter, please contact us. Thank you for your attention and cooperation.</div>
+            </div>
+
+            <table class="sign-table">
+                <tr>
+                    <td>
+                        Disetujui oleh,<br />
+                        PT. Qualis Indonesia<br />
+                        Tanggal : {ApprovedDate}<br />
+                        <span class="label-en">Approved by,<br />PT. Qualis Indonesia<br />Date : {ApprovedDate}</span>
+                    </td>
+                    <td style="text-align:right;">
+                        Hormat kami,<br /><br />
+                        <span class="label-en">Sincerely,</span>
+                    </td>
+                </tr>
+                <tr>
+                    <td class="sign-space"></td>
+                    <td class="sign-space"></td>
+                </tr>
+                <tr>
+                    <td>
+                        <u>( {ApproverName} )</u><br />
+                        Manajer Inspeksi<br />
+                        <span class="label-en">Inspection Manager</span>
+                    </td>
+                    <td style="text-align:right;">
+                        <u>( {SignerName} )</u><br />
+                        Supervisor Operasional<br />
+                        <span class="label-en">Operations Supervisor</span>
+                    </td>
+                </tr>
+            </table>
+
+            <div class="contact-note">
+                Narahubung Lembaga Inspeksi PT Qualis Indonesia<br />
+                <span class="label-en">Contact Person Lembaga Inspeksi PT Qualis Indonesia</span><br />
+                {QualisContact}
+            </div>
+        </div>
+
+        <div class="page-no">{Page}</div>
+        <div class="footer">
+            <div class="f-cell">Doc. No.: {DocumentNo}</div>
+            <div class="f-cell f-center">Revision No.: {Revision}</div>
+            <div class="f-cell f-right">Effective Date: {IssueDate}</div>
+        </div>
+
+    </div>
+
+</body>
+</html>

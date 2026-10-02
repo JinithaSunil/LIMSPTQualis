@@ -1,0 +1,791 @@
+﻿using DocumentFormat.OpenXml;
+using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Wordprocessing;
+using OpenXmlPowerTools;
+using Syncfusion.DocIO;
+using Syncfusion.DocIO.DLS;
+using Syncfusion.DocIORenderer;
+using Syncfusion.Pdf;
+using System;
+using System.Collections.Generic;
+using System.Configuration;
+using System.Data;
+using System.Data.SqlClient;
+using System.IO;
+using System.Linq;
+
+using System.Text;
+using System.Web;
+using System.Web.UI;
+using System.Web.UI.WebControls;
+using Break = DocumentFormat.OpenXml.Wordprocessing.Break;
+using DataTable = System.Data.DataTable;
+using FontSize = DocumentFormat.OpenXml.Wordprocessing.FontSize;
+using ListItem = System.Web.UI.WebControls.ListItem;
+using OpenXmlText = DocumentFormat.OpenXml.Wordprocessing.Text;
+
+namespace LIMS
+{
+    public partial class UploadCalibration : System.Web.UI.Page
+    {
+        string connectionString = ConfigurationManager.ConnectionStrings["CM"].ConnectionString;
+        DAL.CM _cm = new DAL.CM();
+
+        protected void Page_Load(object sender, EventArgs e)
+        {
+            string licenseKey = "Ngo9BigBOggjGyl/VkV+XU9AclRDX3xKf0x/TGpQb19xflBPallYVBYiSV9jS3hTc0RnWX5cd3FcTmBdV091XA==";
+            Syncfusion.Licensing.SyncfusionLicenseProvider.RegisterLicense(licenseKey);
+
+            if (!IsPostBack)
+            {
+                if (Request.QueryString["s"] != null)
+                {
+                    _cm.sampleId = Convert.ToInt32(Request.QueryString["s"].ToLower());
+                    lblSampleID.Text = Request.QueryString["s"].ToLower();
+                }
+                if (Request.QueryString["r"] != null)
+                {
+                    _cm.ReportID = Request.QueryString["r"];
+                    lblReportID.Text = _cm.ReportID;
+                }
+
+                DataTable dt1 = _cm.getReportQuery(lblReportID.Text);
+                string template = dt1.Rows[0]["Template"].ToString();
+                if (template == "" || template == "Null")
+                {
+                    Page.ClientScript.RegisterStartupScript(this.GetType(), "Scripts", "<script> alert('No Template Found of this Record.');</script>");
+                }
+
+                upperDataLoad();
+
+                string SampleUID = "SID=" + lblSampleID.Text + "_RPID=" + lblReportID.Text;
+                string pathOut = Server.MapPath("~/Reports/");
+                bool reportExists = File.Exists(Path.Combine(pathOut, "TestReport-" + SampleUID + ".pdf"));
+
+                btnDownload.Visible = reportExists;
+                btnPreView.Visible = reportExists;
+                FileUploadDiv.Visible = reportExists;
+            }
+        }
+
+        //private void BindEquipmentCheckboxes()
+        //{
+        //    int DepartmentId = Convert.ToInt32(Session["DeptID"].ToString());
+        //    string query = "SELECT * FROM Calibration_Equipment WHERE DepartmentId = @DepartmentId";
+
+        //    using (SqlConnection con = new SqlConnection(connectionString))
+        //    {
+        //        using (SqlCommand cmd = new SqlCommand(query, con))
+        //        {
+        //            cmd.Parameters.AddWithValue("@DepartmentId", DepartmentId);
+        //            con.Open();
+        //            SqlDataReader reader = cmd.ExecuteReader();
+        //            chkEquipmentList.DataSource = reader;
+        //            chkEquipmentList.DataTextField = "Equipment";
+        //            chkEquipmentList.DataValueField = "EpID";
+        //            chkEquipmentList.DataBind();
+        //            con.Close();
+        //        }
+        //    }
+        //}
+
+        private void CheckSavedEquipment(string equipmentIdsCSV)
+        {
+            if (string.IsNullOrWhiteSpace(equipmentIdsCSV))
+                return;
+
+            var savedIds = equipmentIdsCSV
+                .Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(id => id.Trim())
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+            //foreach (ListItem item in chkEquipmentList.Items)
+            //{
+            //    if (savedIds.Contains(item.Value.Trim()))
+            //    {
+            //        item.Selected = true;
+            //    }
+            //}
+        }
+        private string GetVal(DataRow row, string columnName)
+        {
+            if (row.Table.Columns.Contains(columnName) && row[columnName] != DBNull.Value)
+                return row[columnName].ToString();
+            return "";
+        }
+
+        private string GetDateVal(DataRow row, string columnName)
+        {
+            DateTime d;
+            if (DateTime.TryParse(GetVal(row, columnName), out d))
+                return d.ToString("yyyy-MM-dd");
+            return "";
+        }
+
+        private void upperDataLoad()
+        {
+            int sampleId = Convert.ToInt32(lblSampleID.Text);
+            int reportID = Convert.ToInt32(lblReportID.Text);
+
+            _cm.sampleId = sampleId;
+            _cm.ReportID = reportID.ToString();
+
+            DataTable dtReport = _cm.getReportQuery(lblReportID.Text);
+            if (dtReport != null && dtReport.Rows.Count > 0 && dtReport.Columns.Contains("ReportName"))
+            {
+                lblReportName.Text = dtReport.Rows[0]["ReportName"].ToString();
+            }
+
+            DataTable dt1 = _cm.Getdataforseriesandreportid_calibration(_cm);
+            DataTable dt2 = _cm.GetExistingdata_calibration(_cm);
+            bool found = false;
+
+            if (dt1 != null && dt1.Rows.Count > 0)
+            {
+                found = true;
+                DataRow r1 = dt1.Rows[0];
+                txtToolName.Text = GetVal(r1, "InstrumentName");
+                txtModelType.Text = GetVal(r1, "InstrumentType");
+                txtCalibrationLocation.Text = GetVal(r1, "Place");
+                txtSeriesNo.Text = GetVal(r1, "SerialNumber");
+            }
+
+            if (dt2 != null && dt2.Rows.Count > 0)
+            {
+                found = true;
+                DataRow r2 = dt2.Rows[0];
+
+                txtCertificateNo.Text = GetVal(r2, "CertificateNo");
+                txtCalibrationDate.Text = GetDateVal(r2, "CalibrationDate");
+                txtToolName.Text = GetVal(r2, "ToolName");
+                txtCalibrationLocation.Text = GetVal(r2, "CalibrationLocation");
+                txtSeriesNo.Text = GetVal(r2, "NoSeries");
+                txtCalibrationMethod.Text = GetVal(r2, "CalibrationMethod");
+                txtModelType.Text = GetVal(r2, "Model");
+                txtReference.Text = GetVal(r2, "Reference");
+                txtCapacity.Text = GetVal(r2, "Capacity");
+                txtRoomTempBegin.Text = GetVal(r2, "RoomTemperatureBegining");
+                txtRoomTempEnd.Text = GetVal(r2, "RoomTemperatureEnd");
+                txtAccuracy.Text = GetVal(r2, "Accuracy");
+                txtHumidityBegin.Text = GetVal(r2, "HumidityBegining");
+                txtHumidityEnd.Text = GetVal(r2, "HumidityEnd");
+                txtOwner.Text = GetVal(r2, "OwnerName");
+                txtAddress.Text = GetVal(r2, "Address");
+            }
+
+            if (!found)
+            {
+                Page.ClientScript.RegisterStartupScript(this.GetType(), "Scripts", "<script> alert('Record Not Found!');</script>");
+            }
+        }
+
+        private DataTable GetSavedResults()
+        {
+            DataTable dt = new DataTable();
+            using (SqlConnection conn = new SqlConnection(connectionString))
+            using (SqlCommand cmd = new SqlCommand(@"SELECT * FROM TestResultsLED WHERE SampleID = @SampleID and ReportID = @ReportID", conn))
+            {
+                cmd.Parameters.AddWithValue("@SampleID", lblSampleID.Text);
+                cmd.Parameters.AddWithValue("@ReportID", lblReportID.Text);
+                using (SqlDataAdapter da = new SqlDataAdapter(cmd))
+                {
+                    conn.Open();
+                    da.Fill(dt);
+                    conn.Close();
+                }
+            }
+            return dt;
+        }
+
+        private List<string> GetEquipmentNamesAsList(string equipmentIds)
+        {
+            var equipmentList = new List<string>();
+
+            if (string.IsNullOrEmpty(equipmentIds))
+                return equipmentList;
+
+            try
+            {
+                using (SqlConnection conn = new SqlConnection(connectionString))
+                {
+                    string[] ids = equipmentIds.Split(',').Select(id => id.Trim()).Where(id => !string.IsNullOrEmpty(id)).ToArray();
+
+                    if (ids.Length == 0)
+                        return equipmentList;
+
+                    string parameterPlaceholders = string.Join(",", ids.Select((_, index) => $"@id{index}"));
+
+                    string query = $@"SELECT * FROM Calibration_Equipment WHERE EpID IN ({parameterPlaceholders}) ORDER BY EpID";
+
+                    using (SqlCommand cmd = new SqlCommand(query, conn))
+                    {
+                        for (int i = 0; i < ids.Length; i++)
+                        {
+                            cmd.Parameters.AddWithValue($"@id{i}", ids[i]);
+                        }
+
+                        conn.Open();
+                        using (SqlDataReader reader = cmd.ExecuteReader())
+                        {
+                            while (reader.Read())
+                            {
+                                equipmentList.Add(reader["Equipment"].ToString());
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Error getting equipment names: {ex.Message}");
+            }
+
+            return equipmentList;
+        }
+
+        private string GetSafeString(DataRow row, string columnName)
+        {
+            try
+            {
+                if (row.Table.Columns.Contains(columnName) && row[columnName] != DBNull.Value)
+                {
+                    return row[columnName].ToString();
+                }
+                return "[Not Found]";
+            }
+            catch
+            {
+                return "[Error]";
+            }
+        }
+
+        private string FormatDate(string dateString)
+        {
+            if (string.IsNullOrEmpty(dateString))
+                return string.Empty;
+
+            try
+            {
+                DateTime date;
+                if (DateTime.TryParse(dateString, out date))
+                {
+                    return date.ToString("dd/MM/yyyy");
+                }
+                return dateString;
+            }
+            catch
+            {
+                return dateString;
+            }
+        }
+
+        private void ReplacePlaceholdersInParagraph(Paragraph paragraph, Dictionary<string, string> replacements)
+        {
+            var runs = paragraph.Descendants<Run>().ToList();
+            if (runs.Count == 0) return;
+
+            string fullText = string.Concat(runs.Select(r => r.InnerText));
+            if (string.IsNullOrEmpty(fullText)) return;
+
+            bool matched = false;
+            string newText = fullText;
+            foreach (var kvp in replacements)
+            {
+                if (!string.IsNullOrEmpty(kvp.Key) && newText.Contains(kvp.Key))
+                {
+                    newText = newText.Replace(kvp.Key, kvp.Value ?? string.Empty);
+                    matched = true;
+                }
+            }
+
+            if (!matched) return;
+
+            RunProperties rPr = runs[0].RunProperties != null
+                ? (RunProperties)runs[0].RunProperties.CloneNode(true)
+                : null;
+
+            for (int i = 1; i < runs.Count; i++)
+            {
+                runs[i].Remove();
+            }
+
+            Run firstRun = runs[0];
+            firstRun.RemoveAllChildren<OpenXmlText>();
+            firstRun.RemoveAllChildren<RunProperties>();
+            if (rPr != null)
+            {
+                firstRun.PrependChild(rPr);
+            }
+            firstRun.AppendChild(new OpenXmlText(newText) { Space = SpaceProcessingModeValues.Preserve });
+        }
+
+        /// <summary>Applies placeholder replacement to every paragraph inside a container (body, header, footer).</summary> ///
+        private void ReplaceTextInElement(OpenXmlElement container, Dictionary<string, string> replacements)
+        {
+            if (container == null) return;
+
+            foreach (var paragraph in container.Descendants<Paragraph>().ToList())
+            {
+                ReplacePlaceholdersInParagraph(paragraph, replacements);
+            }
+        }
+
+        /// <summary>Equivalent of ReplaceInAllHeaders - walks every header/footer part in the document.</summary> ///
+        private void ReplaceInAllHeadersAndFooters(MainDocumentPart mainPart, Dictionary<string, string> replacements)
+        {
+            foreach (var headerPart in mainPart.HeaderParts)
+            {
+                ReplaceTextInElement(headerPart.Header, replacements);
+            }
+
+            foreach (var footerPart in mainPart.FooterParts)
+            {
+                ReplaceTextInElement(footerPart.Footer, replacements);
+            }
+        }
+
+        private void ReplaceEquipmentPlaceholder(MainDocumentPart mainPart, List<string> equipmentNames)
+        {
+            if (equipmentNames == null || equipmentNames.Count == 0) return;
+
+            Body body = mainPart.Document.Body;
+
+            Paragraph targetParagraph = body.Descendants<Paragraph>()
+                .FirstOrDefault(p => string.Concat(p.Descendants<OpenXmlText>().Select(t => t.Text)).Contains("{Equipment}"));
+
+            if (targetParagraph == null) return;
+
+            var templateRun = targetParagraph.Descendants<Run>().FirstOrDefault();
+
+            RunProperties rPrTemplate = templateRun?.RunProperties != null ? (RunProperties)templateRun.RunProperties.CloneNode(true) : null;
+            ParagraphProperties pPrTemplate = targetParagraph.ParagraphProperties != null ? (ParagraphProperties)targetParagraph.ParagraphProperties.CloneNode(true) : null;
+            OpenXmlElement insertAfterElement = targetParagraph;
+
+            for (int i = 0; i < equipmentNames.Count; i++)
+            {
+                Paragraph newPara = new Paragraph();
+                if (pPrTemplate != null)
+                    newPara.ParagraphProperties = (ParagraphProperties)pPrTemplate.CloneNode(true);
+
+                Run newRun = new Run();
+                if (rPrTemplate != null)
+                    newRun.RunProperties = (RunProperties)rPrTemplate.CloneNode(true);
+
+                newRun.AppendChild(new OpenXmlText($"{i + 1}. {equipmentNames[i]}") { Space = SpaceProcessingModeValues.Preserve });
+                newPara.AppendChild(newRun);
+
+                insertAfterElement.InsertAfterSelf(newPara);
+                insertAfterElement = newPara;
+            }
+
+            targetParagraph.Remove();
+        }
+
+        private Dictionary<string, string> BuildReplacementsDictionary(DataTable disResGet, string docNo)
+        {
+            return new Dictionary<string, string>
+    {
+        {"{CertificateNo}", txtCertificateNo.Text },
+        {"{CalibrationDate}", FormatDate(txtCalibrationDate.Text) },
+        {"{ToolName}", txtToolName.Text },
+        {"{CalibrationLocation}", txtCalibrationLocation.Text },
+        {"{SeriesNo}", txtSeriesNo.Text },
+        {"{CalibrationMethod}", txtCalibrationMethod.Text },
+        {"{ModelType}", txtModelType.Text },
+        {"{Reference}", txtReference.Text },
+        {"{Capacity}", txtCapacity.Text },
+        {"{TempBegin}", txtRoomTempBegin.Text },
+        {"{TempEnd}", txtRoomTempEnd.Text },
+        {"{Accuracy}", txtAccuracy.Text },
+        {"{HumidityBegin}", txtHumidityBegin.Text },
+        {"{HumidityEnd}", txtHumidityEnd.Text },
+        {"{Owner}", txtOwner.Text },
+        {"{Address}", txtAddress.Text },
+        {"{ReportNameDisplay}", lblReportName.Text },
+        {"{DocNo}", docNo },
+        {"{Revision}", "" },
+        {"{EffectiveDate}", ""}
+    };
+        }
+        private void CreateBasicTemplateOpenXml(string outputDocxPath)
+        {
+            using (WordprocessingDocument wordDoc = WordprocessingDocument.Create(outputDocxPath, DocumentFormat.OpenXml.WordprocessingDocumentType.Document))
+            {
+                MainDocumentPart mainPart = wordDoc.AddMainDocumentPart();
+                mainPart.Document = new Document();
+                Body body = mainPart.Document.AppendChild(new Body());
+
+                Paragraph title = new Paragraph(
+                    new ParagraphProperties(new Justification { Val = JustificationValues.Center }),
+                    new Run(
+                        new RunProperties(new Bold(), new FontSize { Val = "32" }),
+                        new OpenXmlText("Test Results Report")));
+                body.Append(title);
+
+                Paragraph info = new Paragraph(
+                    new Run(new OpenXmlText($"Sample ID: SMP/1001-0125") { Space = SpaceProcessingModeValues.Preserve }),
+                    new Run(new Break()),
+                    new Run(new OpenXmlText($"Test Date: {DateTime.Now:dd/MM/yyyy}") { Space = SpaceProcessingModeValues.Preserve }));
+                body.Append(info);
+
+                Paragraph placeholder = new Paragraph(new Run(new OpenXmlText("{TestingAndMeasurement}")));
+                body.Append(placeholder);
+
+                mainPart.Document.Save();
+            }
+        }
+
+        private void ConvertDocxToPdf(string docxPath, string pdfPath)
+        {
+            using (FileStream docStream = new FileStream(docxPath, FileMode.Open, FileAccess.Read))
+            using (WordDocument wordDocument = new WordDocument(docStream, FormatType.Docx))
+            {
+                using (DocIORenderer renderer = new DocIORenderer())
+                {
+                    using (Syncfusion.Pdf.PdfDocument pdfDocument = renderer.ConvertToPDF(wordDocument))
+                    {
+                        using (FileStream pdfStream = new FileStream(pdfPath, FileMode.Create, FileAccess.ReadWrite))
+                        {
+                            pdfDocument.Save(pdfStream);
+                        }
+                    }
+                }
+            }
+        }
+        protected void btnSave_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                bool b1 = false;
+                //string cloneCFRsampleID = ViewState["CloneCRFSampleID"].ToString();
+
+                int sampleId = Convert.ToInt32(Request.QueryString["s"].ToLower());
+                int ReportID = Convert.ToInt32(Request.QueryString["r"]);
+                //string sampleIdSeries = ViewState["SampleIDSeriesVS"].ToString();
+
+                DataTable existingData = _cm.GetExistingTestResults_Calibration_RP(lblSampleID.Text, lblReportID.Text);
+                if (existingData != null && existingData.Rows.Count > 0)
+                {
+                    bool isDeleted = _cm.DeleteTestResultsCalibration(sampleId, ReportID);
+                    if (isDeleted)
+                    {
+                        int result0 = _cm.TestResultsNewAdd_Calibration(sampleId,  ReportID,
+            txtCertificateNo.Text, txtCalibrationDate.Text, txtToolName.Text, txtCalibrationLocation.Text,
+            txtSeriesNo.Text, txtCalibrationMethod.Text, txtModelType.Text, txtReference.Text, txtCapacity.Text,
+            txtOwner.Text, txtAddress.Text, txtHumidityBegin.Text, txtHumidityEnd.Text,
+            txtRoomTempBegin.Text, txtRoomTempEnd.Text);
+
+                        if (result0 > 0)
+                        {
+                            b1 = true;
+                        }
+                    }
+                }
+                else
+                {
+                    int result0 = _cm.TestResultsNewAdd_Calibration(sampleId, ReportID,
+            txtCertificateNo.Text, txtCalibrationDate.Text, txtToolName.Text, txtCalibrationLocation.Text,
+            txtSeriesNo.Text, txtCalibrationMethod.Text, txtModelType.Text, txtReference.Text, txtCapacity.Text,
+            txtOwner.Text, txtAddress.Text, txtHumidityBegin.Text, txtHumidityEnd.Text,
+            txtRoomTempBegin.Text, txtRoomTempEnd.Text);
+
+                    if (result0 > 0)
+                    {
+                        b1 = true;
+                    }
+                }
+                if (b1 == true)
+                {
+                    string SampleUID = "SID=" + lblSampleID.Text + "_RPID=" + lblReportID.Text;
+                    string pathOut = Server.MapPath("~/Reports/");
+                    string pathIn = Server.MapPath("~/Inputfiles/");
+
+                    // Template name now comes from FormType
+
+                    // Step 1: get ReportName of this report
+                    DataTable dt1 = _cm.getReportQuery(lblReportID.Text);
+                    string reportName = "";
+                    if (dt1 != null && dt1.Rows.Count > 0 && dt1.Rows[0]["ReportName"] != DBNull.Value)
+                        reportName = dt1.Rows[0]["ReportName"].ToString().Trim();
+
+                    // Step 2: search the same ReportName with FormType = 'Record' and take its template
+                    string template = "";
+                    if (reportName != "")
+                    {
+                        DataTable dtRecord = _cm.getReportByNameAndFormType(reportName, "Record");
+                        if (dtRecord != null && dtRecord.Rows.Count > 0 && dtRecord.Rows[0]["Template"] != DBNull.Value)
+                            template = dtRecord.Rows[0]["Template"].ToString().Trim();
+                    }
+                    if (template == "" || template.Equals("Null", StringComparison.OrdinalIgnoreCase))
+                    {
+                        string fullUrl = Request.Url.AbsoluteUri;
+                        Page.ClientScript.RegisterStartupScript(this.GetType(), "Scripts", "<script> alert('No Template Found of this Record.'); setTimeout(function() { window.location = '" + fullUrl + "'; }, 10);</script>");
+                    }
+                    else
+                    {
+                        // If FormType holds only the name without extension, add .docx
+                        if (string.IsNullOrEmpty(Path.GetExtension(template)))
+                            template += ".docx";
+
+                        string templatePath = Path.Combine(pathIn, template);
+
+                        if (!Directory.Exists(pathOut))
+                            Directory.CreateDirectory(pathOut);
+
+                        string outputDocxPath = Path.Combine(pathOut, "TestReport-" + SampleUID + ".docx");
+                        string outputPdfPath = Path.Combine(pathOut, "TestReport-" + SampleUID + ".pdf");
+
+                        try
+                        {
+                            if (File.Exists(templatePath))
+                            {
+                                File.Copy(templatePath, outputDocxPath, true);
+                            }
+                            else
+                            {
+                                CreateBasicTemplateOpenXml(outputDocxPath);
+                            }
+
+                            DataTable disResGet = _cm.GetDistinctTestResult_EA(lblSampleID.Text, lblReportID.Text);
+                            DataTable docNumberGet = _cm.GetDocumentsNumber(lblReportID.Text);
+                            string docNo = docNumberGet.Rows[0]["DocNo"].ToString();
+
+                            if (disResGet.Rows.Count > 0)
+                            {
+                                string equipmentIds = disResGet.Rows[0]["EquipmentIds"].ToString();
+                                List<string> equipmentNames = GetEquipmentNamesAsList(equipmentIds);
+                                //var replacements = BuildReplacementsDictionary(disResGet, docNo);
+                                var replacements = BuildReplacementsDictionary(disResGet, docNo);
+                                using (WordprocessingDocument wordDoc = WordprocessingDocument.Open(outputDocxPath, true))
+                                {
+                                    MainDocumentPart mainPart = wordDoc.MainDocumentPart;
+                                    ReplaceTextInElement(mainPart.Document.Body, replacements);
+                                    ReplaceInAllHeadersAndFooters(mainPart, replacements);
+                                    ReplaceEquipmentPlaceholder(mainPart, equipmentNames);
+                                    mainPart.Document.Save();
+                                }
+                            }
+
+                            ConvertDocxToPdf(outputDocxPath, outputPdfPath);
+
+                            Response.Clear();
+                            Response.ContentType = "application/pdf";
+                            Response.AddHeader("Content-Disposition", $"inline; filename=TestReport-{SampleUID}.pdf");
+                            Response.TransmitFile(outputPdfPath);
+                            Response.Flush();
+                            Response.End();
+                        }
+                        catch (System.Threading.ThreadAbortException)
+                        {
+                            // Expected - caused by Response.End()
+                        }
+                        catch (Exception ex)
+                        {
+                            Page.ClientScript.RegisterStartupScript(this.GetType(), "Scripts", "<script> alert('Error: ' + '" + ex.Message.Replace("'", "\\'") + "'); </script>");
+                        }
+                    }
+                }
+            }
+            catch (System.Threading.ThreadAbortException)
+            {
+                // Expected - caused by Response.End()
+            }
+            catch (Exception ex)
+            {
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", $"alert('Error: {ex.Message}');", true);
+            }
+        }
+        protected void btnDownload_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                string SampleUID = "SID=" + lblSampleID.Text + "_RPID=" + lblReportID.Text;
+                string pathout = Server.MapPath("~/Reports/");
+                string outputDocxPath = Path.Combine(pathout, "TestReport-" + SampleUID + ".docx");
+
+                if (!File.Exists(outputDocxPath))
+                {
+                    ScriptManager.RegisterStartupScript(this, this.GetType(), "alert",
+                        "alert('File not found. Please click Save & Preview first to generate the report.');", true);
+                    return;
+                }
+
+                Response.Clear();
+                Response.ContentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+                Response.AddHeader("Content-Disposition", $"attachment; filename=TestReport-{SampleUID}.docx");
+                Response.AddHeader("Content-Length", new FileInfo(outputDocxPath).Length.ToString());
+                Response.TransmitFile(outputDocxPath);
+                Response.Flush();
+                Response.End();
+            }
+            catch (System.Threading.ThreadAbortException)
+            {
+                // Ignore - caused by Response.End()
+            }
+            catch (Exception ex)
+            {
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert",
+                    $"alert('Download Error: {ex.Message.Replace("'", "\\'")}');", true);
+            }
+        }
+
+        protected void btnPreView_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                string SampleUID = "SID=" + lblSampleID.Text + "_RPID=" + lblReportID.Text;
+                string pathout = Server.MapPath("~/Reports/");
+                string outputPdfPath = Path.Combine(pathout, "TestReport-" + SampleUID + ".pdf");
+
+                if (!File.Exists(outputPdfPath))
+                {
+                    ScriptManager.RegisterStartupScript(this, this.GetType(), "alert",
+                        "alert('File not found. Please click Save & Preview first to generate the report.');", true);
+                    return;
+                }
+
+                Response.Clear();
+                Response.ClearHeaders();
+                Response.ContentType = "application/pdf";
+                Response.AddHeader("Content-Disposition", $"inline; filename=TestReport-{SampleUID}.pdf");
+                Response.AddHeader("Content-Length", new FileInfo(outputPdfPath).Length.ToString());
+                Response.TransmitFile(outputPdfPath);
+                Response.Flush();
+                Response.SuppressContent = true;
+                HttpContext.Current.ApplicationInstance.CompleteRequest();
+            }
+            catch (System.Threading.ThreadAbortException)
+            {
+                // Ignore - caused by Response.End()
+            }
+            catch (Exception ex)
+            {
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert",
+                    $"alert('Preview Error: {ex.Message.Replace("'", "\\'")}');", true);
+            }
+        }
+
+        protected void btnFileUpload_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                if (!FileUpload1.HasFile)
+                {
+                    ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('Please choose a file to upload.');", true);
+                    return;
+                }
+
+                string uploadedExt = Path.GetExtension(FileUpload1.FileName).ToLowerInvariant();
+                if (uploadedExt != ".doc" && uploadedExt != ".docx")
+                {
+                    ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('Please select a Word document (.doc or .docx).');", true);
+                    return;
+                }
+
+                string SampleUID = "SID=" + lblSampleID.Text + "_RPID=" + lblReportID.Text;
+                string pathout = Server.MapPath("~/Reports/");
+
+                if (!Directory.Exists(pathout))
+                    Directory.CreateDirectory(pathout);
+
+                string outputDocxPath = Path.Combine(pathout, "TestReport-" + SampleUID + ".docx");
+                string outputPdfPath = Path.Combine(pathout, "TestReport-" + SampleUID + ".pdf");
+
+                byte[] uploadedBytes;
+                using (MemoryStream ms = new MemoryStream())
+                {
+                    FileUpload1.PostedFile.InputStream.CopyTo(ms);
+                    uploadedBytes = ms.ToArray();
+                }
+
+                byte[] docxBytes = uploadedExt == ".doc" ? ConvertDocToDocxSyncfusion(uploadedBytes) : uploadedBytes;
+                File.WriteAllBytes(outputDocxPath, docxBytes);
+                byte[] pdfBytes = ConvertDocxToPdfSyncfusion(docxBytes);
+                File.WriteAllBytes(outputPdfPath, pdfBytes);
+
+                btnDownload.Visible = true;
+                btnPreView.Visible = true;
+
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", "alert('File uploaded and converted successfully.');", true);
+            }
+            catch (Exception ex)
+            {
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "alert", $"alert('Upload Error: {ex.Message.Replace("'", "\\'")}');", true);
+            }
+        }
+
+        /// <summary>Convert DOCX bytes to PDF bytes using Syncfusion DocIO/DocIORenderer.</summary>
+        private byte[] ConvertDocxToPdfSyncfusion(byte[] docxBytes)
+        {
+            try
+            {
+                using (MemoryStream docxStream = new MemoryStream(docxBytes))
+                using (WordDocument wordDocument = new WordDocument(docxStream, FormatType.Automatic))
+                using (DocIORenderer renderer = new DocIORenderer())
+                using (PdfDocument pdfDocument = renderer.ConvertToPDF(wordDocument))
+                using (MemoryStream pdfStream = new MemoryStream())
+                {
+                    pdfDocument.Save(pdfStream);
+                    return pdfStream.ToArray();
+                }
+            }
+            catch (Exception ex)
+            {
+                throw new Exception($"Syncfusion PDF conversion error: {ex.Message}");
+            }
+        }
+
+        /// <summary>Convert legacy .doc bytes to OOXML .docx bytes using Syncfusion DocIO.</summary>
+        private byte[] ConvertDocToDocxSyncfusion(byte[] docBytes)
+        {
+            try
+            {
+                using (MemoryStream docStream = new MemoryStream(docBytes))
+                using (WordDocument wordDocument = new WordDocument(docStream, FormatType.Doc))
+                using (MemoryStream docxStream = new MemoryStream())
+                {
+                    wordDocument.Save(docxStream, FormatType.Docx);
+                    return docxStream.ToArray();
+                }
+            }
+            catch (Exception ex)
+            {
+                throw new Exception($"Syncfusion .doc to .docx conversion error: {ex.Message}");
+            }
+        }
+
+
+        protected void btnSubmit_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                //string cloneCFRsampleID = ViewState["CloneCRFSampleID"].ToString();
+
+                int sampleStatusID = 27;
+                //int res1 = _cm.UpdateCRFSampleDetailsStatus_LED(sampleStatusID, cloneCFRsampleID, lblReportID.Text);
+                //if (res1 > 0)
+                //{
+                //    int res2 = _cm.UpdateCRFCloneStatus_LED(sampleStatusID, cloneCFRsampleID);
+                //    if (res2 > 0)
+                //    {
+                //        int res3 = _cm.updateSampleDetailStatus_LED(sampleStatusID, lblSampleID.Text);
+                //        if (res3 > 0)
+                //        {
+                //            Page.ClientScript.RegisterStartupScript(this.GetType(), "Scripts", "<script> alert('Successfully Submit'); setTimeout(function() { window.location = 'WorkList_ElectricalAccessories.aspx'; }, 10);</script>");
+                //        }
+                //    }
+                //}
+            }
+            catch (System.Threading.ThreadAbortException)
+            {
+                // Ignore - caused by Response.End()
+            }
+            catch (Exception ex)
+            {
+                string msg = ex.Message;
+                Page.ClientScript.RegisterStartupScript(this.GetType(), "Scripts", "<script> alert('Error: ' + '" + ex.Message.Replace("'", "\\'") + "'); </script>");
+            }
+
+        }
+    }
+}

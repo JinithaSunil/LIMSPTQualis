@@ -18,6 +18,7 @@ namespace LIMS.Models
     public class DataAccessLayer
     {
         SqlConnection con = new SqlConnection(ConfigurationManager.ConnectionStrings["constr"].ToString());
+        string cs = ConfigurationManager.ConnectionStrings["CM"].ConnectionString;
         string constr = ConfigurationManager.ConnectionStrings["constr"].ConnectionString;
         string date = DateTime.Today.ToString("dd-MMM-yyyy");
         string time = DateTime.Now.ToString("h:mm:ss tt");
@@ -74,6 +75,20 @@ namespace LIMS.Models
                 con.Close();
         }
 
+        public DataTable GetDataUsingQuery(string sQuery)
+        {
+            DataTable dt = new DataTable();
+            using (SqlConnection con = new SqlConnection(cs))
+            {
+                using (SqlCommand cmd = new SqlCommand(sQuery, con))
+                {
+                    con.Open();
+                    SqlDataAdapter adp = new SqlDataAdapter(cmd);
+                    adp.Fill(dt);
+                }
+            }
+            return dt;
+        }
         public List<RoleNameData> AllRoleNameDisplay()
         {
             List<RoleNameData> items = new List<RoleNameData>();
@@ -3984,6 +3999,7 @@ namespace LIMS.Models
                             {
                                 GRN_ID = Convert.ToInt32(sdr["InwardID"]),
                                 GRN_PoNumber = sdr["PONumber"].ToString(),
+                                GRN_POID = sdr["PurchaseOrderID"].ToString(),
                                 GRN_MasterCompanyId = 1,
                                 GRN_EmployeeID = Convert.ToInt32(sdr["EmployeeID"]),
                                 GRN_CompanyUnitId = 1,
@@ -4612,6 +4628,37 @@ namespace LIMS.Models
                 }
             }
             return items;
+        }
+
+        public DataTable GRNDetailsShowNew(string PurchaseOrderID)
+        {
+            DataTable dt = new DataTable();
+            using (SqlConnection con = new SqlConnection(constr))
+            {
+                string sQuery = @"SELECT * FROM (SELECT DISTINCT  GRNNumber as GRN_NUMBER, PONumber as GRN_PoNumber,vds.VendorID,VendorName, gm.createddate as GRN_CreatedDateTime,
+												ItemCode, ItemName,
+                                                gd.Quantity as IT_OrderedQty,gd.PreviousReceivedQty as IT_PreviousReceivedQty,
+											    gd.ReceivedQty as IT_ReceivedQty, gd.ReceivedQty as IT_AcceptedQty,0 as IT_RejectedQty,
+											    (gd.Quantity - gd.ReceivedQty) IT_BalanceQty,po.CreatedDate as PO_CreatedDateTime,
+                                                pod.Rate as IT_BasicPrice,Discount,
+                                                DiscountAmount,TotalAmount,pod.VATID,GrandTotal,TotalVAT,vds.VAT,
+                                                po.additionalChargeDescription,po.additionalCharges,0 Percentage, 1 GRN_CompanyUnitId,itm.ItemID IT_Id, 
+											    gm.GRNStatus GDStatusId,itm.ItemCode GDPoItemCode,gm.InwardID GDITId
+                                                FROM TransactionMaster gm
+                                                INNER JOIN Transactiondetails gd ON gd.InwardID = gm.InwardID
+                                                INNER JOIN PurchaseOrder po ON po.PurchaseOrderID = gm.PurchaseOrderID
+                                                INNER JOIN PurchaseOrderDetails pod ON pod.PurchaseOrderID = po.PurchaseOrderID and gd.ItemID = pod.ItemID
+                                                INNER JOIN Items itm ON itm.ItemId = gd.ItemID
+                                                INNER JOIN ItemType it ON it.ItemTypeID = itm.ItemTypeID
+                                                INNER JOIN VendorDetails vds ON vds.VendorId = po.VendorID
+                                                INNER JOIN UOM um ON um.UOMId = itm.UOMID
+                                                 where po.purchaseOrderID='"+PurchaseOrderID+
+                                          @"'  ) AS DistinctResults                                           
+                                            ORDER BY CONVERT(datetime, GRN_CreatedDateTime, 120) DESC";
+
+                dt = GetDataUsingQuery(sQuery);
+            }
+            return dt;
         }
 
         public List<GRNMasterData> GRNBillImageShow()

@@ -48,7 +48,7 @@
 
                                                 <td class="text-center">
                                                     <asp:LinkButton ID="lnkShow" runat="server" CommandName="ItemShow"
-                                                        CommandArgument='<%# Eval("GRN_ID") + ";" + Eval("GRN_NUMBER") + ";" + Eval("GRN_PoNumber") %>'
+                                                        CommandArgument='<%# Eval("GRN_ID") + ";" + Eval("GRN_NUMBER") + ";" + Eval("GRN_PoNumber") + ";" + Eval("GRN_POID") %>'
                                                         ToolTip="Show" CssClass="btn btn-sm btn-default waves-effect">
                                                     <i class="material-icons">visibility</i>
                                                     </asp:LinkButton>

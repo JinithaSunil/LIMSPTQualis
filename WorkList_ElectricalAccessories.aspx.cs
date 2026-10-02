@@ -3,9 +3,7 @@ using System.Collections.Generic;
 using System.Data;
 using System.Drawing;
 using System.Globalization;
-using System.Linq;
 using System.Text;
-using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
 
@@ -13,7 +11,6 @@ namespace LIMS
 {
     public partial class WorkList_ElectricalAccessories : System.Web.UI.Page
     {
-
         DAL.CM _cm = new DAL.CM();
         int EmployeeID = 0; int roleID = 0; int CloneCRFSampleID = 0;
         protected void Page_Load(object sender, EventArgs e)
@@ -44,10 +41,8 @@ namespace LIMS
                     ddlYear.Items.FindByValue(year).Selected = true;
                     string month = DateTime.Now.Month.ToString();
                     ddlMonth.Items.FindByValue(month).Selected = true;
-
                     // Add this line to populate the sample series dropdown
                     BindSampleIdSeries();
-
                     BindWorkList();
                 }
             }
@@ -124,7 +119,7 @@ namespace LIMS
                                             INNER JOIN CRFCloneList cl ON cl.sampleID = sd.ID
                                             INNER JOIN CRFSampleDetails csd ON csd.CloneCRFSampleID = cl.CloneCRFSampleID
                                             INNER JOIN ReportList r ON r.ReportID = csd.ReportID
-                                            WHERE csd.SampleStatus IN (19) AND sd.OrganizationID = 1 AND 
+                                            WHERE csd.SampleStatus IN (19,1005) AND sd.OrganizationID = 1 AND 
                                             YEAR(sd.created) = '" + year + "' AND MONTH(sd.created) = '" + month + "' AND " +
                                             "csd.EmployeeID = '" + empDt.Rows[0]["AllocatedEmployeeID"].ToString() + "' ";
 
@@ -323,10 +318,9 @@ namespace LIMS
 
                 Session["sampleID"] = sampleID;
                 Session["CloneCRFSampleID"] = CloneCRFSampleID;
-                url = lblCodefile.Text + "?s=" + sampleID + "&r=" + ReportId;
-
+                url = "ElectricalAccessoriesRecordsUpload.aspx" + "?s=" + sampleID + "&r=" + ReportId;
+                //url = lblCodefile.Text + "?s=" + sampleID + "&r=" + ReportId;// last used//
                 /*url = lblCodefile.Text + "?s=" + sampleID + "&r=" + ReportId + "&tsi=" + lblTestStandardID.Text;*/
-
                 StringBuilder sb = new StringBuilder();
                 sb.Append("<script type = 'text/javascript'>");
                 sb.Append("window.open('");

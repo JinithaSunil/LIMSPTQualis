@@ -1,4 +1,12 @@
-﻿using Microsoft.Office.Interop.Word;
+﻿using DocumentFormat.OpenXml;
+using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Wordprocessing;
+using Syncfusion.DocIO;
+using Syncfusion.DocIO.DLS;
+using Syncfusion.DocIORenderer;
+using Syncfusion.Pdf;
+using Syncfusion.Pdf.Graphics;
+using Syncfusion.PdfToImageConverter;
 using System;
 using System.Collections.Generic;
 using System.Configuration;
@@ -6,33 +14,101 @@ using System.Data;
 using System.Data.SqlClient;
 using System.Diagnostics;
 using System.Drawing;
+using System.Drawing.Imaging;
 using System.IO;
 using System.Linq;
-using System.Runtime.InteropServices;
 using System.Text;
 using System.Web.UI;
+using System.Web.UI.WebControls;
 using ZXing;
+using A = DocumentFormat.OpenXml.Drawing;
+using Break = DocumentFormat.OpenXml.Wordprocessing.Break;
 using DataTable = System.Data.DataTable;
-using Table = Microsoft.Office.Interop.Word.Table;
+using DW = DocumentFormat.OpenXml.Drawing.Wordprocessing;
+using FontSize = DocumentFormat.OpenXml.Wordprocessing.FontSize;
+using PageSize = DocumentFormat.OpenXml.Wordprocessing.PageSize;
+using PIC = DocumentFormat.OpenXml.Drawing.Pictures;
+using Table = DocumentFormat.OpenXml.Wordprocessing.Table;
+using TableCell = DocumentFormat.OpenXml.Wordprocessing.TableCell;
+using TableRow = DocumentFormat.OpenXml.Wordprocessing.TableRow;
+using WordText = DocumentFormat.OpenXml.Wordprocessing.Text;
+using WP = DocumentFormat.OpenXml.Drawing.Wordprocessing;
 
 namespace LIMS
 {
     public partial class CreateReportFromTemplate_EA : System.Web.UI.Page
     {
-
         string connectionString = ConfigurationManager.ConnectionStrings["CM"].ConnectionString;
         LIMS.DAL.CM _cm = new LIMS.DAL.CM();
 
-        protected void Page_Load(object sender, EventArgs e)
+        private const int DefaultPageWidthTwips = 11906;
+        private const int DefaultPageHeightTwips = 16838;
+        private const int DefaultMarginTwips = 1440;
+        private const int A4_PAGE_WIDTH_TWIPS = 12240;
+        private const int LEFT_MARGIN_TWIPS = 1440;
+        private const int RIGHT_MARGIN_TWIPS = 1440;
+        private const int USABLE_WIDTH_TWIPS = A4_PAGE_WIDTH_TWIPS - LEFT_MARGIN_TWIPS - RIGHT_MARGIN_TWIPS;
+        private int _drawingIdCounter = 1000;
+
+        private const string EXTERNAL_REPORT_PLACEHOLDER = "{ExternalReport}";
+        private const string PDFIUM_REFERENCE_PATH = @"D:\ThirdPartyBinaries\";
+        //private static readonly string PDFIUM_REFERENCE_PATH = System.Web.Hosting.HostingEnvironment.MapPath("~/ThirdPartyBinaries/");
+
+        private class PlaceholderFile
         {
-            Application wordApp = new Application();
-            Document doc = null;
+            public string Placeholder { get; set; }
+            public byte[] FileBytes { get; set; }
+            public string FileName { get; set; }
+
+            public static PlaceholderFile FromPath(string placeholder, string filePath)
+            {
+                if (string.IsNullOrWhiteSpace(filePath))
+                    throw new ArgumentException("filePath is null or empty", nameof(filePath));
+                if (!File.Exists(filePath))
+                    throw new FileNotFoundException($"Source report not found: {filePath}", filePath);
+
+                return new PlaceholderFile
+                {
+                    Placeholder = placeholder,
+                    FileBytes = File.ReadAllBytes(filePath),
+                    FileName = Path.GetFileName(filePath)
+                };
+            }
+        }
+
+        private void LogExt(string message)
+        {
             try
             {
+                string logPath = Server.MapPath("~/TestReport/ext-debug.log");
+                string dir = Path.GetDirectoryName(logPath);
+                if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
+                File.AppendAllText(logPath, $"[{DateTime.Now:O}] {message}\r\n");
+            }
+            catch { }
+        }
+
+        protected void Page_Load(object sender, EventArgs e)
+        {
+            try
+            {
+                string licenseKey = "Ngo9BigBOggjGyl/VkV+XU9AclRDX3xKf0x/TGpQb19xflBPallYVBYiSV9jS3hTc0RnWX5cd3FcTmBdV091XA==";
+                Syncfusion.Licensing.SyncfusionLicenseProvider.RegisterLicense(licenseKey);
+
+                try
+                {
+                    string logPath = Server.MapPath("~/TestReport/ext-debug.log");
+                    string logDir = Path.GetDirectoryName(logPath);
+                    if (!Directory.Exists(logDir)) Directory.CreateDirectory(logDir);
+                    File.WriteAllText(logPath, $"=== Run started @ {DateTime.Now:O} ===\r\n");
+                }
+                catch { }
+
                 int sampleID = 0;
                 string CategoryName = "";
                 string path = Server.MapPath("~/Inputfiles/");
                 string pathout = Server.MapPath("~/TestReport/");
+                string pathOut = Server.MapPath("~/Reports/");
 
                 if (Request.QueryString["s"] != null && Request.QueryString["c"] != null)
                 {
@@ -40,18 +116,15 @@ namespace LIMS
                     ViewState["SampleIDGet"] = sampleID;
                     CategoryName = Request.QueryString["c"].ToString();
                 }
+
                 string s = "", c = "", t = "";
-
-                if (Request.QueryString["s"] != null)
-                    s = Request.QueryString["s"].ToString();
+                if (Request.QueryString["s"] != null) s = Request.QueryString["s"].ToString();
                 _cm.sampleId = Convert.ToInt32(s);
-                if (Request.QueryString["c"] != null)
-                    c = Request.QueryString["c"].ToString();
-                if (Request.QueryString["t"] != null)
-                    t = Request.QueryString["t"].ToString();
+                if (Request.QueryString["c"] != null) c = Request.QueryString["c"].ToString();
+                if (Request.QueryString["t"] != null) t = Request.QueryString["t"].ToString();
 
-                //int ReportIDGet = Convert.ToInt32(Request.QueryString["c"].ToString());
-                int ID = Convert.ToInt32(s); string SampleUID = "";
+                int ID = Convert.ToInt32(s);
+                string SampleUID = "";
                 DataTable dt = _cm.getSampleUID(ID);
 
                 if (dt.Rows.Count > 0)
@@ -61,267 +134,1033 @@ namespace LIMS
                 }
 
                 int cloneCRFSampleID = 0;
-                int reportID = 0;
-                bool b1 = false; bool b2 = false; bool b3 = false;
                 string templatePath = "";
+                int Report_ID = 0;
 
-                DataTable dtCloneCRFSampleIDGet = _cm.CRFSampleDetails_LED(ID);
-                if (dtCloneCRFSampleIDGet != null && dtCloneCRFSampleIDGet.Rows.Count > 0)
+                DataTable dtCloneCRFSampleIDGet = _cm.CRFSampleDetails_EA(ID);
+                if (dtCloneCRFSampleIDGet == null || dtCloneCRFSampleIDGet.Rows.Count == 0)
                 {
-                    foreach (DataRow row in dtCloneCRFSampleIDGet.Rows)
-                    {
-                        cloneCRFSampleID = Convert.ToInt32(dtCloneCRFSampleIDGet.Rows[0]["CloneCRFSampleID"].ToString());
-                        reportID = Convert.ToInt32(dtCloneCRFSampleIDGet.Rows[0]["ReportID"].ToString());
-                        templatePath = path + "EA_ReportTemplate_1.docx";
-                        b1 = true;                        
-                    }
+                    Page.ClientScript.RegisterStartupScript(this.GetType(), "Scripts", "<script> alert('No Records Found.'); setTimeout(function() { window.location = 'GenerateReport.aspx'; }, 10);</script>");
+                    return;
                 }
                 else
                 {
-                    Page.ClientScript.RegisterStartupScript(this.GetType(), "Scripts", "<script> alert('No Records Found.'); setTimeout(function() { window.location = 'GenerateReport.aspx'; }, 10);</script>");
+                    Report_ID = Convert.ToInt32(dtCloneCRFSampleIDGet.Rows[0]["ReportIDforTemplate"].ToString());
                 }
 
-                doc = wordApp.Documents.Add(templatePath);
-                string imageUrl = Server.MapPath("~/TestReport/" + SampleUID + ".png");
-                List<string> imagePaths = new List<string> { imageUrl };
-                InsertImagesIntoDocument(wordApp, doc, "{QR_Code}", imagePaths);
-
-                DataTable LEDdetails = _cm.EA_DetailsGet(sampleID);
-                if (LEDdetails != null && LEDdetails.Rows.Count > 0)
+                DataTable dt1 = _cm.getReportQuery_EA(Report_ID);
+                if (dt1.Rows.Count > 0)
                 {
-                    DataRow row = LEDdetails.Rows[0];
+                    string template = dt1.Rows[0]["Template"].ToString();
+                    templatePath = Path.Combine(path, template);
+                }
 
-                    string GetSafeValue(string columnName)
-                    {
-                        return row[columnName] == DBNull.Value || row[columnName] == null ? "" : row[columnName].ToString();
-                    }
+                if (!File.Exists(templatePath))
+                    throw new FileNotFoundException($"Template not found: {templatePath}");
 
-                    string GetSafeDate(string columnName)
-                    {
-                        return row[columnName] == DBNull.Value || row[columnName] == null ? "" : Convert.ToDateTime(row[columnName]).ToString("dd MMMM yyyy");
-                    }
+                // -------- Step 1: collect ALL report paths --------
+                var reportTriples = new List<Tuple<int, string>>();
+                foreach (DataRow row in dtCloneCRFSampleIDGet.Rows)
+                {
+                    if (cloneCRFSampleID == 0)
+                        cloneCRFSampleID = Convert.ToInt32(row["CloneCRFSampleID"]);
 
-                    string GetSafeDate1(string columnName)
+                    int reportID = Convert.ToInt32(row["ReportID"]);
+                    if (reportTriples.Any(x => x.Item1 == reportID))
+                        continue;
+
+                    string sampleUid = "SID=" + ID + "_RPID=" + reportID;
+                    if (!Directory.Exists(pathOut))
+                        Directory.CreateDirectory(pathOut);
+
+                    string reportPath = Path.Combine(pathOut, "TestReport-" + sampleUid + ".docx");
+                    reportTriples.Add(Tuple.Create(reportID, reportPath));
+                }
+
+                if (reportTriples.Count == 0)
+                {
+                    Page.ClientScript.RegisterStartupScript(this.GetType(), "Scripts", "<script> alert('No Records Found.'); setTimeout(function() { window.location = 'GenerateReport.aspx'; }, 10);</script>");
+                    return;
+                }
+
+                // -------- Step 2: build list of DOCX sources --------
+                var files = new List<PlaceholderFile>();
+                foreach (var triple in reportTriples)
+                {
+                    if (!File.Exists(triple.Item2))
+                        continue;
+
+                    files.Add(PlaceholderFile.FromPath("{TestingAndMeasurement}", triple.Item2));
+                }
+
+                if (files.Count == 0)
+                {
+                    Page.ClientScript.RegisterStartupScript(this.GetType(), "Scripts", "<script> alert('None of the generated report files were found on disk.'); </script>");
+                    return;
+                }
+
+                // -------- Step 3: merge DOCX sources into ONE docx --------
+                byte[] mergedBytes;
+                try
+                {
+                    mergedBytes = GenerateMergedDocument(files, templatePath);
+                }
+                catch (Exception exMerge)
+                {
+                    Page.ClientScript.RegisterStartupScript(this.GetType(), "Scripts", "<script> alert('Merge failed: " + exMerge.Message.Replace("'", "\\'") + "'); </script>");
+                    return;
+                }
+
+                // -------- Step 3.5: inject external PDF pages at {ExternalReport} --------
+                try
+                {
+                    string externalFolder = Server.MapPath("~/TestReportExternal/");
+                    string externalPdfPath = Path.Combine(externalFolder, "ExternalTestReport-SID=" + ID + ".pdf");
+                    LogExt($"ExternalReport: externalPdfPath='{externalPdfPath}' exists={File.Exists(externalPdfPath)}");
+                    mergedBytes = InjectExternalPdfAtPlaceholder( mergedBytes, externalPdfPath, EXTERNAL_REPORT_PLACEHOLDER, USABLE_WIDTH_TWIPS);
+                }
+                catch (Exception exExt)
+                {
+                    LogExt($"ExternalReport: FATAL: {exExt.Message}\r\n{exExt.StackTrace}");
+                    Debug.WriteLine($"External PDF injection failed: {exExt.Message}");
+                }
+
+                // -------- Step 4: FIT + CENTER every table --------
+                mergedBytes = FitAndCenterAllTables(mergedBytes, USABLE_WIDTH_TWIPS);
+
+                // -------- Step 6: gather EA details --------
+                DataTable EAdetails = _cm.EA_DetailsGet(sampleID);
+                if (EAdetails == null || EAdetails.Rows.Count == 0)
+                {
+                    Page.ClientScript.RegisterStartupScript(this.GetType(), "Scripts", "<script> alert('Record Not Found!');</script>");
+                    return;
+                }
+
+                // -------- Step 7: process MERGED bytes --------
+                byte[] processedBytes = ProcessDocument(mergedBytes, ID, sampleID, SampleUID, EAdetails.Rows[0]);
+                string uniqueFileName = SampleUID;
+                string outputDocxPath = pathout + "TestReport-" + uniqueFileName + ".docx";
+                string outputPdfPath = pathout + "TestReport-" + uniqueFileName + ".pdf";
+
+                string directory = Path.GetDirectoryName(outputPdfPath);
+                if (!Directory.Exists(directory))
+                    Directory.CreateDirectory(directory);
+
+                File.WriteAllBytes(outputDocxPath, processedBytes);
+                byte[] finalPdfBytes = ConvertDocxToPdfSyncfusion(processedBytes);
+                File.WriteAllBytes(outputPdfPath, finalPdfBytes);
+
+                Response.Clear();
+                Response.ContentType = "application/pdf";
+                Response.AddHeader("content-disposition", "inline; filename=TestReport-" + uniqueFileName + ".pdf");
+                Response.TransmitFile(outputPdfPath);
+                Response.Flush();
+
+                try { Response.End(); }
+                catch (System.Threading.ThreadAbortException) { }
+            }
+            catch (Exception ex)
+            {
+                LogExt($"Page_Load: FATAL: {ex.Message}\r\n{ex.StackTrace}");
+                Page.ClientScript.RegisterStartupScript(this.GetType(), "Scripts", "<script> alert('Error: " + ex.Message.Replace("'", "\\'") + "'); </script>");
+            }
+        }
+
+        private List<byte[]> RenderPdfPagesToPngBytes(string pdfPath)
+        {
+            var pages = new List<byte[]>();
+            if (string.IsNullOrWhiteSpace(pdfPath) || !File.Exists(pdfPath))
+            {
+                LogExt($"RenderPdf: file not found: '{pdfPath}'");
+                return pages;
+            }
+
+            PdfToImageConverter imageConverter = null;
+            try
+            {
+                imageConverter = new PdfToImageConverter();
+                imageConverter.ReferencePath = PDFIUM_REFERENCE_PATH;
+                LogExt($"RenderPdf: ReferencePath = '{PDFIUM_REFERENCE_PATH}'");
+
+                using (var inputStream = new FileStream(pdfPath, FileMode.Open, FileAccess.Read))
+                {
+                    imageConverter.Load(inputStream);
+                    LogExt($"RenderPdf: loaded. PageCount={imageConverter.PageCount}");
+                    int pc = imageConverter.PageCount;
+                    if (pc <= 0) return pages;
+
+                    // ============ ATTEMPT 1: multi-page Convert ============
+                    try
                     {
-                        if (row[columnName] == DBNull.Value || row[columnName] == null)
+                        LogExt("RenderPdf: trying multi-page Convert(0, N-1, false, false)");
+                        Stream[] multi = imageConverter.Convert(0, pc - 1, false, false);
+                        if (multi != null && multi.Length > 0)
                         {
-                            return "";
-                        }
-                        string dateString = row[columnName].ToString();
-                        string expectedFormat = "dd/MM/yyyy";
-                        DateTime dateValue;
-                        if (DateTime.TryParseExact(dateString, expectedFormat,
-                            System.Globalization.CultureInfo.InvariantCulture,
-                            System.Globalization.DateTimeStyles.None, out dateValue))
-                        {
-                            return dateValue.ToString("dd MMMM yyyy");
+                            for (int i = 0; i < multi.Length; i++)
+                            {
+                                byte[] b = ReadAllBytesFromStream(multi[i]);
+                                LogExt($"RenderPdf: multi[{i}] -> {b.Length} bytes" +
+                                       (b.Length >= 8 ? $", header={BitConverter.ToString(b, 0, 8)}" : ""));
+                                if (b.Length > 0) pages.Add(b);
+                                if (multi[i] != null) multi[i].Dispose();
+                            }
                         }
                         else
                         {
-                            return "";
+                            LogExt("RenderPdf: multi-page Convert returned null or empty");
                         }
                     }
-
-                    FindAndReplace(wordApp, "{WorkOrederNumber}", GetSafeValue("WorkorderNumber"));
-                    FindAndReplace(wordApp, "{ReportNumber}", GetSafeValue("TestReportNo"));
-                    FindAndReplace(wordApp, "{RequestNo}", GetSafeValue("RequestNo"));
-
-                    FindAndReplace(wordApp, "{ClientName}", GetSafeValue("Attention"));
-                    FindAndReplace(wordApp, "{ClientAddress}", GetSafeValue("Address"));
-                    FindAndReplace(wordApp, "{CompanyName}", GetSafeValue("Applicant"));
-                    FindAndReplace(wordApp, "{CompanyAddress}", GetSafeValue("Address"));
-                    FindAndReplace(wordApp, "{ManufacturerName}", GetSafeValue("FactoryName"));
-                    FindAndReplace(wordApp, "{ManufacturerAddress}", GetSafeValue("FactoryAddress"));
-                    FindAndReplace(wordApp, "{LetterNumber}", GetSafeValue("LotNumber"));
-
-                    FindAndReplace(wordApp, "{ProductName}", GetSafeValue("ProductName"));
-                    FindAndReplace(wordApp, "{ProductBrand}", GetSafeValue("BrandProduct"));
-                    FindAndReplace(wordApp, "{ProductType}", GetSafeValue("MaterialType"));
-                    FindAndReplace(wordApp, "{ProductSpecification}", GetSafeValue("ProductSpecification"));
-                    FindAndReplace(wordApp, "{ProductColor}", GetSafeValue("Color"));
-                    FindAndReplace(wordApp, "{ProductSerialNumber}", GetSafeValue("ProductSerialNo"));
-                    FindAndReplace(wordApp, "{ProductQuantity}", GetSafeValue("ProductQuantity"));
-
-                    FindAndReplace(wordApp, "{ProductReceptionDate}", GetSafeDate("IssueDate"));
-                    FindAndReplace(wordApp, "{DateOfTesting}", GetSafeDate("TestPeriod"));
-
-                    ViewState["SampleDescription"] = GetSafeValue("SampleDescription");
-                    FindAndReplace(wordApp, "{TestReportNumber}", GetSafeValue("TestReportNo"));
-                    ReplaceInHeaderFooter(wordApp, "{TestReportNo}", GetSafeValue("TestReportNo"));
-                    ReplaceInHeaderFooter(wordApp, "{DocNo}", "TSQ-LAB-QAF-086");
-
-                    FindAndReplace(wordApp, "{Rating}", GetSafeValue("Ranking"));
-                    FindAndReplace(wordApp, "{Rating1}", GetSafeValue("Ranking"));
-                    FindAndReplace(wordApp, "{TestMethod}", GetSafeValue("TestMethod"));
-                    FindAndReplace(wordApp, "{TestCategory}", GetSafeValue("TestCategory"));
-                }
-                else
-                {
-                    Page.ClientScript.RegisterStartupScript(this.GetType(), "Scripts", "<script> alert('Record Not Found!');</script>");
-                }
-
-                if (ViewState["SampleDescription"] != null)
-                {
-                    string uniqueFileName = SampleUID;
-                    string outputDocxPath = pathout + "TestReport-" + uniqueFileName + ".docx";
-                    string outputPdfPath = pathout + "TestReport-" + uniqueFileName + ".pdf";
-
-                    DataTable dt3 = _cm.getLEDdetailsForImages(ID);
-                    List<Tuple<string, string>> imageData = new List<Tuple<string, string>>();
-                    foreach (DataRow row in dt3.Rows)
+                    catch (Exception exMulti)
                     {
-                        string imageFileName = row["filename"].ToString().Trim();
-                        string imageName = row["SampleText"].ToString();
-                        if (!string.IsNullOrEmpty(imageFileName))
-                        {
-                            string fullImagePath = Server.MapPath("~/SampleImages/") + imageFileName;
-                            if (File.Exists(fullImagePath))
-                            {
-                                imageData.Add(Tuple.Create(fullImagePath, imageName));
-                            }
-                            else
-                            {
-                                Console.WriteLine($"Image not found: {fullImagePath}");
-                            }
-                        }
+                        LogExt($"RenderPdf: multi-page Convert FAILED: {exMulti.Message}");
                     }
-                    InsertImagesIntoDocument1(wordApp, doc, "{images}", imageData);
 
-                    if (b1 == true)
+                    // If multi-page produced good data, we're done
+                    if (pages.Count > 0)
                     {
-                        //-- |Result Data|--//
-                        DataTable dtReport = GetReportData(ID, reportID);
-                        CreateReportTable(wordApp, doc, "{TestingAndMeasurement}", dtReport);
+                        LogExt($"RenderPdf: produced {pages.Count} page image(s) via multi-page Convert");
+                        return pages;
+                    }
 
-                        int departmentId = 3006;
-                        List<string> equipmentNames = new List<string>();
-                        DataTable dtEquipment = GetEquipmentNamesDepartmentWise(departmentId);
-                        if (dtEquipment != null && dtEquipment.Rows.Count > 0)
-                        {
-                            foreach (DataRow row in dtEquipment.Rows)
-                            {
-                                equipmentNames.Add(row["Equipment"].ToString());
-                            }
-                        }
-                        CreateReportTableT5(wordApp, doc, "{MeasuringEquipment}", equipmentNames);
-
+                    // ============ ATTEMPT 2: single-page Convert with stream reset ============
+                    for (int i = 0; i < pc; i++)
+                    {
                         try
                         {
-                            string directory = Path.GetDirectoryName(outputPdfPath);
-                            if (!Directory.Exists(directory))
+                            LogExt($"RenderPdf: trying single-page Convert({i}, false, false)");
+                            Stream s = imageConverter.Convert(i, false, false);
+                            if (s == null)
                             {
-                                Directory.CreateDirectory(directory);
+                                LogExt($"RenderPdf: page {i} returned null stream");
+                                continue;
                             }
-                            // Save documents
-                            doc.SaveAs2(outputDocxPath);
-                            doc.SaveAs2(outputPdfPath, WdSaveFormat.wdFormatPDF);
-                            /* Clean up COM objects */
-                            Marshal.ReleaseComObject(doc);
-                            doc = null;
-                            /* Return PDF to client */
-                            Response.Clear();
-                            Response.ContentType = "application/pdf";
-                            Response.AddHeader("content-disposition", "inline; filename=TestReport-" + uniqueFileName + ".pdf");
-                            Response.WriteFile(outputPdfPath);
-                            Response.End();
+
+                            byte[] b = ReadAllBytesFromStream(s);
+                            LogExt($"RenderPdf: single[{i}] -> {b.Length} bytes" +
+                                   (b.Length >= 8 ? $", header={BitConverter.ToString(b, 0, 8)}" : ""));
+                            if (b.Length > 0) pages.Add(b);
+                            s.Dispose();
                         }
-                        catch (Exception ex)
+                        catch (Exception exSingle)
                         {
-                            string errorMsg = "Error generating PDF: " + ex.Message;
-                            if (ex.InnerException != null)
-                            {
-                                errorMsg += "\nInner Exception: " + ex.InnerException.Message;
-                            }
-                            Response.Write(errorMsg);
-                        }
-                        finally
-                        {
-                            if (doc != null)
-                            {
-                                Marshal.ReleaseComObject(doc);
-                            }
-                            GC.Collect();
-                            GC.WaitForPendingFinalizers();
+                            LogExt($"RenderPdf: single-page Convert({i}) FAILED: {exSingle.Message}");
                         }
                     }
-
-                    if (b2 == true)
-                    {
-
-                    }
-
                 }
             }
             catch (Exception ex)
             {
-                string msg = ex.Message;
-                Page.ClientScript.RegisterStartupScript(this.GetType(), "Scripts", "<script> alert('Error: ' + '" + ex.Message.Replace("'", "\\'") + "'); </script>");
+                LogExt($"RenderPdf: FATAL: {ex.Message}\r\n{ex.StackTrace}");
             }
             finally
             {
-                try
+                if (imageConverter != null)
                 {
-                    if (doc != null)
-                    {
-                        doc.Close(false);
-                        Marshal.ReleaseComObject(doc);
-                        doc = null;
-                    }
-                }
-                catch { }
-                try
-                {
-                    if (wordApp != null)
-                    {
-                        wordApp.Quit();
-                        Marshal.ReleaseComObject(wordApp);
-                        wordApp = null;
-                    }
-                }
-                catch { }
-                GC.Collect();
-                GC.WaitForPendingFinalizers();
-                GC.Collect();
-                GC.WaitForPendingFinalizers();
-                /*Force - kill any lingering WINWORD processes started by this user session for locally server */
-                foreach (var process in Process.GetProcessesByName("WINWORD"))
-                {
-                    if (string.IsNullOrEmpty(process.MainWindowTitle))
-                    {
-                        process.Kill();
-                    }
+                    try { imageConverter.Dispose(); } catch { }
                 }
             }
-        }
 
-        public DataTable GetEquipmentNamesDepartmentWise(int departmentId)
+            LogExt($"RenderPdf: produced {pages.Count} page image(s)");
+            return pages;
+        }
+                
+        private byte[] ReadAllBytesFromStream(Stream s)
         {
-            DataTable dt = new DataTable();
-            string query = @"SELECT * FROM Calibration_Equipment WHERE DepartmentId = @DepartmentId";
-            using (SqlConnection connection = new SqlConnection(connectionString))
+            if (s == null) return new byte[0];
+
+            try
             {
-                using (SqlCommand command = new SqlCommand(query, connection))
+                // Ensure we're at the start if the stream is seekable
+                if (s.CanSeek) s.Position = 0;
+            }
+            catch { }
+
+            using (var ms = new MemoryStream())
+            {
+                s.CopyTo(ms);
+                return ms.ToArray();
+            }
+        }
+
+        private byte[] InjectExternalPdfAtPlaceholder(byte[] docxBytes, string externalPdfPath, string placeholder, int usableWidthTwips)
+        {
+            List<byte[]> pageImages = RenderPdfPagesToPngBytes(externalPdfPath);
+
+            using (var ms = new MemoryStream())
+            {
+                ms.Write(docxBytes, 0, docxBytes.Length);
+                ms.Position = 0;
+
+                using (var wd = WordprocessingDocument.Open(ms, true))
                 {
-                    command.Parameters.AddWithValue("@DepartmentId", departmentId);
-                    try
+                    var mainPart = wd.MainDocumentPart;
+                    var body = mainPart.Document.Body;
+
+                    Paragraph target = FindParagraphContaining(body, placeholder);
+                    LogExt($"InjectExt: placeholder '{placeholder}' found = {target != null}");
+
+                    if (target == null)
                     {
-                        connection.Open();
-                        using (SqlDataAdapter adapter = new SqlDataAdapter(command))
-                        {
-                            adapter.Fill(dt);
-                        }
-                        connection.Close();
+                        wd.MainDocumentPart.Document.Save();
+                        return ms.ToArray();
                     }
-                    catch (Exception ex)
+
+                    ReplaceInParagraphOpenXML(target, placeholder, "");
+
+                    if (pageImages.Count == 0)
                     {
-                        string msg = ex.Message;
-                        Page.ClientScript.RegisterStartupScript(this.GetType(), "Scripts", "<script> alert('Error: ' + '" + ex.Message.Replace("'", "\\'") + "'); </script>");
+                        LogExt("InjectExt: no page images; removing placeholder");
+                        if (string.IsNullOrWhiteSpace(GetParagraphFullText(target)))
+                            target.Remove();
+                        wd.MainDocumentPart.Document.Save();
+                        return ms.ToArray();
+                    }
+
+                    double usableWidthInches = usableWidthTwips / 1440.0;
+                    double usableHeightInches = usableWidthInches * 1.414;
+
+                    OpenXmlElement anchor = target;
+                    int injected = 0;
+
+                    for (int i = 0; i < pageImages.Count; i++)
+                    {
+                        byte[] imgBytes = pageImages[i];
+
+                        // Detect format from header so we register the correct
+                        // ImagePartType and Word can render the image
+                        string ext = DetectImageExtension(imgBytes);
+                        LogExt($"InjectExt: page {i} detected extension = {ext}");
+
+                        // Read dimensions via Syncfusion PdfImage (public API)
+                        double wIn, hIn;
+                        GetScaledDimensions(imgBytes, usableWidthInches, usableHeightInches, out wIn, out hIn);
+                        LogExt($"InjectExt: page {i} size -> {wIn:F2}in x {hIn:F2}in");
+
+                        var imgPara = new Paragraph(
+                            new ParagraphProperties(
+                                new Justification() { Val = JustificationValues.Center },
+                                new SpacingBetweenLines() { Before = "0", After = "0" }
+                            )
+                        );
+
+                        var run = new Run();
+                        var drawing = CreateImageDrawingFromBytes(
+                            mainPart, imgBytes, wIn, hIn,
+                            $"ExternalReport-Page-{i + 1}", ext);
+                        run.AppendChild(drawing);
+                        imgPara.AppendChild(run);
+
+                        anchor.InsertAfterSelf(imgPara);
+                        anchor = imgPara;
+                        injected++;
+
+                        if (i < pageImages.Count - 1)
+                        {
+                            var brkPara = new Paragraph(
+                                new Run(new Break { Type = BreakValues.Page }));
+                            anchor.InsertAfterSelf(brkPara);
+                            anchor = brkPara;
+                        }
+                    }
+
+                    LogExt($"InjectExt: injected {injected} page image(s)");
+
+                    if (string.IsNullOrWhiteSpace(GetParagraphFullText(target)))
+                        target.Remove();
+
+                    mainPart.Document.Save();
+                }
+
+                return ms.ToArray();
+            }
+        }
+               
+        private string DetectImageExtension(byte[] bytes)
+        {
+            if (bytes == null || bytes.Length < 4) return ".png";
+
+            // PNG: 89 50 4E 47
+            if (bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47)
+                return ".png";
+
+            // JPEG: FF D8 FF
+            if (bytes[0] == 0xFF && bytes[1] == 0xD8 && bytes[2] == 0xFF)
+                return ".jpg";
+
+            // BMP: 42 4D
+            if (bytes[0] == 0x42 && bytes[1] == 0x4D)
+                return ".bmp";
+
+            // GIF: 47 49 46 38
+            if (bytes[0] == 0x47 && bytes[1] == 0x49 && bytes[2] == 0x46 && bytes[3] == 0x38)
+                return ".gif";
+
+            // TIFF: 49 49 2A 00 (little endian) or 4D 4D 00 2A (big endian)
+            if ((bytes[0] == 0x49 && bytes[1] == 0x49 && bytes[2] == 0x2A) ||
+                (bytes[0] == 0x4D && bytes[1] == 0x4D && bytes[2] == 0x00))
+                return ".tif";
+
+            // Default — let Word try PNG
+            return ".png";
+        }
+                
+        private void GetScaledDimensions(byte[] imgBytes,double usableWidthInches,double usableHeightInches,out double widthInches,out double heightInches)
+        {
+            double aspect = 1.414; // fallback A4-ish ratio
+
+            try
+            {
+                using (var ms = new MemoryStream(imgBytes))
+                {
+                    PdfImage pdfImage = PdfImage.FromStream(ms);
+                    if (pdfImage.Width > 0)
+                        aspect = (double)pdfImage.Height / pdfImage.Width;
+                }
+            }
+            catch (Exception ex)
+            {
+                LogExt($"GetScaledDimensions: PdfImage failed ({ex.Message}); using fallback aspect");
+            }
+
+            widthInches = usableWidthInches;
+            heightInches = widthInches * aspect;
+
+            if (heightInches > usableHeightInches)
+            {
+                double scale = usableHeightInches / heightInches;
+                heightInches = usableHeightInches;
+                widthInches = widthInches * scale;
+            }
+        }
+
+        private Drawing CreateImageDrawingFromBytes(MainDocumentPart mainPart,byte[] imageBytes,double widthInches,double heightInches,string imageDescription,string extension)
+        {
+            PartTypeInfo imageType = GetImagePartTypeFromExtension("x" + extension);
+            ImagePart imagePart = mainPart.AddImagePart(imageType);
+            using (var ms = new MemoryStream(imageBytes))
+            {
+                imagePart.FeedData(ms);
+            }
+            string relationshipId = mainPart.GetIdOfPart(imagePart);
+
+            long widthEmu = (long)(widthInches * 914400);
+            long heightEmu = (long)(heightInches * 914400);
+            uint id = (uint)_drawingIdCounter++;
+
+            return new Drawing(
+                new DW.Inline(
+                    new DW.Extent() { Cx = widthEmu, Cy = heightEmu },
+                    new DW.EffectExtent() { LeftEdge = 0L, TopEdge = 0L, RightEdge = 0L, BottomEdge = 0L },
+                    new DW.DocProperties() { Id = id, Name = "Picture " + id, Description = imageDescription ?? "" },
+                    new DW.NonVisualGraphicFrameDrawingProperties(new A.GraphicFrameLocks() { NoChangeAspect = true }),
+                    new A.Graphic(
+                        new A.GraphicData(
+                            new PIC.Picture(
+                                new PIC.NonVisualPictureProperties(
+                                    new PIC.NonVisualDrawingProperties() { Id = 0U, Name = "Picture " + id },
+                                    new PIC.NonVisualPictureDrawingProperties()),
+                                new PIC.BlipFill(
+                                    new A.Blip() { Embed = relationshipId },
+                                    new A.Stretch(new A.FillRectangle())),
+                                new PIC.ShapeProperties(
+                                    new A.Transform2D(
+                                        new A.Offset() { X = 0L, Y = 0L },
+                                        new A.Extents() { Cx = widthEmu, Cy = heightEmu }),
+                                    new A.PresetGeometry(new A.AdjustValueList()) { Preset = A.ShapeTypeValues.Rectangle })
+                            )
+                        )
+                        { Uri = "http://schemas.openxmlformats.org/drawingml/2006/picture" }
+                    )
+                )
+                {
+                    DistanceFromTop = 0U,
+                    DistanceFromBottom = 0U,
+                    DistanceFromLeft = 0U,
+                    DistanceFromRight = 0U
+                }
+            );
+        }
+        
+        private byte[] ProcessDocument(byte[] inputBytes, int ID, int sampleID, string SampleUID, DataRow eaRow)
+        {
+            using (MemoryStream stream = new MemoryStream())
+            {
+                stream.Write(inputBytes, 0, inputBytes.Length);
+                using (WordprocessingDocument wordDoc = WordprocessingDocument.Open(stream, true))
+                {
+                    string qrImagePath = Server.MapPath("~/TestReport/" + SampleUID + ".png");
+                    InsertSingleImageOpenXML(wordDoc, "{QR_Code}", qrImagePath, 1.0, 1.0);
+
+                    FindAndReplaceOpenXML(wordDoc, "{WorkOrederNumber}", GetSafeValue(eaRow, "WorkorderNumber"));
+                    FindAndReplaceOpenXML(wordDoc, "{WorkOrderNumber}", GetSafeValue(eaRow, "WorkorderNumber"));
+                    FindAndReplaceOpenXML(wordDoc, "{ReportNumber}", GetSafeValue(eaRow, "TestReportNo"));
+                    FindAndReplaceOpenXML(wordDoc, "{RequestNo}", GetSafeValue(eaRow, "RequestNo"));
+
+                    FindAndReplaceOpenXML(wordDoc, "{ClientName}", GetSafeValue(eaRow, "Attention"));
+                    FindAndReplaceOpenXML(wordDoc, "{ClientAddress}", GetSafeValue(eaRow, "Address"));
+                    FindAndReplaceOpenXML(wordDoc, "{CompanyName}", GetSafeValue(eaRow, "Applicant"));
+                    FindAndReplaceOpenXML(wordDoc, "{CompanyAddress}", GetSafeValue(eaRow, "Address"));
+                    FindAndReplaceOpenXML(wordDoc, "{ManufacturerName}", GetSafeValue(eaRow, "FactoryName"));
+                    FindAndReplaceOpenXML(wordDoc, "{ManufacturerAddress}", GetSafeValue(eaRow, "FactoryAddress"));
+                    FindAndReplaceOpenXML(wordDoc, "{LetterNumber}", GetSafeValue(eaRow, "LotNumber"));
+
+                    FindAndReplaceOpenXML(wordDoc, "{ProductName}", GetSafeValue(eaRow, "ProductName"));
+                    FindAndReplaceOpenXML(wordDoc, "{ProductBrand}", GetSafeValue(eaRow, "BrandProduct"));
+                    FindAndReplaceOpenXML(wordDoc, "{ProductType}", GetSafeValue(eaRow, "MaterialType"));
+                    FindAndReplaceOpenXML(wordDoc, "{ProductSpecification}", GetSafeValue(eaRow, "ProductSpecification"));
+                    FindAndReplaceOpenXML(wordDoc, "{ProductColor}", GetSafeValue(eaRow, "Color"));
+                    FindAndReplaceOpenXML(wordDoc, "{ProductSerialNumber}", GetSafeValue(eaRow, "ProductSerialNo"));
+                    FindAndReplaceOpenXML(wordDoc, "{ProductQuantity}", GetSafeValue(eaRow, "ProductQuantity"));
+
+                    FindAndReplaceOpenXML(wordDoc, "{ProductReceptionDate}", GetSafeDate(eaRow, "IssueDate"));
+                    FindAndReplaceOpenXML(wordDoc, "{DateOfTesting}", GetSafeDate(eaRow, "TestPeriod"));
+
+                    FindAndReplaceOpenXML(wordDoc, "{TestReportNumber}", GetSafeValue(eaRow, "TestReportNo"));
+                    FindAndReplaceOpenXML(wordDoc, "{TestReportNo}", GetSafeValue(eaRow, "TestReportNo"));
+                    FindAndReplaceOpenXML(wordDoc, "{DocNo}", "TSQ-LAB-QAF-086");
+
+                    FindAndReplaceOpenXML(wordDoc, "{Rating}", GetSafeValue(eaRow, "Ranking"));
+                    FindAndReplaceOpenXML(wordDoc, "{Ranking}", GetSafeValue(eaRow, "Ranking"));
+                    FindAndReplaceOpenXML(wordDoc, "{Rating1}", GetSafeValue(eaRow, "Ranking"));
+                    /* FindAndReplaceOpenXML(wordDoc, "{TestMethod}", GetSafeValue(eaRow, "TestMethod")); */
+                    FindAndReplaceOpenXML(wordDoc, "{TestMethod}", GetSafeValue(eaRow, "StandardName"));
+                    FindAndReplaceOpenXML(wordDoc, "{TestCategory}", GetSafeValue(eaRow, "TestCategory"));
+
+                    FindAndReplaceOpenXML(wordDoc, "{LabHeadName}", GetSafeValue(eaRow, "LabHeadName"));
+                    FindAndReplaceOpenXML(wordDoc, "{TestSummary}", GetSafeValue(eaRow, "TestSummary"));
+                    FindAndReplaceOpenXML(wordDoc, "{TestData}", GetSafeValue(eaRow, "TestData"));
+
+                    DataTable dt3 = _cm.getLEDdetailsForImages(ID);
+                    List<Tuple<string, string>> imageData = new List<Tuple<string, string>>();
+                    if (dt3 != null)
+                    {
+                        foreach (DataRow row in dt3.Rows)
+                        {
+                            string imageFileName = row["filename"].ToString().Trim();
+                            string imageName = row["SampleText"].ToString();
+                            if (!string.IsNullOrEmpty(imageFileName))
+                            {
+                                string fullImagePath = Server.MapPath("~/SampleImages/") + imageFileName;
+                                if (File.Exists(fullImagePath))
+                                    imageData.Add(Tuple.Create(fullImagePath, imageName));
+                            }
+                        }
+                    }
+                    InsertGalleryImagesOpenXML(wordDoc, "{images}", imageData);
+
+                    int departmentId = 3006;
+                    List<string> equipmentNames = new List<string>();
+                    DataTable dtEquipment = GetEquipmentNamesDepartmentWise(departmentId);
+                    if (dtEquipment != null && dtEquipment.Rows.Count > 0)
+                    {
+                        equipmentNames = dtEquipment.AsEnumerable()
+                            .Select(row => row["Equipment"].ToString())
+                            .ToList();
+                    }
+                    CreateReportTableEquipmentsOpenXML(wordDoc, "{MeasuringEquipment}", equipmentNames);
+
+                    CleanupUnresolvedPlaceholders(wordDoc);
+
+                    FitAndCenterAllTablesInDocument(wordDoc, USABLE_WIDTH_TWIPS);
+
+                    wordDoc.MainDocumentPart.Document.Save();
+                }
+                return stream.ToArray();
+            }
+        }
+
+        private byte[] FitAndCenterAllTables(byte[] docxBytes, int targetUsableWidthTwips)
+        {
+            using (MemoryStream stream = new MemoryStream())
+            {
+                stream.Write(docxBytes, 0, docxBytes.Length);
+                stream.Position = 0;
+
+                using (WordprocessingDocument wordDoc = WordprocessingDocument.Open(stream, true))
+                {
+                    FitAndCenterAllTablesInDocument(wordDoc, targetUsableWidthTwips);
+                    wordDoc.MainDocumentPart.Document.Save();
+                }
+
+                return stream.ToArray();
+            }
+        }
+
+        private void FitAndCenterAllTablesInDocument(WordprocessingDocument doc, int targetUsableWidthTwips)
+        {
+            var mainPart = doc.MainDocumentPart;
+            if (mainPart == null) return;
+
+            FitAndCenterTablesInElement(mainPart.Document.Body, targetUsableWidthTwips);
+
+            foreach (var headerPart in mainPart.HeaderParts)
+                if (headerPart.Header != null)
+                    FitAndCenterTablesInElement(headerPart.Header, targetUsableWidthTwips);
+
+            foreach (var footerPart in mainPart.FooterParts)
+                if (footerPart.Footer != null)
+                    FitAndCenterTablesInElement(footerPart.Footer, targetUsableWidthTwips);
+        }
+
+        private void FitAndCenterTablesInElement(OpenXmlElement element, int targetUsableWidthTwips)
+        {
+            foreach (var table in element.Descendants<Table>().ToList())
+                FitAndCenterTable(table, targetUsableWidthTwips);
+        }
+
+        private void FitAndCenterTable(Table table, int targetUsableWidthTwips)
+        {
+            var tblPr = table.GetFirstChild<TableProperties>();
+            if (tblPr == null)
+            {
+                tblPr = new TableProperties();
+                table.InsertAt(tblPr, 0);
+            }
+
+            var tblInd = tblPr.GetFirstChild<TableIndentation>();
+            tblInd?.Remove();
+
+            var tblW = tblPr.GetFirstChild<TableWidth>();
+            long currentWidthTwips = 0;
+
+            if (tblW != null && tblW.Type != null && tblW.Type.Value == TableWidthUnitValues.Dxa
+                && long.TryParse(tblW.Width?.Value, out long explicitWidth) && explicitWidth > 0)
+            {
+                currentWidthTwips = explicitWidth;
+            }
+            else
+            {
+                var gridCols = table.Elements<TableGrid>().FirstOrDefault();
+                if (gridCols != null)
+                {
+                    foreach (var col in gridCols.Elements<GridColumn>())
+                    {
+                        if (col.Width != null && long.TryParse(col.Width.Value, out long w))
+                            currentWidthTwips += w;
                     }
                 }
             }
-            return dt;
+
+            if (currentWidthTwips > 0 && currentWidthTwips > targetUsableWidthTwips)
+            {
+                double scale = (double)targetUsableWidthTwips / currentWidthTwips;
+
+                if (tblW == null)
+                {
+                    tblW = new TableWidth();
+                    tblPr.AppendChild(tblW);
+                }
+                tblW.Width = targetUsableWidthTwips.ToString();
+                tblW.Type = TableWidthUnitValues.Dxa;
+
+                var grid = table.Elements<TableGrid>().FirstOrDefault();
+                if (grid != null)
+                {
+                    foreach (var col in grid.Elements<GridColumn>())
+                    {
+                        if (col.Width != null && long.TryParse(col.Width.Value, out long w))
+                            col.Width = ((long)Math.Round(w * scale)).ToString();
+                    }
+                }
+
+                foreach (var row in table.Elements<TableRow>())
+                {
+                    foreach (var cell in row.Elements<TableCell>())
+                    {
+                        var tcPr = cell.GetFirstChild<TableCellProperties>();
+                        if (tcPr == null) continue;
+                        var tcW = tcPr.GetFirstChild<TableCellWidth>();
+                        if (tcW?.Width == null) continue;
+                        if (!long.TryParse(tcW.Width.Value, out long cw) || cw <= 0) continue;
+                        tcW.Width = ((long)Math.Round(cw * scale)).ToString();
+                    }
+                }
+
+                var tblLayout = tblPr.GetFirstChild<TableLayout>();
+                if (tblLayout == null)
+                {
+                    tblLayout = new TableLayout();
+                    tblPr.AppendChild(tblLayout);
+                }
+                tblLayout.Type = TableLayoutValues.Fixed;
+            }
+            else if (currentWidthTwips > 0)
+            {
+                var tblLayout = tblPr.GetFirstChild<TableLayout>();
+                if (tblLayout == null)
+                {
+                    tblLayout = new TableLayout();
+                    tblPr.AppendChild(tblLayout);
+                }
+                if (tblLayout.Type == null)
+                    tblLayout.Type = TableLayoutValues.Fixed;
+            }
+
+            var jc = tblPr.GetFirstChild<TableJustification>();
+            if (jc == null)
+            {
+                jc = new TableJustification();
+                tblPr.AppendChild(jc);
+            }
+            jc.Val = TableRowAlignmentValues.Center;
         }
 
+        private byte[] GenerateMergedDocument(List<PlaceholderFile> files, string templatePath)
+        {
+            var log = new StringBuilder();
+            log.AppendLine($"=== GenerateMergedDocument @ {DateTime.Now:O} ===");
+            log.AppendLine($"Template: {templatePath}");
+            log.AppendLine($"File count: {files?.Count ?? 0}");
+
+            if (files == null || files.Count == 0)
+                throw new ArgumentException("No source files supplied.", nameof(files));
+
+            byte[] templateBytes = File.ReadAllBytes(templatePath);
+
+            var sourceStreams = new List<MemoryStream>();
+            var sourceDocs = new List<WordprocessingDocument>();
+
+            try
+            {
+                foreach (var file in files)
+                {
+                    var ms = new MemoryStream(file.FileBytes);
+                    sourceStreams.Add(ms);
+                    sourceDocs.Add(WordprocessingDocument.Open(ms, false));
+                }
+
+                using (MemoryStream targetStream = new MemoryStream())
+                {
+                    targetStream.Write(templateBytes, 0, templateBytes.Length);
+
+                    using (WordprocessingDocument targetDoc = WordprocessingDocument.Open(targetStream, true))
+                    {
+                        var targetMainPart = targetDoc.MainDocumentPart;
+                        var targetBody = targetMainPart.Document.Body;
+
+                        Paragraph placeholderParagraph = FindParagraphContaining(targetBody, files[0].Placeholder);
+                        if (placeholderParagraph == null)
+                        {
+                            log.AppendLine($"ERROR: placeholder '{files[0].Placeholder}' NOT found.");
+                            File.WriteAllText(Server.MapPath("~/TestReport/merge-debug.log"), log.ToString());
+                            throw new Exception($"Placeholder '{files[0].Placeholder}' not found in the template.");
+                        }
+
+                        log.AppendLine("Placeholder found.");
+                        OpenXmlElement insertAfter = placeholderParagraph;
+
+                        for (int i = 0; i < files.Count; i++)
+                        {
+                            var file = files[i];
+                            var sourceDoc = sourceDocs[i];
+
+                            var pages = SplitBodyIntoPages(sourceDoc.MainDocumentPart.Document.Body);
+                            log.AppendLine($"Source[{i}] {file.FileName}: pages = {pages.Count}");
+
+                            if (pages.Count == 0) { log.AppendLine("  -> SKIP."); continue; }
+
+                            int startPage, endPageInclusive;
+                            if (pages.Count >= 3)
+                            {
+                                startPage = 1;
+                                endPageInclusive = pages.Count - 2;
+                            }
+                            else
+                            {
+                                startPage = 0;
+                                endPageInclusive = pages.Count - 1;
+                            }
+
+                            log.AppendLine($"  -> taking pages {startPage + 1}..{endPageInclusive + 1}");
+
+                            if (i > 0)
+                            {
+                                Paragraph pageBreakPara = new Paragraph(
+                                    new Run(new Break { Type = BreakValues.Page }));
+                                insertAfter.InsertAfterSelf(pageBreakPara);
+                                insertAfter = pageBreakPara;
+                            }
+
+                            int inserted = 0;
+                            for (int pageIndex = startPage; pageIndex <= endPageInclusive; pageIndex++)
+                            {
+                                foreach (var element in pages[pageIndex])
+                                {
+                                    OpenXmlElement cloned = element.CloneNode(true);
+
+                                    foreach (var sectPr in cloned.Descendants<SectionProperties>().ToList())
+                                        sectPr.Remove();
+
+                                    foreach (var hdr in cloned.Descendants<HeaderReference>().ToList())
+                                        hdr.Remove();
+                                    foreach (var ftr in cloned.Descendants<FooterReference>().ToList())
+                                        ftr.Remove();
+
+                                    RemapImageRelationships(cloned, sourceDoc.MainDocumentPart, targetMainPart);
+
+                                    insertAfter.InsertAfterSelf(cloned);
+                                    insertAfter = cloned;
+                                    inserted++;
+                                }
+                            }
+                            log.AppendLine($"  -> inserted {inserted} elements.");
+                        }
+
+                        placeholderParagraph.Remove();
+                        log.AppendLine("Placeholder removed.");
+
+                        targetMainPart.Document.Save();
+                    }
+
+                    File.WriteAllText(Server.MapPath("~/TestReport/merge-debug.log"), log.ToString());
+                    return targetStream.ToArray();
+                }
+            }
+            finally
+            {
+                foreach (var doc in sourceDocs) doc.Dispose();
+                foreach (var ms in sourceStreams) ms.Dispose();
+            }
+        }
+
+        private List<List<OpenXmlElement>> SplitBodyIntoPages(Body body)
+        {
+            var (usableWidthTwips, usableHeightTwips) = GetUsablePageDimensions(body);
+
+            var pages = new List<List<OpenXmlElement>>();
+            var currentPage = new List<OpenXmlElement>();
+            double currentHeightTwips = 0;
+
+            foreach (var element in body.Elements().ToList())
+            {
+                if (element is SectionProperties) continue;
+
+                bool forcedBreakBefore = ParagraphHasPageBreakBefore(element);
+                if (forcedBreakBefore && currentPage.Count > 0)
+                {
+                    pages.Add(currentPage);
+                    currentPage = new List<OpenXmlElement>();
+                    currentHeightTwips = 0;
+                }
+
+                double elementHeight = EstimateElementHeightTwips(element, usableWidthTwips);
+
+                if (currentPage.Count > 0 &&
+                    currentHeightTwips + elementHeight > usableHeightTwips &&
+                    elementHeight <= usableHeightTwips)
+                {
+                    pages.Add(currentPage);
+                    currentPage = new List<OpenXmlElement>();
+                    currentHeightTwips = 0;
+                }
+
+                currentPage.Add(element);
+                currentHeightTwips += elementHeight;
+
+                if (ParagraphEndsWithPageBreak(element))
+                {
+                    pages.Add(currentPage);
+                    currentPage = new List<OpenXmlElement>();
+                    currentHeightTwips = 0;
+                }
+            }
+
+            if (currentPage.Count > 0) pages.Add(currentPage);
+            if (pages.Count == 0) pages.Add(new List<OpenXmlElement>());
+
+            return pages;
+        }
+
+        private (int widthTwips, int heightTwips) GetUsablePageDimensions(Body body)
+        {
+            var sectPr = body.Elements<SectionProperties>().FirstOrDefault();
+
+            int pageWidth = DefaultPageWidthTwips;
+            int pageHeight = DefaultPageHeightTwips;
+            int marginLeft = DefaultMarginTwips, marginRight = DefaultMarginTwips;
+            int marginTop = DefaultMarginTwips, marginBottom = DefaultMarginTwips;
+
+            if (sectPr != null)
+            {
+                var pgSz = sectPr.GetFirstChild<PageSize>();
+                if (pgSz?.Width != null) pageWidth = (int)pgSz.Width.Value;
+                if (pgSz?.Height != null) pageHeight = (int)pgSz.Height.Value;
+
+                var pgMar = sectPr.GetFirstChild<PageMargin>();
+                if (pgMar != null)
+                {
+                    if (pgMar.Left != null) marginLeft = (int)pgMar.Left.Value;
+                    if (pgMar.Right != null) marginRight = (int)pgMar.Right.Value;
+                    if (pgMar.Top != null) marginTop = (int)pgMar.Top.Value;
+                    if (pgMar.Bottom != null) marginBottom = (int)pgMar.Bottom.Value;
+                }
+            }
+
+            int usableWidth = Math.Max(1000, pageWidth - marginLeft - marginRight);
+            int usableHeight = Math.Max(1000, pageHeight - marginTop - marginBottom);
+            return (usableWidth, usableHeight);
+        }
+
+        private double EstimateElementHeightTwips(OpenXmlElement element, int usableWidthTwips)
+        {
+            if (element is Paragraph paragraph) return EstimateParagraphHeightTwips(paragraph, usableWidthTwips);
+            if (element is Table table) return EstimateTableHeightTwips(table, usableWidthTwips);
+            return 0;
+        }
+
+        private double EstimateParagraphHeightTwips(Paragraph paragraph, int usableWidthTwips)
+        {
+            const double LineSpacingFactor = 1.20;
+            const double AvgCharWidthFactor = 0.50;
+            const int DefaultFontSizeHalfPoints = 22;
+
+            int fontSizeHalfPoints = DefaultFontSizeHalfPoints;
+            var sizes = paragraph.Descendants<RunProperties>()
+                .Select(rp => rp.GetFirstChild<FontSize>())
+                .Where(fs => fs?.Val != null)
+                .Select(fs => int.TryParse(fs.Val.Value, out int v) ? v : DefaultFontSizeHalfPoints)
+                .ToList();
+            if (sizes.Count > 0) fontSizeHalfPoints = (int)sizes.Average();
+
+            double fontSizeTwips = fontSizeHalfPoints * 10.0;
+            double lineHeightTwips = fontSizeTwips * LineSpacingFactor;
+            double avgCharWidthTwips = Math.Max(1, fontSizeTwips * AvgCharWidthFactor);
+            double charsPerLine = Math.Max(1, usableWidthTwips / avgCharWidthTwips);
+
+            string text = GetParagraphFullText(paragraph);
+            int totalLines = Math.Max(1, (int)Math.Ceiling(text.Length / charsPerLine));
+
+            double spacingBefore = 0, spacingAfter = 0;
+            var spacing = paragraph.ParagraphProperties?.SpacingBetweenLines;
+            if (spacing != null)
+            {
+                if (spacing.Before != null && int.TryParse(spacing.Before.Value, out int before))
+                    spacingBefore = before;
+                if (spacing.After != null && int.TryParse(spacing.After.Value, out int after))
+                    spacingAfter = after;
+            }
+
+            double inlineImageHeight = 0;
+            foreach (var extent in paragraph.Descendants<WP.Extent>())
+                if (extent.Cy != null && extent.Cy.HasValue)
+                    inlineImageHeight += extent.Cy.Value / 914400.0 * 1440.0;
+
+            return (totalLines * lineHeightTwips) + spacingBefore + spacingAfter + inlineImageHeight;
+        }
+
+        private double EstimateTableHeightTwips(Table table, int usableWidthTwips)
+        {
+            const int TableRowPaddingTwips = 60;
+            double total = 0;
+
+            foreach (var row in table.Elements<TableRow>())
+            {
+                var trHeight = row.TableRowProperties?.GetFirstChild<TableRowHeight>();
+                if (trHeight?.Val != null && trHeight.HeightType != null &&
+                    trHeight.HeightType.Value != HeightRuleValues.Auto)
+                {
+                    total += trHeight.Val.Value + TableRowPaddingTwips;
+                    continue;
+                }
+
+                int cellCount = Math.Max(1, row.Elements<TableCell>().Count());
+                int approxCellWidth = Math.Max(500, usableWidthTwips / cellCount);
+
+                double tallestCellHeight = 0;
+                foreach (var cell in row.Elements<TableCell>())
+                {
+                    var gridSpan = cell.TableCellProperties?.GetFirstChild<GridSpan>();
+                    int span = gridSpan?.Val != null ? gridSpan.Val.Value : 1;
+                    int cellWidth = approxCellWidth * Math.Max(1, span);
+
+                    double cellHeight = 0;
+                    foreach (var para in cell.Elements<Paragraph>())
+                        cellHeight += EstimateParagraphHeightTwips(para, cellWidth);
+
+                    if (cellHeight > tallestCellHeight) tallestCellHeight = cellHeight;
+                }
+
+                total += tallestCellHeight + TableRowPaddingTwips;
+            }
+
+            return total;
+        }
+
+        private bool ParagraphHasPageBreakBefore(OpenXmlElement element)
+        {
+            var paragraph = element as Paragraph;
+            return paragraph?.ParagraphProperties?.GetFirstChild<PageBreakBefore>() != null;
+        }
+
+        private bool ParagraphEndsWithPageBreak(OpenXmlElement element)
+        {
+            var paragraph = element as Paragraph;
+            if (paragraph == null) return false;
+
+            bool hasManualBreak = paragraph.Descendants<Break>()
+                .Any(b => b.Type != null && b.Type.Value == BreakValues.Page);
+            bool hasLastRenderedBreak = paragraph.Descendants<LastRenderedPageBreak>().Any();
+            bool hasSectionBreak = paragraph.ParagraphProperties?.GetFirstChild<SectionProperties>() != null;
+
+            return hasManualBreak || hasLastRenderedBreak || hasSectionBreak;
+        }
+
+        private void RemapImageRelationships(OpenXmlElement clonedElement, MainDocumentPart sourcePart, MainDocumentPart targetPart)
+        {
+            var blips = clonedElement.Descendants<A.Blip>().ToList();
+            foreach (var blip in blips)
+            {
+                string sourceRelId = blip.Embed?.Value;
+                if (string.IsNullOrEmpty(sourceRelId)) continue;
+
+                var sourceImagePart = sourcePart.GetPartById(sourceRelId) as ImagePart;
+                if (sourceImagePart == null) continue;
+
+                ImagePart newImagePart = targetPart.AddImagePart(GetImagePartTypeFromContentType(sourceImagePart.ContentType));
+                using (Stream sourceImgStream = sourceImagePart.GetStream(FileMode.Open, FileAccess.Read))
+                using (Stream newImgStream = newImagePart.GetStream(FileMode.Create, FileAccess.Write))
+                {
+                    sourceImgStream.CopyTo(newImgStream);
+                }
+
+                blip.Embed = targetPart.GetIdOfPart(newImagePart);
+            }
+        }
+
+        private PartTypeInfo GetImagePartTypeFromContentType(string contentType)
+        {
+            switch (contentType?.ToLowerInvariant())
+            {
+                case "image/png": return ImagePartType.Png;
+                case "image/jpeg": return ImagePartType.Jpeg;
+                case "image/gif": return ImagePartType.Gif;
+                case "image/bmp": return ImagePartType.Bmp;
+                case "image/tiff": return ImagePartType.Tiff;
+                case "image/x-emf": return ImagePartType.Emf;
+                case "image/x-wmf": return ImagePartType.Wmf;
+                default: return ImagePartType.Png;
+            }
+        }
+
+        private byte[] ConvertDocxToPdfSyncfusion(byte[] docxBytes)
+        {
+            try
+            {
+                using (MemoryStream docxStream = new MemoryStream(docxBytes))
+                using (WordDocument wordDocument = new WordDocument(docxStream, FormatType.Automatic))
+                using (DocIORenderer renderer = new DocIORenderer())
+                using (PdfDocument pdfDocument = renderer.ConvertToPDF(wordDocument))
+                using (MemoryStream pdfStream = new MemoryStream())
+                {
+                    pdfDocument.Save(pdfStream);
+                    return pdfStream.ToArray();
+                }
+            }
+            catch (Exception ex)
+            {
+                throw new Exception($"Syncfusion PDF conversion error: {ex.Message}");
+            }
+        }
 
         protected void GenerateQR(string SampleID)
         {
@@ -329,1786 +1168,452 @@ namespace LIMS
             string QRCodeFilePath = baseUrl + "/TestReport/TestReport-" + SampleID + ".pdf";
             string QRCodeFileName = SampleID + ".png";
 
-            /* Barcode generation and saving */
             string barcodeFolderPath = Server.MapPath("~/TestReport/");
             if (!Directory.Exists(barcodeFolderPath))
-            {
                 Directory.CreateDirectory(barcodeFolderPath);
-            }
 
-            /* Rest of your barcode generation code remains the same */
             BarcodeWriter barcodeWriter = new BarcodeWriter();
-            /* Choose a barcode format */
             barcodeWriter.Format = BarcodeFormat.QR_CODE;
             Bitmap barcodeBitmap = barcodeWriter.Write(QRCodeFilePath);
-            /* Save the barcode image to the folder */
             string barcodeFileName = QRCodeFileName;
             string barcodeFilePath = Path.Combine(barcodeFolderPath, barcodeFileName);
             barcodeBitmap.Save(barcodeFilePath);
-
         }
 
-        static void FindAndReplace(Application wordApp, string findText, string replaceText)
-        {
-            Document doc = wordApp.ActiveDocument;
-            Range range = doc.Content;
-            range.Find.ClearFormatting();
-            range.Find.Text = findText;
-            range.Find.Forward = true;
-            // Find each occurrence of the placeholder and replace manually
-            while (range.Find.Execute())
-            {
-                range.Text = replaceText;
-                range.Start = range.End;
-                range.End = doc.Content.End;
-            }
-        }
-
-        /* for QR Code */
-        private void InsertImagesIntoDocument(Application wordApp, Document doc, string placeholder, List<string> imagePaths)
-        {
-
-            try
-            {
-                var range = doc.Content;
-                range.Find.ClearFormatting();
-                range.Find.Text = placeholder;
-                range.Find.Execute();
-
-                if (range.Find.Found && imagePaths != null && imagePaths.Count > 0)
-                {
-                    // Determine the number of rows and columns needed
-                    int imagesPerRow = 1;
-                    int totalImages = 1;
-                    int rows = 1;
-                    // Create a table with rows and columns
-                    Table table = doc.Tables.Add(range, rows, 1);
-                    // Populate the table with images
-                    int imageIndex = 0;
-                    for (int row = 1; row <= rows; row++)
-                    {
-                        for (int col = 1; col <= imagesPerRow; col++)
-                        {
-                            if (imageIndex < totalImages)
-                            {
-                                string imagePath = imagePaths[imageIndex];
-                                if (System.IO.File.Exists(imagePath))
-                                {
-                                    Cell cell = table.Cell(row, col);
-                                    cell.Range.InlineShapes.AddPicture(imagePath);
-                                    // Resize the image as needed
-                                    InlineShape shape = cell.Range.InlineShapes[1];
-                                    //shape.Width = 100; // Set desired width (adjust as needed)
-                                    //shape.Height = 100; // Maintain aspect ratio
-                                    imageIndex++;
-                                }
-                            }
-                        }
-                    }
-                    // Move the range to the end of the table to continue processing if needed
-                    range.Collapse(WdCollapseDirection.wdCollapseEnd);
-                }
-
-            }
-            catch (Exception ex)
-            {
-                string msg = ex.Message;
-                Page.ClientScript.RegisterStartupScript(this.GetType(), "Scripts", "<script> alert('Error: ' + '" + ex.Message.Replace("'", "\\'") + "'); </script>");
-            }
-
-        }
-
-        /*Sample images*/
-        private void InsertImagesIntoDocument1(Application wordApp, Document doc, string placeholder, List<Tuple<string, string>> imageData)
-        {
-            try
-            {
-                var range = doc.Content;
-                range.Find.ClearFormatting();
-                range.Find.Text = placeholder;
-                range.Find.Execute();
-
-                if (range.Find.Found && imageData != null && imageData.Count > 0)
-                {
-                    int imagesPerRow = 2;
-                    int totalImages = imageData.Count;
-                    int rows = (int)Math.Ceiling((double)totalImages / imagesPerRow);
-
-                    Table table = doc.Tables.Add(range, rows, imagesPerRow);
-                    table.Borders.Enable = 1;
-                    table.PreferredWidthType = WdPreferredWidthType.wdPreferredWidthPercent;
-                    table.PreferredWidth = 100;
-
-                    // Apply cell formatting
-                    foreach (Cell cell in table.Range.Cells)
-                    {
-                        cell.VerticalAlignment = WdCellVerticalAlignment.wdCellAlignVerticalCenter;
-                        cell.TopPadding = 10;
-                        cell.BottomPadding = 10;
-                        cell.LeftPadding = 10;
-                        cell.RightPadding = 10;
-                    }
-
-                    int imageIndex = 0;
-                    for (int row = 1; row <= rows; row++)
-                    {
-                        for (int col = 1; col <= imagesPerRow; col++)
-                        {
-                            if (imageIndex < totalImages)
-                            {
-                                string imagePath = imageData[imageIndex].Item1;
-                                string imageName = imageData[imageIndex].Item2;
-                                Cell cell = table.Cell(row, col);
-
-                                cell.Range.Text = "";
-
-                                if (File.Exists(imagePath))
-                                {
-                                    try
-                                    {
-                                        InlineShape shape = cell.Range.InlineShapes.AddPicture(
-                                            FileName: imagePath,
-                                            LinkToFile: false,
-                                            SaveWithDocument: true
-                                        );
-
-                                        // Set image size
-                                        shape.Width = 150;
-                                        shape.Height = 150;
-
-                                        // Add label
-                                        cell.Range.InsertParagraphAfter();
-                                        cell.Range.InsertAfter(imageName);
-
-                                        // Formatting
-                                        cell.Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphCenter;
-                                        cell.Range.Font.Size = 10;
-                                        cell.Range.Font.Name = "Arial";
-                                    }
-                                    catch (Exception ex)
-                                    {
-                                        cell.Range.Text = $"Error loading: {imageName}\n{ex.Message}";
-                                    }
-                                }
-                                else
-                                {
-                                    cell.Range.Text = $"Missing: {imageName}";
-                                    cell.Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphCenter;
-                                }
-                                imageIndex++;
-                            }
-                            else
-                            {// Empty cell
-                                table.Cell(row, col).Range.Text = "";
-                            }
-                        }
-                    }
-                    // Merge last row if only 1 image
-                    if (totalImages % imagesPerRow == 1)
-                    {
-                        int lastRow = rows;
-                        table.Cell(lastRow, 1).Merge(table.Cell(lastRow, imagesPerRow));
-                        table.Cell(lastRow, 1).Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphCenter;
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                string msg = ex.Message;
-                Page.ClientScript.RegisterStartupScript(this.GetType(), "Scripts", "<script> alert('Error: ' + '" + ex.Message.Replace("'", "\\'") + "'); </script>");
-            }
-        }
-
-        /* placeholder replace for header and footer all pages |Start| */
-        private void ReplaceInHeaderFooter(Application wordApp, string placeholder, string replacement)
-        {
-            // Replace in headers
-            foreach (Section section in wordApp.ActiveDocument.Sections)
-            {
-                foreach (HeaderFooter headerFooter in section.Headers)
-                {
-                    FindAndReplaceInRange(headerFooter.Range, placeholder, replacement);
-                }
-
-                foreach (HeaderFooter headerFooter in section.Footers)
-                {
-                    FindAndReplaceInRange(headerFooter.Range, placeholder, replacement);
-                }
-            }
-        }
-
-        private void FindAndReplaceInRange(Range range, string placeholder, string replacement)
-        {
-            Find find = range.Find;
-            find.ClearFormatting();
-            find.Text = placeholder;
-            find.Replacement.ClearFormatting();
-            find.Replacement.Text = replacement;
-            find.Execute(Replace: WdReplace.wdReplaceAll);
-        }
-
-        /* placeholder replace for header and footer all pages |End | */
-
-        private int lastUsedNumber = 0;
-
-        private DataTable GetReportData(int sampleID, int reportID)
+        public DataTable GetEquipmentNamesDepartmentWise(int departmentId)
         {
             DataTable dt = new DataTable();
-
-            string query = @"Select * from TestResultsLED trl
-                             INNER JOIN Clauses c ON c.ClauseID = trl.ClauseID
-                             WHERE SampleID = @sampleID and Result != 'TB' order by Report_ID";
-
-            using (SqlConnection conn = new SqlConnection(connectionString))
-            using (SqlCommand cmd = new SqlCommand(query, conn))
+            string query = @"SELECT * FROM Calibration_Equipment WHERE DepartmentId = @DepartmentId";
+            using (SqlConnection connection = new SqlConnection(connectionString))
+            using (SqlCommand command = new SqlCommand(query, connection))
             {
-                cmd.Parameters.AddWithValue("@SampleID", sampleID);
-                using (SqlDataAdapter da = new SqlDataAdapter(cmd))
+                command.Parameters.AddWithValue("@DepartmentId", departmentId);
+                try
                 {
-                    conn.Open();
-                    da.Fill(dt);
+                    connection.Open();
+                    using (SqlDataAdapter adapter = new SqlDataAdapter(command))
+                        adapter.Fill(dt);
+                }
+                catch (Exception ex)
+                {
+                    Page.ClientScript.RegisterStartupScript(this.GetType(), "Scripts",
+                        "<script> alert('Error: " + ex.Message.Replace("'", "\\'") + "'); </script>");
                 }
             }
             return dt;
         }
 
-
-        /* T1 Start for Result Show */
-
-        private void CreateReportTable(Application wordApp, Document doc, string placeholder, DataTable dt)
+        private string GetSafeValue(DataRow row, string columnName)
         {
-            const float DEFAULT_FONT_SIZE = 10;
-            const string DEFAULT_FONT_NAME = "Calibri";
-            const float HEADER_FONT_SIZE = 10;
+            if (!row.Table.Columns.Contains(columnName)) return "";
+            return row[columnName] == DBNull.Value || row[columnName] == null ? "" : row[columnName].ToString();
+        }
 
-            float[] COLUMN_WIDTHS = { 0.60f, 3.20f, 1.90f, 0.80f };
-            float SUB_COLUMN1_WIDTH = 2.1f;
-            float SUB_COLUMN2_WIDTH = 0.7f;
-            float TABLE_TOTAL_WIDTH = 6.5f;
+        private string GetSafeDate(DataRow row, string columnName)
+        {
+            if (!row.Table.Columns.Contains(columnName)) return "";
+            if (row[columnName] == DBNull.Value || row[columnName] == null) return "";
+            DateTime parsed;
+            if (DateTime.TryParse(row[columnName].ToString(), out parsed))
+                return parsed.ToString("dd MMMM yyyy");
+            return "";
+        }
 
-            Range range = doc.Content;
-            Find find = range.Find;
-            find.ClearFormatting();
-            find.Text = placeholder;
+        private void FindAndReplaceOpenXML(WordprocessingDocument doc, string findText, string replaceText)
+        {
+            if (string.IsNullOrEmpty(findText)) return;
+            if (replaceText == null) replaceText = "";
 
-            if (!find.Execute())
-                throw new Exception($"Placeholder '{placeholder}' not found in the document template.");
+            var mainPart = doc.MainDocumentPart;
+            if (mainPart == null) return;
 
-            // Calculate total rows
-            int totalRows = 1; // header
-            bool needDescHeader = false;
-            List<DataRow> currentCheckUpGroup = new List<DataRow>();
-            string currentGroupType = "";
+            ReplaceAllInElementOpenXML(mainPart.Document.Body, findText, replaceText);
 
-            bool needDiagramHeader = false;
+            foreach (var headerPart in mainPart.HeaderParts)
+                if (headerPart.Header != null)
+                    ReplaceAllInElementOpenXML(headerPart.Header, findText, replaceText);
 
-            foreach (DataRow row in dt.Rows)
+            foreach (var footerPart in mainPart.FooterParts)
+                if (footerPart.Footer != null)
+                    ReplaceAllInElementOpenXML(footerPart.Footer, findText, replaceText);
+        }
+
+        private void ReplaceAllInElementOpenXML(OpenXmlElement element, string findText, string replaceText)
+        {
+            foreach (var paragraph in element.Descendants<Paragraph>().ToList())
+                ReplaceInParagraphOpenXML(paragraph, findText, replaceText);
+        }
+
+        private bool ReplaceInParagraphOpenXML(Paragraph paragraph, string findText, string replaceText)
+        {
+            var runs = paragraph.Descendants<Run>().ToList();
+            if (runs.Count == 0) return false;
+
+            foreach (var run in runs)
             {
-                bool isHeader = row["isHeader"].ToString() == "1";
-                bool isDescription = row["isDescription"].ToString() == "1";
-                bool isCheckUpResult = row["isCheckUpResult"].ToString() == "1";
-                bool isDiagram = row.Table.Columns.Contains("isDiagram") && row["isDiagram"].ToString() == "1";
+                var textElement = run.Descendants<WordText>().FirstOrDefault();
+                if (textElement != null && textElement.Text.Contains(findText))
+                {
+                    textElement.Text = textElement.Text.Replace(findText, replaceText);
+                    textElement.Space = SpaceProcessingModeValues.Preserve;
+                    return true;
+                }
+            }
 
-                if (isHeader)
+            string fullText = string.Join("", runs.Select(r => r.Descendants<WordText>().FirstOrDefault()?.Text ?? ""));
+            if (!fullText.Contains(findText)) return false;
+
+            string newFullText = fullText.Replace(findText, replaceText);
+
+            WordText firstTextEl = null;
+            foreach (var run in runs)
+            {
+                var textEl = run.Descendants<WordText>().FirstOrDefault();
+                if (textEl == null) continue;
+                if (firstTextEl == null)
                 {
-                    if (currentCheckUpGroup.Count > 0)
-                    {
-                        totalRows += currentCheckUpGroup.Count;
-                        currentCheckUpGroup.Clear();
-                        currentGroupType = "";
-                    }
-                    totalRows++;
-                    needDescHeader = false;
-                    needDiagramHeader = false; // RESET when header encountered
-                }
-                else if (isDescription)
-                {
-                    if (currentCheckUpGroup.Count > 0)
-                    {
-                        totalRows += currentCheckUpGroup.Count;
-                        currentCheckUpGroup.Clear();
-                        currentGroupType = "";
-                    }
-                    if (!needDescHeader)
-                    {
-                        totalRows++; // description header row
-                        needDescHeader = true;
-                    }
-                    totalRows++; // description data row
-                    needDiagramHeader = false; // RESET when description encountered
-                }
-                else if (isCheckUpResult)
-                {
-                    if (currentCheckUpGroup.Count == 0)
-                    {
-                        string requirement = row["Requirement"]?.ToString() ?? "";
-                        if (requirement.Contains("Number of screwless terminals"))
-                            currentGroupType = "SCREWLESS_TERMINALS";
-                        else if (requirement.Contains("Terminal temperature rise:"))
-                            currentGroupType = "COMPLETE_SPECIMENS";
-                        else if (requirement.Contains("temperature rise should not exceed"))
-                            currentGroupType = "TEMPERATURE";
-                        else
-                            currentGroupType = "OTHER";
-                    }
-                    currentCheckUpGroup.Add(row);
-                    needDiagramHeader = false; // RESET when checkup result encountered
-                }
-                else if (isDiagram)
-                {
-                    if (!needDiagramHeader)
-                    {
-                        totalRows++; // Add one row for diagram header
-                        needDiagramHeader = true;
-                    }
-                    totalRows++; // Add row for diagram data
+                    firstTextEl = textEl;
+                    textEl.Text = newFullText;
+                    textEl.Space = SpaceProcessingModeValues.Preserve;
                 }
                 else
                 {
-                    if (currentCheckUpGroup.Count > 0)
-                    {
-                        totalRows += currentCheckUpGroup.Count;
-                        currentCheckUpGroup.Clear();
-                        currentGroupType = "";
-                    }
-                    totalRows++;
-                    needDescHeader = false;
-                    needDiagramHeader = false; // RESET when regular row encountered
+                    textEl.Text = "";
                 }
             }
 
-            if (currentCheckUpGroup.Count > 0)
-                totalRows += currentCheckUpGroup.Count;
+            return firstTextEl != null;
+        }
 
-            // Create table
-            Table table = doc.Tables.Add(range, totalRows, 4);
-            table.Borders.Enable = 1;
-            table.PreferredWidth = wordApp.InchesToPoints(TABLE_TOTAL_WIDTH);
+        private string GetParagraphFullText(Paragraph paragraph)
+        {
+            return string.Join("", paragraph.Descendants<WordText>().Select(t => t.Text));
+        }
 
-            table.Range.Font.Size = DEFAULT_FONT_SIZE;
-            table.Range.Font.Name = DEFAULT_FONT_NAME;
-
-            for (int c = 1; c <= 4; c++)
-                table.Columns[c].SetWidth(wordApp.InchesToPoints(COLUMN_WIDTHS[c - 1]), WdRulerStyle.wdAdjustNone);
-
-            // Header row
-            string[] headers = { "Clause", "Test requirements", "Test Results", "Decision" };
-            for (int col = 1; col <= 4; col++)
+        private Paragraph FindParagraphContaining(OpenXmlElement root, string placeholder)
+        {
+            foreach (var para in root.Descendants<Paragraph>())
             {
-                Cell cell = table.Cell(1, col);
-                cell.Range.Text = headers[col - 1];
-                cell.Range.Bold = 1;
-                cell.Range.Font.Size = HEADER_FONT_SIZE;
-                cell.Range.Font.Name = DEFAULT_FONT_NAME;
-                cell.Range.Shading.BackgroundPatternColor = WdColor.wdColorGray25;
-                cell.Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphCenter;
-                cell.VerticalAlignment = WdCellVerticalAlignment.wdCellAlignVerticalCenter;
-                ApplyBorders(cell);
+                if (GetParagraphFullText(para).Contains(placeholder))
+                    return para;
+            }
+            return null;
+        }
+
+        private void CleanupUnresolvedPlaceholders(WordprocessingDocument doc)
+        {
+            var mainPart = doc.MainDocumentPart;
+            if (mainPart == null) return;
+
+            var regex = new System.Text.RegularExpressions.Regex(@"\{[A-Za-z][A-Za-z0-9_.\*:'/ ]{0,60}\}");
+
+            void CleanElement(OpenXmlElement element)
+            {
+                foreach (var paragraph in element.Descendants<Paragraph>().ToList())
+                {
+                    string fullText = GetParagraphFullText(paragraph);
+                    if (string.IsNullOrEmpty(fullText)) continue;
+
+                    var matches = regex.Matches(fullText);
+                    foreach (System.Text.RegularExpressions.Match m in matches)
+                    {
+                        if (GetParagraphFullText(paragraph).Contains(m.Value))
+                            ReplaceInParagraphOpenXML(paragraph, m.Value, "");
+                    }
+                }
             }
 
-            // Populate rows
-            int r = 2;
-            bool descHeaderShown = false;
-            List<DataRow> currentGroup = new List<DataRow>();
-            string groupType = "";
-            bool diagramHeaderShown = false;
+            CleanElement(mainPart.Document.Body);
+            foreach (var headerPart in mainPart.HeaderParts)
+                if (headerPart.Header != null) CleanElement(headerPart.Header);
+            foreach (var footerPart in mainPart.FooterParts)
+                if (footerPart.Footer != null) CleanElement(footerPart.Footer);
+        }
 
-            for (int idx = 0; idx < dt.Rows.Count; idx++)
+        private PartTypeInfo GetImagePartTypeFromExtension(string filePath)
+        {
+            switch (Path.GetExtension(filePath).ToLowerInvariant())
             {
-                DataRow row = dt.Rows[idx];
-                bool isHeader = row["isHeader"].ToString() == "1";
-                bool isDescription = row["isDescription"].ToString() == "1";
-                bool isCheckUpResult = row["isCheckUpResult"].ToString() == "1";
-                bool isDiagram = row.Table.Columns.Contains("isDiagram") && row["isDiagram"].ToString() == "1";
-                string requirement = row["Requirement"]?.ToString() ?? "";
+                case ".png": return ImagePartType.Png;
+                case ".jpg":
+                case ".jpeg": return ImagePartType.Jpeg;
+                case ".gif": return ImagePartType.Gif;
+                case ".bmp": return ImagePartType.Bmp;
+                default: return ImagePartType.Png;
+            }
+        }
 
-                // flush accumulated checkup group when needed
-                if ((isHeader || isDescription || (!isCheckUpResult && !isDiagram)) && currentGroup.Count > 0)
+        private Drawing CreateImageDrawing(MainDocumentPart mainPart, string imagePath, double widthInches, double heightInches, string imageDescription)
+        {
+            PartTypeInfo imageType = GetImagePartTypeFromExtension(imagePath);
+            ImagePart imagePart = mainPart.AddImagePart(imageType);
+            using (FileStream fs = new FileStream(imagePath, FileMode.Open, FileAccess.Read))
+            {
+                imagePart.FeedData(fs);
+            }
+            string relationshipId = mainPart.GetIdOfPart(imagePart);
+
+            long widthEmu = (long)(widthInches * 914400);
+            long heightEmu = (long)(heightInches * 914400);
+            uint id = (uint)_drawingIdCounter++;
+
+            return new Drawing(
+                new DW.Inline(
+                    new DW.Extent() { Cx = widthEmu, Cy = heightEmu },
+                    new DW.EffectExtent() { LeftEdge = 0L, TopEdge = 0L, RightEdge = 0L, BottomEdge = 0L },
+                    new DW.DocProperties() { Id = id, Name = "Picture " + id, Description = imageDescription ?? "" },
+                    new DW.NonVisualGraphicFrameDrawingProperties(new A.GraphicFrameLocks() { NoChangeAspect = true }),
+                    new A.Graphic(
+                        new A.GraphicData(
+                            new PIC.Picture(
+                                new PIC.NonVisualPictureProperties(
+                                    new PIC.NonVisualDrawingProperties() { Id = 0U, Name = "Picture " + id },
+                                    new PIC.NonVisualPictureDrawingProperties()),
+                                new PIC.BlipFill(
+                                    new A.Blip() { Embed = relationshipId },
+                                    new A.Stretch(new A.FillRectangle())),
+                                new PIC.ShapeProperties(
+                                    new A.Transform2D(
+                                        new A.Offset() { X = 0L, Y = 0L },
+                                        new A.Extents() { Cx = widthEmu, Cy = heightEmu }),
+                                    new A.PresetGeometry(new A.AdjustValueList()) { Preset = A.ShapeTypeValues.Rectangle })
+                            )
+                        )
+                        { Uri = "http://schemas.openxmlformats.org/drawingml/2006/picture" }
+                    )
+                )
                 {
-                    CreateCheckUpSection(table, r, currentGroup, groupType, wordApp, COLUMN_WIDTHS, DEFAULT_FONT_SIZE, DEFAULT_FONT_NAME);
-                    r += currentGroup.Count;
-                    currentGroup.Clear();
-                    groupType = "";
+                    DistanceFromTop = 0U,
+                    DistanceFromBottom = 0U,
+                    DistanceFromLeft = 0U,
+                    DistanceFromRight = 0U
                 }
+            );
+        }
 
-                if (isHeader)
+        private void InsertSingleImageOpenXML(WordprocessingDocument doc, string placeholder, string imagePath, double widthInches, double heightInches)
+        {
+            var mainPart = doc.MainDocumentPart;
+            var body = mainPart.Document.Body;
+
+            Paragraph targetParagraph = FindParagraphContaining(body, placeholder);
+            if (targetParagraph == null) return;
+
+            ReplaceInParagraphOpenXML(targetParagraph, placeholder, "");
+
+            if (!File.Exists(imagePath)) return;
+
+            Run imageRun = new Run();
+            imageRun.AppendChild(CreateImageDrawing(mainPart, imagePath, widthInches, heightInches, "QRCode"));
+            targetParagraph.AppendChild(imageRun);
+
+            if (targetParagraph.ParagraphProperties == null)
+                targetParagraph.ParagraphProperties = new ParagraphProperties();
+            targetParagraph.ParagraphProperties.Justification = new Justification() { Val = JustificationValues.Center };
+        }
+
+        private void InsertGalleryImagesOpenXML(WordprocessingDocument doc, string placeholder, List<Tuple<string, string>> imageData, double imageWidthInches = 1.6, double imageHeightInches = 1.6)
+        {
+            var mainPart = doc.MainDocumentPart;
+            var body = mainPart.Document.Body;
+
+            Paragraph targetParagraph = FindParagraphContaining(body, placeholder);
+            if (targetParagraph == null) return;
+
+            ReplaceInParagraphOpenXML(targetParagraph, placeholder, "");
+
+            if (imageData == null || imageData.Count == 0) return;
+
+            const int imagesPerRow = 2;
+            int totalImages = imageData.Count;
+            int rows = (int)Math.Ceiling((double)totalImages / imagesPerRow);
+            int colWidth = USABLE_WIDTH_TWIPS / imagesPerRow;
+
+            Table table = new Table();
+            table.AppendChild(new TableProperties(
+                new TableBorders(
+                    new TopBorder() { Val = BorderValues.Single, Size = 4 },
+                    new BottomBorder() { Val = BorderValues.Single, Size = 4 },
+                    new LeftBorder() { Val = BorderValues.Single, Size = 4 },
+                    new RightBorder() { Val = BorderValues.Single, Size = 4 },
+                    new InsideHorizontalBorder() { Val = BorderValues.Single, Size = 4 },
+                    new InsideVerticalBorder() { Val = BorderValues.Single, Size = 4 }
+                ),
+                new TableLayout() { Type = TableLayoutValues.Fixed },
+                new TableWidth() { Width = USABLE_WIDTH_TWIPS.ToString(), Type = TableWidthUnitValues.Dxa },
+                new TableJustification() { Val = TableRowAlignmentValues.Center }
+            ));
+
+            TableGrid grid = new TableGrid();
+            for (int i = 0; i < imagesPerRow; i++)
+                grid.AppendChild(new GridColumn() { Width = colWidth.ToString() });
+            table.AppendChild(grid);
+
+            int imageIndex = 0;
+            for (int r = 0; r < rows; r++)
+            {
+                TableRow tableRow = new TableRow();
+                bool mergeThisRow = (r == rows - 1) && (totalImages % imagesPerRow == 1);
+
+                for (int col = 0; col < imagesPerRow; col++)
                 {
-                    descHeaderShown = false;
-                    diagramHeaderShown = false; // RESET FLAG
+                    if (mergeThisRow && col == 1) continue;
 
-                    Cell c1 = table.Cell(r, 1);
-                    SetCellText(c1, row["ClauseNumber"].ToString(), true, DEFAULT_FONT_SIZE, DEFAULT_FONT_NAME);
-                    Cell c2 = table.Cell(r, 2);
-                    SetCellText(c2, row["ClauseTitle"].ToString(), true, DEFAULT_FONT_SIZE, DEFAULT_FONT_NAME);
-                    c2.Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphLeft;
-                    string headerResult = GetActualResult(row);
-                    Cell c4 = table.Cell(r, 4);
-                    SetCellText(c4, headerResult, true, DEFAULT_FONT_SIZE, DEFAULT_FONT_NAME);
+                    TableCell cell = new TableCell();
+                    TableCellProperties cellProps = new TableCellProperties(
+                        new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Center },
+                        new TableCellMargin(
+                            new TopMargin() { Width = "100", Type = TableWidthUnitValues.Dxa },
+                            new BottomMargin() { Width = "100", Type = TableWidthUnitValues.Dxa },
+                            new DocumentFormat.OpenXml.Wordprocessing.LeftMargin() { Width = "100", Type = TableWidthUnitValues.Dxa },
+                            new DocumentFormat.OpenXml.Wordprocessing.RightMargin() { Width = "100", Type = TableWidthUnitValues.Dxa })
+                    );
+                    if (mergeThisRow && col == 0)
+                        cellProps.AppendChild(new GridSpan() { Val = imagesPerRow });
+                    cell.AppendChild(cellProps);
 
-                    // Merge col 2 & 3 for header area (only if distinct cells exist)
-                    if (r <= table.Rows.Count)
-                        table.Cell(r, 2).Merge(table.Cell(r, 3));
-
-                    r++;
-                }
-                else if (isCheckUpResult)
-                {
-                    diagramHeaderShown = false; // RESET FLAG
-
-                    if (currentGroup.Count == 0)
+                    if (imageIndex < totalImages)
                     {
-                        if (requirement.Contains("Number of screwless terminals"))
-                            groupType = "SCREWLESS_TERMINALS";
-                        else if (requirement.Contains("Terminal temperature rise:"))
-                            groupType = "COMPLETE_SPECIMENS";
-                        else if (requirement.Contains("temperature rise should not exceed"))
-                            groupType = "TEMPERATURE";
-                        else
-                            groupType = "OTHER";
-                    }
-                    currentGroup.Add(row);
-                }
-                else if (isDiagram)
-                {
-                    // ADD DIAGRAM HEADER BEFORE FIRST DIAGRAM
-                    if (!diagramHeaderShown)
-                    {
-                        CreateDiagramStaticHeader(table, r, wordApp, COLUMN_WIDTHS, DEFAULT_FONT_NAME);
-                        r++; // Move to next row
-                        diagramHeaderShown = true;
-                    }
+                        string imagePath = imageData[imageIndex].Item1;
+                        string imageName = imageData[imageIndex].Item2;
 
-                    // collect consecutive diagram rows with same FileName (or empty)
-                    List<DataRow> diagramGroup = new List<DataRow>();
-                    string initialFile = row.Table.Columns.Contains("FileName") ? (row["FileName"]?.ToString() ?? "") : "";
-                    diagramGroup.Add(row);
+                        Paragraph imgPara = new Paragraph();
+                        imgPara.ParagraphProperties = new ParagraphProperties(new Justification() { Val = JustificationValues.Center });
 
-                    int look = idx + 1;
-                    while (look < dt.Rows.Count)
-                    {
-                        DataRow nextRow = dt.Rows[look];
-                        bool nextIsDiagram = nextRow.Table.Columns.Contains("isDiagram") && nextRow["isDiagram"].ToString() == "1";
-                        if (!nextIsDiagram) break;
-
-                        string nextFile = nextRow.Table.Columns.Contains("FileName") ? (nextRow["FileName"]?.ToString() ?? "") : "";
-                        if (string.Equals(initialFile, nextFile, StringComparison.OrdinalIgnoreCase))
+                        if (File.Exists(imagePath))
                         {
-                            diagramGroup.Add(nextRow);
-                            look++;
+                            Run imgRun = new Run();
+                            imgRun.AppendChild(CreateImageDrawing(mainPart, imagePath, imageWidthInches, imageHeightInches, imageName));
+                            imgPara.AppendChild(imgRun);
                         }
                         else
                         {
-                            break;
+                            Run missingRun = new Run();
+                            missingRun.AppendChild(new RunProperties(new FontSize() { Val = "18" }));
+                            missingRun.AppendChild(new WordText() { Text = $"Missing: {imageName}", Space = SpaceProcessingModeValues.Preserve });
+                            imgPara.AppendChild(missingRun);
                         }
-                    }
-
-                    CreateDiagramGroupSection(table, r, diagramGroup, wordApp, COLUMN_WIDTHS, DEFAULT_FONT_SIZE, DEFAULT_FONT_NAME);
-                    r += diagramGroup.Count;
-                    idx += (diagramGroup.Count - 1); // skip processed
-                }
-                else if (isDescription)
-                {
-                    diagramHeaderShown = false; // RESET FLAG
-
-                    if (!descHeaderShown)
-                    {
-                        Cell d2 = table.Cell(r, 2);
-                        Table subTableHeader = d2.Range.Tables.Add(d2.Range, 1, 2);
-                        subTableHeader.Borders.Enable = 0;
-                        subTableHeader.PreferredWidth = wordApp.InchesToPoints(COLUMN_WIDTHS[1]);
-                        subTableHeader.Range.Font.Size = DEFAULT_FONT_SIZE;
-                        subTableHeader.Range.Font.Name = DEFAULT_FONT_NAME;
-
-                        subTableHeader.Columns[1].SetWidth(wordApp.InchesToPoints(SUB_COLUMN1_WIDTH), WdRulerStyle.wdAdjustNone);
-                        subTableHeader.Columns[2].SetWidth(wordApp.InchesToPoints(SUB_COLUMN2_WIDTH), WdRulerStyle.wdAdjustNone);
-
-                        Cell subHeader1 = subTableHeader.Cell(1, 1);
-                        SetCellText(subHeader1, "Description", true, DEFAULT_FONT_SIZE, DEFAULT_FONT_NAME);
-                        subHeader1.Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphCenter;
-
-                        Cell subHeader2 = subTableHeader.Cell(1, 2);
-                        SetCellText(subHeader2, "Condition (mm)", true, DEFAULT_FONT_SIZE, DEFAULT_FONT_NAME);
-                        subHeader2.Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphCenter;
-
-                        ApplySubTableVerticalBorders(subTableHeader);
-                        ApplyBorders(d2);
-
-                        r++;
-                        descHeaderShown = true;
-                    }
-
-                    Cell a1 = table.Cell(r, 1);
-                    SetCellText(a1, row["ClauseNumber"].ToString(), false, DEFAULT_FONT_SIZE, DEFAULT_FONT_NAME);
-
-                    Cell a2 = table.Cell(r, 2);
-                    Table subTableData = a2.Range.Tables.Add(a2.Range, 1, 2);
-                    subTableData.Borders.Enable = 0;
-                    subTableData.PreferredWidth = wordApp.InchesToPoints(COLUMN_WIDTHS[1]);
-                    subTableData.Range.Font.Size = DEFAULT_FONT_SIZE;
-                    subTableData.Range.Font.Name = DEFAULT_FONT_NAME;
-                    subTableData.Columns[1].SetWidth(wordApp.InchesToPoints(SUB_COLUMN1_WIDTH), WdRulerStyle.wdAdjustNone);
-                    subTableData.Columns[2].SetWidth(wordApp.InchesToPoints(SUB_COLUMN2_WIDTH), WdRulerStyle.wdAdjustNone);
-
-                    Cell subData1 = subTableData.Cell(1, 1);
-                    SetCellText(subData1, row["Description"].ToString(), false, DEFAULT_FONT_SIZE, DEFAULT_FONT_NAME);
-                    subData1.Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphLeft;
-
-                    Cell subData2 = subTableData.Cell(1, 2);
-                    SetCellText(subData2, row["Condition"].ToString(), false, DEFAULT_FONT_SIZE, DEFAULT_FONT_NAME);
-                    subData2.Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphCenter;
-
-                    ApplySubTableVerticalBorders(subTableData);
-                    ApplyBorders(a2);
-
-                    string descriptionSpecification = GetDescriptionSpecification(row);
-                    Cell a3 = table.Cell(r, 3);
-                    SetCellText(a3, descriptionSpecification, false, DEFAULT_FONT_SIZE, DEFAULT_FONT_NAME);
-                    a3.Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphCenter;
-
-                    string descriptionResult = GetActualResult(row);
-                    Cell a4 = table.Cell(r, 4);
-                    SetCellText(a4, descriptionResult, false, DEFAULT_FONT_SIZE, DEFAULT_FONT_NAME);
-                    a4.Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphCenter;
-
-                    r++;
-                }
-                else
-                {
-                    descHeaderShown = false;
-                    diagramHeaderShown = false; // RESET FLAG
-
-                    Cell c1 = table.Cell(r, 1);
-                    SetCellText(c1, row["ClauseNumber"].ToString(), false, DEFAULT_FONT_SIZE, DEFAULT_FONT_NAME);
-
-                    Cell c2 = table.Cell(r, 2);
-                    SetCellText(c2, row["Requirement"].ToString(), false, DEFAULT_FONT_SIZE, DEFAULT_FONT_NAME);
-
-                    string actualSpecification = GetActualSpecification(row);
-                    Cell c3 = table.Cell(r, 3);
-                    SetCellText(c3, actualSpecification, false, DEFAULT_FONT_SIZE, DEFAULT_FONT_NAME);
-
-                    string actualResult = GetActualResult(row);
-                    Cell c4 = table.Cell(r, 4);
-                    SetCellText(c4, actualResult, false, DEFAULT_FONT_SIZE, DEFAULT_FONT_NAME);
-
-                    r++;
-                }
-            }
-
-            // flush any remaining checkup group
-            if (currentGroup.Count > 0)
-            {
-                CreateCheckUpSection(table, r, currentGroup, groupType, wordApp, COLUMN_WIDTHS, DEFAULT_FONT_SIZE, DEFAULT_FONT_NAME);
-            }
-        }
-
-        private void CreateReportTable_old(Application wordApp, Document doc, string placeholder, DataTable dt)
-        {
-            const float DEFAULT_FONT_SIZE = 10;
-            const string DEFAULT_FONT_NAME = "Calibri";
-            const float HEADER_FONT_SIZE = 10;
-
-            float[] COLUMN_WIDTHS = { 0.60f, 3.20f, 1.90f, 0.80f };
-            float SUB_COLUMN1_WIDTH = 2.1f;
-            float SUB_COLUMN2_WIDTH = 0.7f;
-            float TABLE_TOTAL_WIDTH = 6.5f;
-
-            Range range = doc.Content;
-            Find find = range.Find;
-            find.ClearFormatting();
-            find.Text = placeholder;
-
-            if (!find.Execute())
-                throw new Exception($"Placeholder '{placeholder}' not found in the document template.");
-
-            // Calculate total rows
-            int totalRows = 1; // header
-            bool needDescHeader = false;
-            List<DataRow> currentCheckUpGroup = new List<DataRow>();
-            string currentGroupType = "";
-            
-            bool needDiagramHeader = false;
-
-            foreach (DataRow row in dt.Rows)
-            {
-                bool isHeader = row["isHeader"].ToString() == "1";
-                bool isDescription = row["isDescription"].ToString() == "1";
-                bool isCheckUpResult = row["isCheckUpResult"].ToString() == "1";
-                bool isDiagram = row.Table.Columns.Contains("isDiagram") && row["isDiagram"].ToString() == "1";
-
-                if (isHeader)
-                {
-                    if (currentCheckUpGroup.Count > 0)
-                    {
-                        totalRows += currentCheckUpGroup.Count;
-                        currentCheckUpGroup.Clear();
-                        currentGroupType = "";
-                    }
-                    totalRows++;
-                    needDescHeader = false;
-                }
-                else if (isDescription)
-                {
-                    if (currentCheckUpGroup.Count > 0)
-                    {
-                        totalRows += currentCheckUpGroup.Count;
-                        currentCheckUpGroup.Clear();
-                        currentGroupType = "";
-                    }
-                    if (!needDescHeader)
-                    {
-                        totalRows++; // description header row
-                        needDescHeader = true;
-                    }
-                    totalRows++; // description data row
-                }
-                else if (isCheckUpResult)
-                {
-                    if (currentCheckUpGroup.Count == 0)
-                    {
-                        string requirement = row["Requirement"]?.ToString() ?? "";
-                        if (requirement.Contains("Number of screwless terminals"))
-                            currentGroupType = "SCREWLESS_TERMINALS";
-                        else if (requirement.Contains("Terminal temperature rise:"))
-                            currentGroupType = "COMPLETE_SPECIMENS";
-                        else if (requirement.Contains("temperature rise should not exceed"))
-                            currentGroupType = "TEMPERATURE";                        
-                        else
-                            currentGroupType = "OTHER";
-                    }
-                    currentCheckUpGroup.Add(row);
-                }
-                // ========== CHANGE 2: ADD DIAGRAM ROW COUNT WITH HEADER ==========
-                else if (isDiagram)
-                {
-                    if (!needDiagramHeader)
-                    {
-                        totalRows++; // Add one row for diagram header
-                        needDiagramHeader = true;
-                    }
-                    totalRows++; // Add row for diagram data
-                }
-                // =================================================================
-                else
-                {
-                    if (currentCheckUpGroup.Count > 0)
-                    {
-                        totalRows += currentCheckUpGroup.Count;
-                        currentCheckUpGroup.Clear();
-                        currentGroupType = "";
-                    }
-                    totalRows++;
-                    needDescHeader = false;
-                }
-            }
-
-            if (currentCheckUpGroup.Count > 0)
-                totalRows += currentCheckUpGroup.Count;
-
-            // Create table
-            Table table = doc.Tables.Add(range, totalRows, 4);
-            table.Borders.Enable = 1;
-            table.PreferredWidth = wordApp.InchesToPoints(TABLE_TOTAL_WIDTH);
-
-            table.Range.Font.Size = DEFAULT_FONT_SIZE;
-            table.Range.Font.Name = DEFAULT_FONT_NAME;
-
-            for (int c = 1; c <= 4; c++)
-                table.Columns[c].SetWidth(wordApp.InchesToPoints(COLUMN_WIDTHS[c - 1]), WdRulerStyle.wdAdjustNone);
-
-            // Header row
-            string[] headers = { "Clause", "Test requirements", "Test Results", "Decision" };
-            for (int col = 1; col <= 4; col++)
-            {
-                Cell cell = table.Cell(1, col);
-                cell.Range.Text = headers[col - 1];
-                cell.Range.Bold = 1;
-                cell.Range.Font.Size = HEADER_FONT_SIZE;
-                cell.Range.Font.Name = DEFAULT_FONT_NAME;
-                cell.Range.Shading.BackgroundPatternColor = WdColor.wdColorGray25;
-                cell.Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphCenter;
-                cell.VerticalAlignment = WdCellVerticalAlignment.wdCellAlignVerticalCenter;
-                ApplyBorders(cell);
-            }
-
-            // Populate rows
-            int r = 2;
-            bool descHeaderShown = false;
-            List<DataRow> currentGroup = new List<DataRow>();
-            string groupType = "";
-
-            // ========== CHANGE 3: ADD THIS FLAG FOR SHOWING DIAGRAM HEADER ==========
-            bool diagramHeaderShown = false;
-            // ========================================================================
-
-            for (int idx = 0; idx < dt.Rows.Count; idx++)
-            {
-                DataRow row = dt.Rows[idx];
-                bool isHeader = row["isHeader"].ToString() == "1";
-                bool isDescription = row["isDescription"].ToString() == "1";
-                bool isCheckUpResult = row["isCheckUpResult"].ToString() == "1";
-                bool isDiagram = row.Table.Columns.Contains("isDiagram") && row["isDiagram"].ToString() == "1";
-                string requirement = row["Requirement"]?.ToString() ?? "";
-
-                // flush accumulated checkup group when needed
-                if ((isHeader || isDescription || (!isCheckUpResult && !isDiagram)) && currentGroup.Count > 0)
-                {
-                    CreateCheckUpSection(table, r, currentGroup, groupType, wordApp, COLUMN_WIDTHS, DEFAULT_FONT_SIZE, DEFAULT_FONT_NAME);
-                    r += currentGroup.Count;
-                    currentGroup.Clear();
-                    groupType = "";
-                }
-
-                if (isHeader)
-                {
-                    descHeaderShown = false;
-                    Cell c1 = table.Cell(r, 1);
-                    SetCellText(c1, row["ClauseNumber"].ToString(), true, DEFAULT_FONT_SIZE, DEFAULT_FONT_NAME);
-                    Cell c2 = table.Cell(r, 2);
-                    SetCellText(c2, row["ClauseTitle"].ToString(), true, DEFAULT_FONT_SIZE, DEFAULT_FONT_NAME);
-                    c2.Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphLeft;
-                    string headerResult = GetActualResult(row);
-                    Cell c4 = table.Cell(r, 4);
-                    SetCellText(c4, headerResult, true, DEFAULT_FONT_SIZE, DEFAULT_FONT_NAME);
-
-                    // Merge col 2 & 3 for header area (only if distinct cells exist)
-                    if (r <= table.Rows.Count)
-                        table.Cell(r, 2).Merge(table.Cell(r, 3));
-
-                    r++;
-                }
-                else if (isCheckUpResult)
-                {
-                    if (currentGroup.Count == 0)
-                    {
-                        if (requirement.Contains("Number of screwless terminals"))
-                            groupType = "SCREWLESS_TERMINALS";
-                        else if (requirement.Contains("Terminal temperature rise:"))
-                            groupType = "COMPLETE_SPECIMENS";
-                        else if (requirement.Contains("temperature rise should not exceed"))
-                            groupType = "TEMPERATURE";                        
-                        else
-                            groupType = "OTHER";
-                    }
-                    currentGroup.Add(row);
-                }
-                else if (isDiagram)
-                {
-                    // ========== CHANGE 4: ADD DIAGRAM HEADER BEFORE FIRST DIAGRAM ==========
-                    if (!diagramHeaderShown)
-                    {
-                        CreateDiagramStaticHeader(table, r, wordApp, COLUMN_WIDTHS, DEFAULT_FONT_NAME);
-                        r++; // Move to next row
-                        diagramHeaderShown = true;
-                    }
-                    // =======================================================================
-
-                    // collect consecutive diagram rows with same FileName (or empty)
-                    List<DataRow> diagramGroup = new List<DataRow>();
-                    string initialFile = row.Table.Columns.Contains("FileName") ? (row["FileName"]?.ToString() ?? "") : "";
-                    diagramGroup.Add(row);
-
-                    int look = idx + 1;
-                    while (look < dt.Rows.Count)
-                    {
-                        DataRow nextRow = dt.Rows[look];
-                        bool nextIsDiagram = nextRow.Table.Columns.Contains("isDiagram") && nextRow["isDiagram"].ToString() == "1";
-                        if (!nextIsDiagram) break;
-
-                        string nextFile = nextRow.Table.Columns.Contains("FileName") ? (nextRow["FileName"]?.ToString() ?? "") : "";
-                        if (string.Equals(initialFile, nextFile, StringComparison.OrdinalIgnoreCase))
-                        {
-                            diagramGroup.Add(nextRow);
-                            look++;
-                        }
-                        else
-                        {
-                            break;
-                        }
-                    }
-
-                    CreateDiagramGroupSection(table, r, diagramGroup, wordApp, COLUMN_WIDTHS, DEFAULT_FONT_SIZE, DEFAULT_FONT_NAME);
-                    r += diagramGroup.Count;
-                    idx += (diagramGroup.Count - 1); // skip processed
-                }
-                else if (isDescription)
-                {
-                    if (!descHeaderShown)
-                    {
-                        Cell d2 = table.Cell(r, 2);
-                        Table subTableHeader = d2.Range.Tables.Add(d2.Range, 1, 2);
-                        subTableHeader.Borders.Enable = 0;
-                        subTableHeader.PreferredWidth = wordApp.InchesToPoints(COLUMN_WIDTHS[1]);
-                        subTableHeader.Range.Font.Size = DEFAULT_FONT_SIZE;
-                        subTableHeader.Range.Font.Name = DEFAULT_FONT_NAME;
-
-                        subTableHeader.Columns[1].SetWidth(wordApp.InchesToPoints(SUB_COLUMN1_WIDTH), WdRulerStyle.wdAdjustNone);
-                        subTableHeader.Columns[2].SetWidth(wordApp.InchesToPoints(SUB_COLUMN2_WIDTH), WdRulerStyle.wdAdjustNone);
-
-                        Cell subHeader1 = subTableHeader.Cell(1, 1);
-                        SetCellText(subHeader1, "Description", true, DEFAULT_FONT_SIZE, DEFAULT_FONT_NAME);
-                        subHeader1.Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphCenter;
-
-                        Cell subHeader2 = subTableHeader.Cell(1, 2);
-                        SetCellText(subHeader2, "Condition (mm)", true, DEFAULT_FONT_SIZE, DEFAULT_FONT_NAME);
-                        subHeader2.Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphCenter;
-
-                        ApplySubTableVerticalBorders(subTableHeader);
-                        ApplyBorders(d2);
-
-                        r++;
-                        descHeaderShown = true;
-                    }
-
-                    Cell a1 = table.Cell(r, 1);
-                    SetCellText(a1, row["ClauseNumber"].ToString(), false, DEFAULT_FONT_SIZE, DEFAULT_FONT_NAME);
-
-                    Cell a2 = table.Cell(r, 2);
-                    Table subTableData = a2.Range.Tables.Add(a2.Range, 1, 2);
-                    subTableData.Borders.Enable = 0;
-                    subTableData.PreferredWidth = wordApp.InchesToPoints(COLUMN_WIDTHS[1]);
-                    subTableData.Range.Font.Size = DEFAULT_FONT_SIZE;
-                    subTableData.Range.Font.Name = DEFAULT_FONT_NAME;
-                    subTableData.Columns[1].SetWidth(wordApp.InchesToPoints(SUB_COLUMN1_WIDTH), WdRulerStyle.wdAdjustNone);
-                    subTableData.Columns[2].SetWidth(wordApp.InchesToPoints(SUB_COLUMN2_WIDTH), WdRulerStyle.wdAdjustNone);
-
-                    Cell subData1 = subTableData.Cell(1, 1);
-                    SetCellText(subData1, row["Description"].ToString(), false, DEFAULT_FONT_SIZE, DEFAULT_FONT_NAME);
-                    subData1.Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphLeft;
-
-                    Cell subData2 = subTableData.Cell(1, 2);
-                    SetCellText(subData2, row["Condition"].ToString(), false, DEFAULT_FONT_SIZE, DEFAULT_FONT_NAME);
-                    subData2.Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphCenter;
-
-                    ApplySubTableVerticalBorders(subTableData);
-                    ApplyBorders(a2);
-
-                    string descriptionSpecification = GetDescriptionSpecification(row);
-                    Cell a3 = table.Cell(r, 3);
-                    SetCellText(a3, descriptionSpecification, false, DEFAULT_FONT_SIZE, DEFAULT_FONT_NAME);
-                    a3.Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphCenter;
-
-                    string descriptionResult = GetActualResult(row);
-                    Cell a4 = table.Cell(r, 4);
-                    SetCellText(a4, descriptionResult, false, DEFAULT_FONT_SIZE, DEFAULT_FONT_NAME);
-                    a4.Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphCenter;
-
-                    r++;
-                }
-                else
-                {
-                    descHeaderShown = false;
-                    Cell c1 = table.Cell(r, 1);
-                    SetCellText(c1, row["ClauseNumber"].ToString(), false, DEFAULT_FONT_SIZE, DEFAULT_FONT_NAME);
-
-                    Cell c2 = table.Cell(r, 2);
-                    SetCellText(c2, row["Requirement"].ToString(), false, DEFAULT_FONT_SIZE, DEFAULT_FONT_NAME);
-
-                    string actualSpecification = GetActualSpecification(row);
-                    Cell c3 = table.Cell(r, 3);
-                    SetCellText(c3, actualSpecification, false, DEFAULT_FONT_SIZE, DEFAULT_FONT_NAME);
-
-                    string actualResult = GetActualResult(row);
-                    Cell c4 = table.Cell(r, 4);
-                    SetCellText(c4, actualResult, false, DEFAULT_FONT_SIZE, DEFAULT_FONT_NAME);
-
-                    r++;
-                }
-            }
-
-            // flush any remaining checkup group
-            if (currentGroup.Count > 0)
-            {
-                CreateCheckUpSection(table, r, currentGroup, groupType, wordApp, COLUMN_WIDTHS, DEFAULT_FONT_SIZE, DEFAULT_FONT_NAME);
-            }
-        }
-                
-        private void CreateDiagramStaticHeader(Table table, int headerRow, Application wordApp, float[] colWidths, string fontName)
-        {
-            float fontSize = 7;
-            // Column 1: Clause Number
-            Cell h1 = table.Cell(headerRow, 1);
-            h1.Range.Text = "";
-            h1.Range.Bold = 1;
-            h1.Range.Font.Size = fontSize;
-            h1.Range.Font.Name = fontName;
-            h1.Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphCenter;
-            h1.VerticalAlignment = WdCellVerticalAlignment.wdCellAlignVerticalCenter;
-            ApplyBorders(h1);
-
-            // Column 2: Create nested table for the 4 diagram columns
-            Cell h2 = table.Cell(headerRow, 2);
-            h2.Range.Text = "";
-
-            // Create nested header table with 2 rows and 4 columns
-            Table nestedHeader = h2.Range.Tables.Add(h2.Range, 2, 4);
-            nestedHeader.Borders.Enable = 1;
-            nestedHeader.Range.Font.Size = fontSize;
-            nestedHeader.Range.Font.Name = fontName;
-
-            // Set column widths
-            float totalWidth = colWidths[1];
-            float col1Width = 0.9f;
-            float remainingWidth = totalWidth - col1Width;
-
-            nestedHeader.Columns[1].SetWidth(wordApp.InchesToPoints(col1Width), WdRulerStyle.wdAdjustNone);
-            nestedHeader.Columns[2].SetWidth(wordApp.InchesToPoints(remainingWidth * 0.25f), WdRulerStyle.wdAdjustNone);
-            nestedHeader.Columns[3].SetWidth(wordApp.InchesToPoints(remainingWidth * 0.35f), WdRulerStyle.wdAdjustNone);
-            nestedHeader.Columns[4].SetWidth(wordApp.InchesToPoints(remainingWidth * 0.40f), WdRulerStyle.wdAdjustNone);
-
-            // ============ ROW 1: MAIN HEADER ============
-            Cell mainHeader1 = nestedHeader.Cell(1, 1);
-            mainHeader1.Range.Text = "";
-            mainHeader1.Range.Bold = 1;
-            mainHeader1.Range.Font.Size = fontSize;
-            mainHeader1.Range.Font.Name = fontName;
-            mainHeader1.Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphCenter;
-            mainHeader1.VerticalAlignment = WdCellVerticalAlignment.wdCellAlignVerticalCenter;
-            ApplyBorders(mainHeader1);
-
-            // "Voltage Application" spanning columns 2-4
-            Cell mainHeader2 = nestedHeader.Cell(1, 2);
-            mainHeader2.Range.Text = "";
-            mainHeader2.Range.Bold = 1;
-            mainHeader2.Range.Font.Size = fontSize;
-            mainHeader2.Range.Font.Name = fontName;
-            mainHeader2.Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphCenter;
-            mainHeader2.VerticalAlignment = WdCellVerticalAlignment.wdCellAlignVerticalCenter;
-            mainHeader2.Borders[WdBorderType.wdBorderTop].LineStyle = WdLineStyle.wdLineStyleSingle;
-            mainHeader2.Borders[WdBorderType.wdBorderBottom].LineStyle = WdLineStyle.wdLineStyleSingle;
-            mainHeader2.Borders[WdBorderType.wdBorderLeft].LineStyle = WdLineStyle.wdLineStyleSingle;
-            mainHeader2.Borders[WdBorderType.wdBorderRight].LineStyle = WdLineStyle.wdLineStyleNone;
-
-            Cell mainHeader3 = nestedHeader.Cell(1, 3);
-            mainHeader3.Range.Text = "";
-            mainHeader3.Borders[WdBorderType.wdBorderTop].LineStyle = WdLineStyle.wdLineStyleSingle;
-            mainHeader3.Borders[WdBorderType.wdBorderBottom].LineStyle = WdLineStyle.wdLineStyleSingle;
-            mainHeader3.Borders[WdBorderType.wdBorderLeft].LineStyle = WdLineStyle.wdLineStyleNone;
-            mainHeader3.Borders[WdBorderType.wdBorderRight].LineStyle = WdLineStyle.wdLineStyleNone;
-
-            Cell mainHeader4 = nestedHeader.Cell(1, 4);
-            mainHeader4.Range.Text = "";
-            mainHeader4.Borders[WdBorderType.wdBorderTop].LineStyle = WdLineStyle.wdLineStyleSingle;
-            mainHeader4.Borders[WdBorderType.wdBorderBottom].LineStyle = WdLineStyle.wdLineStyleSingle;
-            mainHeader4.Borders[WdBorderType.wdBorderLeft].LineStyle = WdLineStyle.wdLineStyleNone;
-            mainHeader4.Borders[WdBorderType.wdBorderRight].LineStyle = WdLineStyle.wdLineStyleSingle;
-
-            // ============ ROW 2: SUB-HEADERS ============
-            Cell subHeader1 = nestedHeader.Cell(2, 1);
-            subHeader1.Range.Text = "Diagram\nConnection";
-            ApplyBorders(subHeader1);
-
-            Cell subHeader2 = nestedHeader.Cell(2, 2);
-            subHeader2.Range.Text = "Position";
-            subHeader2.Range.Bold = 1;
-            subHeader2.Range.Font.Size = fontSize;
-            subHeader2.Range.Font.Name = fontName;
-            subHeader2.Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphCenter;
-            subHeader2.VerticalAlignment = WdCellVerticalAlignment.wdCellAlignVerticalCenter;
-            ApplyBorders(subHeader2);
-
-            Cell subHeader3 = nestedHeader.Cell(2, 3);
-            subHeader3.Range.Text = "Voltage\nApplication\nBetween\nterminal,\nnumber";
-            subHeader3.Range.Bold = 1;
-            subHeader3.Range.Font.Size = fontSize;
-            subHeader3.Range.Font.Name = fontName;
-            subHeader3.Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphCenter;
-            subHeader3.VerticalAlignment = WdCellVerticalAlignment.wdCellAlignVerticalCenter;
-            ApplyBorders(subHeader3);
-
-            Cell subHeader4 = nestedHeader.Cell(2, 4);
-            subHeader4.Range.Text = "Voltage\nApplication\nBetween\nbody (B)\ntogether\nwith\nterminal,\nnumber";
-            subHeader4.Range.Bold = 1;
-            subHeader4.Range.Font.Size = fontSize;
-            subHeader4.Range.Font.Name = fontName;
-            subHeader4.Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphCenter;
-            subHeader4.VerticalAlignment = WdCellVerticalAlignment.wdCellAlignVerticalCenter;
-            ApplyBorders(subHeader4);
-
-            ApplyBorders(h2);
-
-            // Column 3: Specification
-            Cell h3 = table.Cell(headerRow, 3);
-            h3.Range.Text = "";
-            h3.Range.Bold = 1;
-            h3.Range.Font.Size = fontSize;
-            h3.Range.Font.Name = fontName;
-            h3.Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphCenter;
-            h3.VerticalAlignment = WdCellVerticalAlignment.wdCellAlignVerticalCenter;
-            ApplyBorders(h3);
-
-            // Column 4: Result/Decision
-            Cell h4 = table.Cell(headerRow, 4);
-            h4.Range.Text = "";
-            h4.Range.Bold = 1;
-            h4.Range.Font.Size = fontSize;
-            h4.Range.Font.Name = fontName;
-            h4.Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphCenter;
-            h4.VerticalAlignment = WdCellVerticalAlignment.wdCellAlignVerticalCenter;
-            ApplyBorders(h4);
-        }
-
-        private void CreateDiagramGroupSection(Table table, int startRow, List<DataRow> rows, Application wordApp, float[] colWidths, float fontSize, string fontName)
-        {
-            int n = rows.Count;
-            string fileName = rows[0]["FileName"]?.ToString() ?? "";
-            string imagePath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "SampleDiagram", fileName);
-            bool hasValidImage = !string.IsNullOrEmpty(fileName) && File.Exists(imagePath);
-
-            for (int i = 0; i < n; i++)
-            {
-                DataRow dr = rows[i];
-                int currentRow = startRow + i;
-                // Set Clause Number in column 1
-                Cell c1 = table.Cell(currentRow, 1);
-                SetCellText(c1, dr["ClauseNumber"]?.ToString() ?? "", false, fontSize, fontName);
-                c1.Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphCenter;
-                ApplyBorders(c1);
-                // Create nested table in column 2 - NOW ALWAYS 1 ROW (data only)
-                Cell c2 = table.Cell(currentRow, 2);
-                c2.Range.Text = "";
-                Table nested = c2.Range.Tables.Add(c2.Range, 1, 4); // Always 1 row
-                nested.Borders.Enable = 1;
-                nested.Range.Font.Size = fontSize;
-                nested.Range.Font.Name = fontName;
-                // Set column widths
-                float totalWidth = colWidths[1];
-                float col1Width = 0.9f;
-                float remainingWidth = totalWidth - col1Width;
-                nested.Columns[1].SetWidth(wordApp.InchesToPoints(col1Width), WdRulerStyle.wdAdjustNone);
-                nested.Columns[2].SetWidth(wordApp.InchesToPoints(remainingWidth * 0.25f), WdRulerStyle.wdAdjustNone);
-                nested.Columns[3].SetWidth(wordApp.InchesToPoints(remainingWidth * 0.35f), WdRulerStyle.wdAdjustNone);
-                nested.Columns[4].SetWidth(wordApp.InchesToPoints(remainingWidth * 0.40f), WdRulerStyle.wdAdjustNone);
-                // ============ DATA ROW (Always row 1) ============
-                Cell dataC1 = nested.Cell(1, 1);
-                dataC1.Range.Text = "";
-                // Image only in first row
-                if (i == 0 && hasValidImage)
-                {
-                    InlineShape img = dataC1.Range.InlineShapes.AddPicture(imagePath);
-                    img.Width = wordApp.InchesToPoints(0.65f);
-                    img.Height = wordApp.InchesToPoints(0.65f);
-                    dataC1.Range.ParagraphFormat.SpaceBefore = 3;
-                    dataC1.Range.ParagraphFormat.SpaceAfter = 0;
-                    dataC1.Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphCenter;
-                    dataC1.VerticalAlignment = WdCellVerticalAlignment.wdCellAlignVerticalCenter;
-                }
-                // Apply borders for image cell
-                if (i > 0)
-                {
-                    dataC1.Borders[WdBorderType.wdBorderTop].LineStyle = WdLineStyle.wdLineStyleNone;
-                    dataC1.Borders[WdBorderType.wdBorderLeft].LineStyle = WdLineStyle.wdLineStyleSingle;
-                    dataC1.Borders[WdBorderType.wdBorderRight].LineStyle = WdLineStyle.wdLineStyleSingle;
-                }
-                else
-                {
-                    ApplyBorders(dataC1);
-                }
-                if (i < n - 1)
-                {
-                    dataC1.Borders[WdBorderType.wdBorderBottom].LineStyle = WdLineStyle.wdLineStyleNone;
-                }
-                // Column 2: Position
-                Cell dataC2 = nested.Cell(1, 2);
-                SetCellText(dataC2, dr["Position"]?.ToString() ?? "", false, fontSize, fontName);
-                dataC2.Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphCenter;
-                dataC2.VerticalAlignment = WdCellVerticalAlignment.wdCellAlignVerticalCenter;
-                ApplyBorders(dataC2);
-                // Column 3: Between terminal
-                Cell dataC3 = nested.Cell(1, 3);
-                SetCellText(dataC3, dr["TerminalNumber"]?.ToString() ?? "", false, fontSize, fontName);
-                dataC3.Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphCenter;
-                dataC3.VerticalAlignment = WdCellVerticalAlignment.wdCellAlignVerticalCenter;
-                ApplyBorders(dataC3);
-
-                // Column 4: Between body (B) together with terminal
-                Cell dataC4 = nested.Cell(1, 4);
-                SetCellText(dataC4, dr["TheBodiesBTogetherWithTerminalNumber"]?.ToString() ?? "", false, fontSize, fontName);
-                dataC4.Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphCenter;
-                dataC4.VerticalAlignment = WdCellVerticalAlignment.wdCellAlignVerticalCenter;
-                ApplyBorders(dataC4);
-
-                ApplyBorders(c2);
-
-                // Column 3: Specification
-                Cell c3 = table.Cell(currentRow, 3);
-                SetCellText(c3, dr["Specification"]?.ToString() ?? "", false, fontSize, fontName);
-                c3.Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphCenter;
-                ApplyBorders(c3);
-
-                // Column 4: Result/Decision
-                Cell c4 = table.Cell(currentRow, 4);
-                SetCellText(c4, dr["Result"]?.ToString() ?? "", false, fontSize, fontName);
-                c4.Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphCenter;
-                //ApplyBorders(c4);
-            }
-        }
-                       
-        private void CreateScrewlessTerminalsSection(Table table, int startRow, List<DataRow> checkUpRows, Application wordApp, float[] columnWidths, float fontSize, string fontName)
-        {
-            int columnCount = 5;
-            string[] columnHeaders = { "1", "2", "3", "4", "5" };
-            float subColWidth = (columnWidths[2] - 0.1f) / columnCount;
-
-            for (int i = 0; i < checkUpRows.Count; i++)
-            {
-                DataRow row = checkUpRows[i];
-                int currentRow = startRow + i;
-
-                Cell c1 = table.Cell(currentRow, 1);
-                SetCellText(c1, row["ClauseNumber"]?.ToString() ?? "", false, fontSize, fontName);
-
-                Cell c2 = table.Cell(currentRow, 2);
-                SetCellText(c2, row["Requirement"]?.ToString() ?? "", false, fontSize, fontName);
-
-                Cell c3 = table.Cell(currentRow, 3);
-                Table dataSubTable = c3.Range.Tables.Add(c3.Range, 1, columnCount);
-                dataSubTable.Borders.Enable = 1;
-                dataSubTable.PreferredWidth = wordApp.InchesToPoints(columnWidths[2] - 0.1f);
-
-                for (int j = 1; j <= columnCount; j++)
-                {
-                    dataSubTable.Columns[j].SetWidth(wordApp.InchesToPoints(subColWidth), WdRulerStyle.wdAdjustNone);
-                }
-
-                // Parse pipe-separated values from Specification and Specification_BH
-                string[] specValues = ParsePipeSeparatedValues(row["Specification"]?.ToString() ?? "", columnCount);
-
-                //string[] specBHValues = ParsePipeSeparatedValues(row["Specification_BH"]?.ToString() ?? "", columnCount);
-
-                // For first row, show headers
-                if (i == 0)
-                {
-                    for (int j = 0; j < columnCount; j++)
-                    {
-                        Cell headerCell = dataSubTable.Cell(1, j + 1);
-                        headerCell.Range.Text = columnHeaders[j];
-                        headerCell.Range.Font.Size = fontSize;
-                        headerCell.Range.Font.Name = fontName;
-                        headerCell.Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphCenter;
-                        headerCell.Range.Bold = 1;
-                        headerCell.VerticalAlignment = WdCellVerticalAlignment.wdCellAlignVerticalCenter;
-                        ApplyAllBorders(headerCell);
-                    }
-                }
-                else
-                {
-                    // Combine values for display
-                    string[] displayValues = new string[columnCount];
-                    for (int j = 0; j < columnCount; j++)
-                    {
-                        string spec = specValues[j];
-
-                        if (!string.IsNullOrEmpty(spec))
-                            displayValues[j] = $"{spec}";
-                        else if (!string.IsNullOrEmpty(spec))
-                            displayValues[j] = spec;
-
-                        else
-                            displayValues[j] = "-";
-                    }
-
-                    for (int j = 0; j < columnCount; j++)
-                    {
-                        Cell dataCell = dataSubTable.Cell(1, j + 1);
-                        dataCell.Range.Text = displayValues[j];
-                        dataCell.Range.Font.Size = fontSize;
-                        dataCell.Range.Font.Name = fontName;
-                        dataCell.Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphCenter;
-                        dataCell.VerticalAlignment = WdCellVerticalAlignment.wdCellAlignVerticalCenter;
-                        ApplyAllBorders(dataCell);
-                    }
-                }
-                ApplyAllBorders(c3);
-
-                Cell c4 = table.Cell(currentRow, 4);
-                SetCellText(c4, row["Result"]?.ToString() ?? "", false, fontSize, fontName);
-            }
-        }
-
-        private void CreateCompleteSpecimensSection(Table table, int startRow, List<DataRow> checkUpRows, Application wordApp, float[] columnWidths, float fontSize, string fontName)
-        {
-            int columnCount = 3;
-            string[] columnHeaders = { "A", "B", "C" };
-            float subColWidth = (columnWidths[2] - 0.1f) / columnCount;
-
-            for (int i = 0; i < checkUpRows.Count; i++)
-            {
-                DataRow row = checkUpRows[i];
-                int currentRow = startRow + i;
-
-                Cell c1 = table.Cell(currentRow, 1);
-                SetCellText(c1, row["ClauseNumber"]?.ToString() ?? "", false, fontSize, fontName);
-
-                Cell c2 = table.Cell(currentRow, 2);
-                SetCellText(c2, row["Requirement"]?.ToString() ?? "", false, fontSize, fontName);
-
-                Cell c3 = table.Cell(currentRow, 3);
-                Table dataSubTable = c3.Range.Tables.Add(c3.Range, 1, columnCount);
-                dataSubTable.Borders.Enable = 1;
-                dataSubTable.PreferredWidth = wordApp.InchesToPoints(columnWidths[2] - 0.1f);
-
-                for (int j = 1; j <= columnCount; j++)
-                {
-                    dataSubTable.Columns[j].SetWidth(wordApp.InchesToPoints(subColWidth), WdRulerStyle.wdAdjustNone);
-                }
-
-                string[] specValues = ParsePipeSeparatedValues(row["Specification"]?.ToString() ?? "", columnCount);
-
-                if (i == 0)
-                {
-                    for (int j = 0; j < columnCount; j++)
-                    {
-                        Cell headerCell = dataSubTable.Cell(1, j + 1);
-                        headerCell.Range.Text = columnHeaders[j];
-                        headerCell.Range.Font.Size = fontSize;
-                        headerCell.Range.Font.Name = fontName;
-                        headerCell.Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphCenter;
-                        headerCell.Range.Bold = 1;
-                        headerCell.VerticalAlignment = WdCellVerticalAlignment.wdCellAlignVerticalCenter;
-                        ApplyAllBorders(headerCell);
-                    }
-                }
-                else
-                {
-                    string[] displayValues = new string[columnCount];
-                    for (int j = 0; j < columnCount; j++)
-                    {
-                        string spec = specValues[j];
-
-                        if (!string.IsNullOrEmpty(spec))
-                            displayValues[j] = $"{spec}";
-                        else if (!string.IsNullOrEmpty(spec))
-                            displayValues[j] = spec;
-                        else
-                            displayValues[j] = "-";
-                    }
-
-                    for (int j = 0; j < columnCount; j++)
-                    {
-                        Cell dataCell = dataSubTable.Cell(1, j + 1);
-                        dataCell.Range.Text = displayValues[j];
-                        dataCell.Range.Font.Size = fontSize;
-                        dataCell.Range.Font.Name = fontName;
-                        dataCell.Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphCenter;
-                        dataCell.VerticalAlignment = WdCellVerticalAlignment.wdCellAlignVerticalCenter;
-                        ApplyAllBorders(dataCell);
-                    }
-                }
-                ApplyAllBorders(c3);
-                Cell c4 = table.Cell(currentRow, 4);
-                SetCellText(c4, row["Result"]?.ToString() ?? "", false, fontSize, fontName);
-            }
-        }
-
-        private void CreateTemperatureSection(Table table, int startRow, List<DataRow> checkUpRows, Application wordApp, float[] columnWidths, float fontSize, string fontName)
-        {
-            // Find threshold row and temperature rows
-            DataRow thresholdRow = null;
-            List<DataRow> temperatureRows = new List<DataRow>();
-
-            foreach (DataRow row in checkUpRows)
-            {
-                string requirement = row["Requirement"]?.ToString() ?? "";
-                if (requirement.Contains("temperature rise should not exceed"))
-                {
-                    thresholdRow = row;
-                }
-                else
-                {
-                    temperatureRows.Add(row);
-                }
-            }
-
-            if (temperatureRows.Count == 0 && thresholdRow == null) return;
-
-            int columnCount = 3;
-            string[] columnHeaders = { "1", "2", "3" };
-            string[] thresholdValues = { " ", " ", " " };
-
-            if (temperatureRows.Count > 0)
-            {
-                DataRow firstTempRow = temperatureRows[0];
-                string requirement = firstTempRow["Requirement"]?.ToString() ?? "";
-
-                // FIX: Added check for "Number of switch specimens"
-                if (requirement.Contains("Number of screwless terminals") ||
-                    requirement.Contains("Voltage drop measured after") ||
-                    requirement.Contains("Voltage drop is measured after"))
-                {
-                    columnCount = 5;
-                    columnHeaders = new string[] { "1", "2", "3", "4", "5" };
-                    thresholdValues = new string[] { "-", "-", "-", "-", "-" };
-                }
-                // NEW: Handle "Number of switch specimens"
-                else if (requirement.Contains("Number of switch specimens"))
-                {
-                    columnCount = 3;
-                    columnHeaders = new string[] { "1", "2", "3" };
-                    thresholdValues = new string[] { "-", "-", "-" };
-                }
-            }
-
-            float subColWidth = (columnWidths[2] - 0.1f) / columnCount;
-
-            // Create threshold row
-            if (thresholdRow != null)
-            {
-                Cell t1 = table.Cell(startRow, 1);
-                SetCellText(t1, thresholdRow["ClauseNumber"]?.ToString() ?? "", false, fontSize, fontName);
-                Cell t2 = table.Cell(startRow, 2);
-                string thresholdText = thresholdRow["Requirement"]?.ToString() ?? "Number of screwless terminals";
-                SetCellText(t2, thresholdText, false, fontSize, fontName);
-                Cell t3 = table.Cell(startRow, 3);
-                Table headerSubTable = t3.Range.Tables.Add(t3.Range, 1, columnCount);
-                headerSubTable.Borders.Enable = 1;
-                headerSubTable.PreferredWidth = wordApp.InchesToPoints(columnWidths[2] - 0.1f);
-
-                for (int i = 1; i <= columnCount; i++)
-                {
-                    headerSubTable.Columns[i].SetWidth(wordApp.InchesToPoints(subColWidth), WdRulerStyle.wdAdjustNone);
-                }
-
-                for (int i = 0; i < columnCount; i++)
-                {
-                    Cell headerCell = headerSubTable.Cell(1, i + 1);
-                    headerCell.Range.Text = columnHeaders[i];
-                    headerCell.Range.Font.Size = fontSize;
-                    headerCell.Range.Font.Name = fontName;
-                    headerCell.Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphCenter;
-                    headerCell.Range.Bold = 1;
-                    headerCell.VerticalAlignment = WdCellVerticalAlignment.wdCellAlignVerticalCenter;
-                    ApplyAllBorders(headerCell);
-                }
-
-                ApplyAllBorders(t3);
-                Cell t4 = table.Cell(startRow, 4);
-                SetCellText(t4, thresholdRow["Result"]?.ToString() ?? "", false, fontSize, fontName);
-                startRow++;
-            }
-
-            // Create temperature data rows
-            for (int i = 0; i < temperatureRows.Count; i++)
-            {
-                DataRow row = temperatureRows[i];
-                int currentRow = startRow + i;
-                Cell c1 = table.Cell(currentRow, 1);
-                SetCellText(c1, row["ClauseNumber"]?.ToString() ?? "", false, fontSize, fontName);
-                Cell c2 = table.Cell(currentRow, 2);
-                SetCellText(c2, row["Requirement"]?.ToString() ?? "", false, fontSize, fontName);
-                Cell c3 = table.Cell(currentRow, 3);
-                Table dataSubTable = c3.Range.Tables.Add(c3.Range, 1, columnCount);
-                dataSubTable.Borders.Enable = 1;
-                dataSubTable.PreferredWidth = wordApp.InchesToPoints(columnWidths[2] - 0.1f);
-
-                for (int j = 1; j <= columnCount; j++)
-                {
-                    dataSubTable.Columns[j].SetWidth(wordApp.InchesToPoints(subColWidth), WdRulerStyle.wdAdjustNone);
-                }
-
-                string[] tempValues = new string[columnCount];
-                for (int j = 0; j < columnCount; j++)
-                    tempValues[j] = "-";
-
-                if (!string.IsNullOrEmpty(row["Specification"]?.ToString()))
-                {
-                    string spec = row["Specification"].ToString();
-                    if (spec.Contains("|"))
-                    {
-                        string[] values = spec.Split('|');
-                        for (int j = 0; j < Math.Min(columnCount, values.Length); j++)
-                        {
-                            tempValues[j] = values[j].Trim();
-                        }
+                        cell.AppendChild(imgPara);
+
+                        Paragraph captionPara = new Paragraph();
+                        captionPara.ParagraphProperties = new ParagraphProperties(new Justification() { Val = JustificationValues.Center });
+                        Run captionRun = new Run();
+                        captionRun.AppendChild(new RunProperties(new RunFonts() { Ascii = "Arial", HighAnsi = "Arial" }, new FontSize() { Val = "20" }));
+                        captionRun.AppendChild(new WordText() { Text = imageName, Space = SpaceProcessingModeValues.Preserve });
+                        captionPara.AppendChild(captionRun);
+                        cell.AppendChild(captionPara);
+
+                        imageIndex++;
                     }
                     else
                     {
-                        tempValues[0] = spec;
-                    }
-                }
-
-                for (int j = 0; j < columnCount; j++)
-                {
-                    Cell dataCell = dataSubTable.Cell(1, j + 1);
-                    dataCell.Range.Text = tempValues[j];
-                    dataCell.Range.Font.Size = fontSize;
-                    dataCell.Range.Font.Name = fontName;
-                    dataCell.Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphCenter;
-                    dataCell.VerticalAlignment = WdCellVerticalAlignment.wdCellAlignVerticalCenter;
-                    ApplyAllBorders(dataCell);
-                }
-                ApplyAllBorders(c3);
-                Cell c4 = table.Cell(currentRow, 4);
-                SetCellText(c4, row["Result"]?.ToString() ?? "", false, fontSize, fontName);
-            }
-        }
-
-        private void CreateCheckUpSection(Table table, int startRow, List<DataRow> checkUpRows, string groupType, Application wordApp, float[] columnWidths, float fontSize, string fontName)
-        {
-            if (checkUpRows.Count == 0) return;
-
-            // Check if this is a "Number of switch specimens" group
-            bool hasSwitchSpecimens = checkUpRows.Any(row =>
-                (row["Requirement"]?.ToString() ?? "").Contains("Number of switch specimens"));
-
-            if (hasSwitchSpecimens)
-            {
-                CreateSwitchSpecimensSection(table, startRow, checkUpRows, wordApp, columnWidths, fontSize, fontName);
-            }
-            else if (groupType == "SCREWLESS_TERMINALS")
-            {
-                CreateScrewlessTerminalsSection(table, startRow, checkUpRows, wordApp, columnWidths, fontSize, fontName);
-            }
-            else if (groupType == "COMPLETE_SPECIMENS")
-            {
-                CreateCompleteSpecimensSection(table, startRow, checkUpRows, wordApp, columnWidths, fontSize, fontName);
-            }
-            else if (groupType == "TEMPERATURE")
-            {
-                CreateTemperatureSection(table, startRow, checkUpRows, wordApp, columnWidths, fontSize, fontName);
-            }
-            else
-            {
-                CreateOtherCheckUpSection(table, startRow, checkUpRows, wordApp, columnWidths, fontSize, fontName);
-            }
-        }
-
-        private void CreateSwitchSpecimensSection(Table table, int startRow, List<DataRow> checkUpRows, Application wordApp, float[] columnWidths, float fontSize, string fontName)
-        {
-            int columnCount = 3;
-            string[] columnHeaders = { "1", "2", "3" };
-            float subColWidth = (columnWidths[2] - 0.1f) / columnCount;
-
-            for (int i = 0; i < checkUpRows.Count; i++)
-            {
-                DataRow row = checkUpRows[i];
-                int currentRow = startRow + i;
-
-                Cell c1 = table.Cell(currentRow, 1);
-                SetCellText(c1, row["ClauseNumber"]?.ToString() ?? "", false, fontSize, fontName);
-
-                Cell c2 = table.Cell(currentRow, 2);
-                SetCellText(c2, row["Requirement"]?.ToString() ?? "", false, fontSize, fontName);
-
-                Cell c3 = table.Cell(currentRow, 3);
-                Table dataSubTable = c3.Range.Tables.Add(c3.Range, 1, columnCount);
-                dataSubTable.Borders.Enable = 1;
-                dataSubTable.PreferredWidth = wordApp.InchesToPoints(columnWidths[2] - 0.1f);
-
-                for (int j = 1; j <= columnCount; j++)
-                {
-                    dataSubTable.Columns[j].SetWidth(wordApp.InchesToPoints(subColWidth), WdRulerStyle.wdAdjustNone);
-                }
-
-                // Parse pipe-separated values from Specification
-                string[] specValues = ParsePipeSeparatedValues(row["Specification"]?.ToString() ?? "", columnCount);
-
-                // For first row, show headers
-                if (i == 0)
-                {
-                    for (int j = 0; j < columnCount; j++)
-                    {
-                        Cell headerCell = dataSubTable.Cell(1, j + 1);
-                        headerCell.Range.Text = columnHeaders[j];
-                        headerCell.Range.Font.Size = fontSize;
-                        headerCell.Range.Font.Name = fontName;
-                        headerCell.Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphCenter;
-                        headerCell.Range.Bold = 1;
-                        headerCell.VerticalAlignment = WdCellVerticalAlignment.wdCellAlignVerticalCenter;
-                        ApplyAllBorders(headerCell);
-                    }
-                }
-                else
-                {
-                    string[] displayValues = new string[columnCount];
-                    for (int j = 0; j < columnCount; j++)
-                    {
-                        string spec = specValues[j];
-                        displayValues[j] = !string.IsNullOrEmpty(spec) ? spec : "-";
+                        cell.AppendChild(new Paragraph());
                     }
 
-                    for (int j = 0; j < columnCount; j++)
-                    {
-                        Cell dataCell = dataSubTable.Cell(1, j + 1);
-                        dataCell.Range.Text = displayValues[j];
-                        dataCell.Range.Font.Size = fontSize;
-                        dataCell.Range.Font.Name = fontName;
-                        dataCell.Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphCenter;
-                        dataCell.VerticalAlignment = WdCellVerticalAlignment.wdCellAlignVerticalCenter;
-                        ApplyAllBorders(dataCell);
-                    }
+                    tableRow.AppendChild(cell);
                 }
-                ApplyAllBorders(c3);
 
-                Cell c4 = table.Cell(currentRow, 4);
-                SetCellText(c4, row["Result"]?.ToString() ?? "", false, fontSize, fontName);
-            }
-        }
-                
-        private void CreateOtherCheckUpSection(Table table, int startRow, List<DataRow> checkUpRows, Application wordApp, float[] columnWidths, float fontSize, string fontName)
-        {
-            // Handle other types of checkup results
-            for (int i = 0; i < checkUpRows.Count; i++)
-            {
-                DataRow row = checkUpRows[i];
-                int currentRow = startRow + i;
-
-                Cell c1 = table.Cell(currentRow, 1);
-                SetCellText(c1, row["ClauseNumber"]?.ToString() ?? "", false, fontSize, fontName);
-
-                Cell c2 = table.Cell(currentRow, 2);
-                SetCellText(c2, row["Requirement"]?.ToString() ?? "", false, fontSize, fontName);
-
-                Cell c3 = table.Cell(currentRow, 3);
-                SetCellText(c3, row["Specification"]?.ToString() ?? "", false, fontSize, fontName);
-
-                Cell c4 = table.Cell(currentRow, 4);
-                SetCellText(c4, row["Result"]?.ToString() ?? "", false, fontSize, fontName);
-            }
-        }
-
-        private string[] ParsePipeSeparatedValues(string input, int expectedCount)
-        {
-            string[] values = new string[expectedCount];
-
-            if (string.IsNullOrEmpty(input))
-            {
-                for (int i = 0; i < expectedCount; i++)
-                    values[i] = "";
-                return values;
+                table.AppendChild(tableRow);
             }
 
-            string[] parts = input.Split('|');
-
-            for (int i = 0; i < expectedCount; i++)
-            {
-                if (i < parts.Length)
-                    values[i] = parts[i].Trim();
-                else
-                    values[i] = "";
-            }
-
-            return values;
+            targetParagraph.Parent.InsertAfter(table, targetParagraph);
         }
 
-        private string GetActualResult(DataRow row)
+        private void CreateReportTableEquipmentsOpenXML(WordprocessingDocument doc, string placeholder, List<string> equipmentNames)
         {
-            if (row.Table.Columns.Contains("Result") && !string.IsNullOrEmpty(row["Result"]?.ToString()))
-            {
-                return row["Result"].ToString();
-            }
-            return "";
-        }
+            var mainPart = doc.MainDocumentPart;
+            var body = mainPart.Document.Body;
 
-        private string GetActualSpecification(DataRow row)
-        {
-            if (row.Table.Columns.Contains("Specification") && !string.IsNullOrEmpty(row["Specification"]?.ToString()))
-            {
-                return row["Specification"].ToString();
-            }
-            return "";
-        }
-
-        private string GetDescriptionSpecification(DataRow row)
-        {
-            if (row.Table.Columns.Contains("Specification") && !string.IsNullOrEmpty(row["Specification"]?.ToString()))
-            {
-                return row["Specification"].ToString();
-            }
-            return "";
-        }
-
-        private void ApplyBorders(Cell cell)
-        {
-            cell.Borders[WdBorderType.wdBorderLeft].LineStyle = WdLineStyle.wdLineStyleSingle;
-            cell.Borders[WdBorderType.wdBorderRight].LineStyle = WdLineStyle.wdLineStyleSingle;
-            cell.Borders[WdBorderType.wdBorderTop].LineStyle = WdLineStyle.wdLineStyleSingle;
-            cell.Borders[WdBorderType.wdBorderBottom].LineStyle = WdLineStyle.wdLineStyleSingle;
-        }
-
-        private void ApplyAllBorders(Cell cell)
-        {
-            cell.Borders[WdBorderType.wdBorderLeft].LineStyle = WdLineStyle.wdLineStyleSingle;
-            cell.Borders[WdBorderType.wdBorderRight].LineStyle = WdLineStyle.wdLineStyleSingle;
-            cell.Borders[WdBorderType.wdBorderTop].LineStyle = WdLineStyle.wdLineStyleSingle;
-            cell.Borders[WdBorderType.wdBorderBottom].LineStyle = WdLineStyle.wdLineStyleSingle;
-
-            cell.Borders[WdBorderType.wdBorderLeft].LineWidth = WdLineWidth.wdLineWidth050pt;
-            cell.Borders[WdBorderType.wdBorderRight].LineWidth = WdLineWidth.wdLineWidth050pt;
-            cell.Borders[WdBorderType.wdBorderTop].LineWidth = WdLineWidth.wdLineWidth050pt;
-            cell.Borders[WdBorderType.wdBorderBottom].LineWidth = WdLineWidth.wdLineWidth050pt;
-        }
-
-        private void ApplySubTableVerticalBorders(Table subTable)
-        {
-            subTable.Borders.Enable = 1;
-            foreach (Row subRow in subTable.Rows)
-            {
-                foreach (Cell cell in subRow.Cells)
-                {
-                    ApplyAllBorders(cell);
-                }
-            }
-        }
-
-        private void SetCellText(Cell cell, string text, bool bold, float fontSize, string fontName)
-        {
-            cell.Range.Text = text;
-            cell.Range.Bold = bold ? 1 : 0;
-            cell.Range.Font.Size = fontSize;
-            cell.Range.Font.Name = fontName;
-            cell.VerticalAlignment = WdCellVerticalAlignment.wdCellAlignVerticalCenter;
-            ApplyAllBorders(cell);
-        }
-
-        /*T1 End */
-
-
-        /* T5 Start for equipments show */
-        private void CreateReportTableT5(Application wordApp, Document doc, string placeholder, List<string> equipmentNames)
-        {
-            Range range = doc.Content;
-            Find find = range.Find;
-            find.ClearFormatting();
-            find.Text = placeholder;
-            if (!find.Execute())
+            Paragraph targetParagraph = FindParagraphContaining(body, placeholder);
+            if (targetParagraph == null)
                 throw new Exception($"Placeholder '{placeholder}' not found in the document template.");
 
-            // Simply remove the placeholder without adding any heading
-            range.Text = "";
+            ReplaceInParagraphOpenXML(targetParagraph, placeholder, "");
 
-            // Create table immediately at the placeholder position
-            Range tableRange = doc.Range(range.End, range.End);
-            tableRange.Collapse(WdCollapseDirection.wdCollapseEnd);
+            if (equipmentNames == null) equipmentNames = new List<string>();
 
-            // Create table with 2 columns only
-            int numCols = 2;
-            int numRows = equipmentNames.Count + 1; // +1 for header row
-            Table table = doc.Tables.Add(tableRange, numRows, numCols);
-            table.Borders.Enable = 1;
-            table.AllowAutoFit = false;
+            Table table = new Table();
+            table.AppendChild(new TableProperties(
+                new TableBorders(
+                    new TopBorder() { Val = BorderValues.Single, Size = 4 },
+                    new BottomBorder() { Val = BorderValues.Single, Size = 4 },
+                    new LeftBorder() { Val = BorderValues.Single, Size = 4 },
+                    new RightBorder() { Val = BorderValues.Single, Size = 4 },
+                    new InsideHorizontalBorder() { Val = BorderValues.Single, Size = 4 },
+                    new InsideVerticalBorder() { Val = BorderValues.Single, Size = 4 }
+                ),
+                new TableLayout() { Type = TableLayoutValues.Fixed },
+                new TableWidth() { Width = USABLE_WIDTH_TWIPS.ToString(), Type = TableWidthUnitValues.Dxa },
+                new TableJustification() { Val = TableRowAlignmentValues.Center }
+            ));
 
-            float totalWidthInches = 6.5f;
-            table.PreferredWidth = wordApp.InchesToPoints(totalWidthInches);
-
-            // Column widths
             float[] colWidths = { 0.6f, 5.9f };
-            for (int i = 0; i < numCols; i++)
-            {
-                table.Columns[i + 1].Width = wordApp.InchesToPoints(colWidths[i]);
-            }
+            TableGrid grid = new TableGrid();
+            foreach (float w in colWidths)
+                grid.AppendChild(new GridColumn() { Width = ((int)(w * 1440f)).ToString() });
+            table.AppendChild(grid);
 
-            // Set header row
+            TableRow headerRow = new TableRow();
+            headerRow.AppendChild(new TableRowProperties(new TableRowHeight() { Val = 300, HeightType = HeightRuleValues.Exact }));
             string[] headers = { "No.", "Nama Alat/Equipment name" };
-            table.Rows[1].Height = wordApp.InchesToPoints(0.3f);
-            table.Rows[1].HeightRule = WdRowHeightRule.wdRowHeightExactly;
-
-            for (int col = 1; col <= numCols; col++)
+            for (int col = 0; col < 2; col++)
             {
-                Cell cell = table.Cell(1, col);
-                cell.Range.Text = headers[col - 1];
-                cell.Range.Bold = 1;
-                cell.Range.Font.Size = 10;
-                cell.Shading.BackgroundPatternColor = WdColor.wdColorGray25;
-                cell.Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphCenter;
-                cell.VerticalAlignment = WdCellVerticalAlignment.wdCellAlignVerticalCenter;
-                cell.Range.ParagraphFormat.LineSpacingRule = WdLineSpacing.wdLineSpaceExactly;
-                cell.Range.ParagraphFormat.LineSpacing = 10;
-                cell.Range.ParagraphFormat.SpaceBefore = 0;
-                cell.Range.ParagraphFormat.SpaceAfter = 0;
+                TableCell cell = new TableCell();
+                cell.AppendChild(new TableCellProperties(
+                    new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Center },
+                    new Shading() { Val = ShadingPatternValues.Clear, Color = "auto", Fill = "D9D9D9" }
+                ));
+                Paragraph p = new Paragraph();
+                p.ParagraphProperties = new ParagraphProperties(
+                    new Justification() { Val = JustificationValues.Center },
+                    new SpacingBetweenLines() { Before = "0", After = "0" }
+                );
+                Run r = new Run();
+                r.AppendChild(new RunProperties(new Bold(), new FontSize() { Val = "20" }));
+                r.AppendChild(new WordText() { Text = headers[col], Space = SpaceProcessingModeValues.Preserve });
+                p.AppendChild(r);
+                cell.AppendChild(p);
+                headerRow.AppendChild(cell);
             }
+            table.AppendChild(headerRow);
 
-            // Fill data rows - ALL equipment items
             for (int i = 0; i < equipmentNames.Count; i++)
             {
-                int rowIndex = i + 2; // +2 because row 1 is header
+                TableRow row = new TableRow();
+                row.AppendChild(new TableRowProperties(new TableRowHeight() { Val = 250, HeightType = HeightRuleValues.Exact }));
+                TableCell noCell = new TableCell();
+                noCell.AppendChild(new TableCellProperties(new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Center }));
+                Paragraph noPara = new Paragraph();
+                noPara.ParagraphProperties = new ParagraphProperties(
+                    new Justification() { Val = JustificationValues.Center },
+                    new SpacingBetweenLines() { Before = "0", After = "0" }
+                );
+                Run noRun = new Run();
+                noRun.AppendChild(new RunProperties(new FontSize() { Val = "20" }));
+                noRun.AppendChild(new WordText() { Text = (i + 1) + ".", Space = SpaceProcessingModeValues.Preserve });
+                noPara.AppendChild(noRun);
+                noCell.AppendChild(noPara);
+                row.AppendChild(noCell);
 
-                table.Rows[rowIndex].Height = wordApp.InchesToPoints(0.25f);
-                table.Rows[rowIndex].HeightRule = WdRowHeightRule.wdRowHeightExactly;
+                TableCell nameCell = new TableCell();
+                nameCell.AppendChild(new TableCellProperties(new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Center }));
+                Paragraph namePara = new Paragraph();
+                namePara.ParagraphProperties = new ParagraphProperties(
+                    new Justification() { Val = JustificationValues.Left },
+                    new SpacingBetweenLines() { Before = "0", After = "0" }
+                );
+                Run nameRun = new Run();
+                nameRun.AppendChild(new RunProperties(new FontSize() { Val = "22" }));
+                nameRun.AppendChild(new WordText() { Text = equipmentNames[i], Space = SpaceProcessingModeValues.Preserve });
+                namePara.AppendChild(nameRun);
+                nameCell.AppendChild(namePara);
+                row.AppendChild(nameCell);
 
-                // Number column
-                Cell noCell = table.Cell(rowIndex, 1);
-                noCell.Range.Text = (i + 1) + ".";
-                noCell.Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphCenter;
-                noCell.Range.Font.Size = 10;
-                noCell.VerticalAlignment = WdCellVerticalAlignment.wdCellAlignVerticalCenter;
-                noCell.Range.ParagraphFormat.SpaceBefore = 0;
-                noCell.Range.ParagraphFormat.SpaceAfter = 0;
-                noCell.Shading.BackgroundPatternColor = WdColor.wdColorWhite;
-
-                // Equipment name column
-                Cell nameCell = table.Cell(rowIndex, 2);
-                nameCell.Range.Text = equipmentNames[i];
-                nameCell.Range.ParagraphFormat.Alignment = WdParagraphAlignment.wdAlignParagraphLeft;
-                nameCell.Range.Font.Size = 11;
-                nameCell.VerticalAlignment = WdCellVerticalAlignment.wdCellAlignVerticalCenter;
-                nameCell.Range.ParagraphFormat.SpaceBefore = 0;
-                nameCell.Range.ParagraphFormat.SpaceAfter = 0;
-                nameCell.Shading.BackgroundPatternColor = WdColor.wdColorWhite;
+                table.AppendChild(row);
             }
 
-            // Remove table spacing
-            table.Range.ParagraphFormat.SpaceAfter = 0;
-            table.Range.ParagraphFormat.SpaceBefore = 0;
+            targetParagraph.Parent.InsertAfter(table, targetParagraph);
         }
-
-        /*T5 End*/
-
-        
-
-        private string GetInputTypeFromClause(DataRow row)
-        {
-            string resultOptions = row["ResultOptions"]?.ToString();
-            bool hasResultOptions = !string.IsNullOrEmpty(resultOptions) && resultOptions.Trim() != "";
-
-            if (hasResultOptions)
-                return "checkbox";
-            else
-                return "text";
-        }
-
-        private string FormatResultsForExport(string inputType, string resultOptions, string resultOptionsBH, string selectedResults)
-        {
-            if (inputType == "checkbox" && !string.IsNullOrEmpty(resultOptions))
-            {
-                string[] options = resultOptions.Split(',');
-                string[] optionsBH = !string.IsNullOrEmpty(resultOptionsBH) ? resultOptionsBH.Split(',') : options;
-                string[] selected = !string.IsNullOrEmpty(selectedResults) ? selectedResults.Split(',') : new string[0];
-                StringBuilder sb = new StringBuilder();
-
-                // Arrange checkboxes in pairs (2 per row)
-                for (int i = 0; i < options.Length; i += 2)
-                {
-                    // First checkbox in the pair
-                    string option1 = options[i].Trim();
-                    string optionDisplay1 = i < optionsBH.Length ? optionsBH[i].Trim() : option1;
-                    bool isSelected1 = selected.Any(s => s.Trim().Equals(option1, StringComparison.OrdinalIgnoreCase));
-                    string checkbox1 = isSelected1 ? "☒" : "☐";
-                    sb.Append($"{checkbox1} {optionDisplay1}");
-
-                    // Second checkbox in the pair (if exists)
-                    if (i + 1 < options.Length)
-                    {
-                        string option2 = options[i + 1].Trim();
-                        string optionDisplay2 = (i + 1) < optionsBH.Length ? optionsBH[i + 1].Trim() : option2;
-                        bool isSelected2 = selected.Any(s => s.Trim().Equals(option2, StringComparison.OrdinalIgnoreCase));
-                        string checkbox2 = isSelected2 ? "☒" : "☐";
-
-                        // Add spacing between the two checkboxes in the same row
-                        sb.Append($"\t\t{checkbox2} {optionDisplay2}");
-                    }
-
-                    // Add line break after each pair (except for the last pair)
-                    if (i + 2 < options.Length)
-                    {
-                        sb.Append("\r\n");
-                    }
-                }
-                return sb.ToString();
-            }
-            return selectedResults ?? "";
-        }
-
 
 
     }

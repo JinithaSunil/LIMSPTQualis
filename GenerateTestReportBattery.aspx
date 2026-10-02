@@ -1,12 +1,9 @@
 ﻿<%@ Page Title="" Language="C#" MasterPageFile="~/PTQualisMaster.Master" AutoEventWireup="true" CodeBehind="GenerateTestReportBattery.aspx.cs" Inherits="LIMS.GenerateTestReportBattery" %>
+
+
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
-    <style>
-        .ajax__calendar_container td {
-            padding: 0 !important;
-            margin: 0 !important;
-        }
-    </style>
 </asp:Content>
+
 <asp:Content ID="Content2" ContentPlaceHolderID="ContentPlaceHolderBody" runat="server">
     <asp:ScriptManager ID="ScriptManager1" runat="server"></asp:ScriptManager>
     <asp:UpdatePanel ID="UpdatePanel1" runat="server">
@@ -18,7 +15,7 @@
                             <hr class="violet">
                             <div class="header">
 
-                                <h3>Test Report Battery Testing Laboratory</h3>
+                                <h3>Test Report PV Testing Laboratory</h3>
                             </div>
                             <div class="body">
                                 <table style="width: 100%">
@@ -32,14 +29,16 @@
                                             </div>
                                         </td>
 
-                                        <td style="padding-left: 20px"><b>ULR NO::</b></td>
+                                        <td style="padding-left: 20px"><b>ULR No</b></td>
                                         <td>
                                             <div class="form-group">
-                                                <asp:TextBox ID="txtUlrNo" AutoComplete="off" placeholder="ULR No." runat="server" BorderColor="YellowGreen"></asp:TextBox>
+                                                <div class="form-line">
+                                                    <asp:TextBox ID="txtUlrNo" AutoComplete="off" placeholder="ULR No." runat="server" BorderColor="YellowGreen"></asp:TextBox>
+                                                </div>
                                             </div>
                                         </td>
                                         <td>
-                                            <div class="form-group" id="divSignatory" runat="server" visible="false">
+                                            <div class="form-group" id="divSignatory" runat="server">
                                                 <asp:DropDownList ID="ddlSignatory" runat="server" CssClass="form-control"></asp:DropDownList>
                                             </div>
                                         </td>
@@ -110,7 +109,7 @@
                                 </table>
                                 <br />
 
-                                <table style="width: 100%" class="table table-bordered table-striped table-hover js-basic-example dataTable">
+                                <table style="width: 100%" border="1">
                                     <tr>
                                         <td colspan="4" align="center">
                                             <h4>Sample Test Details</h4>
@@ -156,22 +155,22 @@
                                         <td><b>Date of Manufacture:</b></td>
                                         <td style="padding-left: 70px; padding-top: 25px;">
                                             <div class="form-group">
-                                                <asp:TextBox ID="txtDateOfMfg" AutoComplete="off" placeholder="Date of Mfg." runat="server" BorderColor="YellowGreen"></asp:TextBox>
+                                                <asp:TextBox ID="txtDateOfMfg" class="form-control" AutoComplete="off" placeholder="Date of Mfg." runat="server"></asp:TextBox>
                                                 <ajaxToolkit:CalendarExtender ID="CalendarExtender3" runat="server" TargetControlID="txtDateOfMfg" Format="dd/MM/yyyy"></ajaxToolkit:CalendarExtender>
                                             </div>
                                         </td>
                                     </tr>
                                     <tr>
-                                        <td><b>Sample Quantity:</b></td>
+                                        <td><b>Sample Quality:</b></td>
                                         <td style="padding-left: 70px; padding-top: 25px;">
                                             <div class="form-group">
-                                                <asp:TextBox ID="txtSampleQuality" AutoComplete="off" placeholder="Sample Quantity" runat="server" BorderColor="YellowGreen"></asp:TextBox>
+                                                <asp:TextBox ID="txtSampleQuality" AutoComplete="off" placeholder="Sample Quality" runat="server" BorderColor="YellowGreen"></asp:TextBox>
                                             </div>
                                         </td>
                                         <td><b>Date of Expiry:</b></td>
                                         <td style="padding-left: 70px; padding-top: 25px;">
                                             <div class="form-group">
-                                                <asp:TextBox ID="txtDateOfExp" AutoComplete="off" placeholder="Date of Exp." runat="server" BorderColor="YellowGreen"></asp:TextBox>
+                                                <asp:TextBox ID="txtDateOfExp" class="form-control" AutoComplete="off" placeholder="Date of Exp." runat="server"></asp:TextBox>
                                                 <ajaxToolkit:CalendarExtender ID="CalendarExtender4" runat="server" TargetControlID="txtDateOfExp" Format="dd/MM/yyyy"></ajaxToolkit:CalendarExtender>
                                             </div>
                                         </td>
@@ -180,7 +179,7 @@
                                         <td><b>Sample Received Date:</b></td>
                                         <td style="padding-left: 70px; padding-top: 25px;">
                                             <div class="form-group">
-                                                <asp:TextBox ID="txtSampleReceivedDate" class="form-control" AutoComplete="off" placeholder="Sample Received Date" runat="server" disabled></asp:TextBox>
+                                                <asp:TextBox ID="txtSampleReceivedDate" AutoComplete="off" placeholder="Sample Received Date" runat="server" BorderColor="YellowGreen"></asp:TextBox>
                                             </div>
                                         </td>
                                         <td><b>Batch/Lot No.:</b></td>
@@ -194,7 +193,7 @@
                                         <td><b>Test Required:</b></td>
                                         <td style="padding-left: 70px; padding-top: 25px;">
                                             <div class="form-group">
-                                                <asp:TextBox ID="txtTestRequired" AutoComplete="off" placeholder="Test Required" runat="server" BorderColor="YellowGreen"></asp:TextBox>
+                                                <asp:TextBox ID="txtTestRequired" AutoComplete="off" Text="As per CRF" placeholder="Test Required" runat="server" BorderColor="YellowGreen"></asp:TextBox>
                                             </div>
                                         </td>
                                         <td><b>Sample Condition:</b></td>
@@ -205,174 +204,78 @@
                                         </td>
                                     </tr>
                                     <tr>
-                                        <td><b>Sampling:</b></td>
-                                        <td style="padding-left: 70px; padding-top: 25px;">
-                                            <div class="form-group">
-                                                <asp:TextBox ID="txtSampling" AutoComplete="off" placeholder="Sampling" runat="server" BorderColor="YellowGreen"></asp:TextBox>
-                                            </div>
-                                        </td>
-                                        <td><b>Sampling Method:</b></td>
-                                        <td style="padding-left: 70px; padding-top: 25px;">
-                                            <div class="form-group">
-                                                <asp:TextBox ID="txtSamplingMethod" AutoComplete="off" placeholder="Sampling Method" runat="server" BorderColor="YellowGreen"></asp:TextBox>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td><b>Customer Reference:</b></td>
-                                        <td style="padding-left: 70px; padding-top: 25px;">
-                                            <div class="form-group">
-                                                <asp:TextBox ID="txtCustomerReference" placeholder="Customer Reference" runat="server" BorderColor="YellowGreen"></asp:TextBox>
-                                            </div>
-                                        </td>
                                         <td><b>Remarks:</b></td>
                                         <td style="padding-left: 70px; padding-top: 25px;">
                                             <div class="form-group">
                                                 <asp:TextBox ID="txtRemarks" AutoComplete="off" placeholder="Remarks" runat="server" BorderColor="YellowGreen"></asp:TextBox>
                                             </div>
                                         </td>
+                                  
                                     </tr>
                                 </table>
                                 <br />
-                                <table>
-                                    <div style="overflow: scroll">
-                                        <table>
-                                            <tr>
-                                                <th>Sample Name</th>
-                                                <th>Batch#</th>
-                                            </tr>
-                                            <tr>
-                                                <td>
-                                                    <asp:Label ID="lblSampleName" runat="server"></asp:Label>
-                                                </td>
-                                                <td>
-                                                    <asp:Label ID="lblBatchNo" runat="server"></asp:Label>
-                                                </td>
-                                            </tr>
-                                        </table>
-                                        <%--<asp:GridView ID="gvResults" runat="server"
-                                            CssClass="table table-striped" AutoGenerateColumns="false"
-                                            OnRowDataBound="gvResults_RowDataBound"
-                                            OnRowCommand="gvResults_RowCommand" DataKeyNames="CRFSampleId" >
-                                            <Columns>
-                                                <asp:TemplateField HeaderText="Sl.No" ItemStyle-Width="1%">
-                                                    <ItemTemplate>
-                                                        <asp:Label ID="lblRowNumber" Text='<%# Container.DataItemIndex + 1 %>' runat="server" />
-                                                    </ItemTemplate>
-                                                </asp:TemplateField>
-                                                <%--                      <asp:BoundField DataField="SampleName" HeaderText="Sample Name / Description" ReadOnly="true" ItemStyle-Width="10%" />
-                                    <asp:BoundField DataField="BatchNo" HeaderText="Batch No" ReadOnly="true" ItemStyle-Width="7%" />
-                                    <asp:BoundField DataField="TestMethod" HeaderText="Test Method" ReadOnly="true" ItemStyle-Width="10%" />
-                                    <asp:BoundField DataField="TestParameter" HeaderText="Test Parameter" ReadOnly="true" ItemStyle-Width="10%" />
-                                    <asp:BoundField DataField="AnalysisStartingDate" HeaderText="Start Date" dataformatstring="{0:dd/MM/yyyy}" ReadOnly="true" ItemStyle-Width="10%" />
-                                    <asp:BoundField DataField="AnalysisCompletionDate" HeaderText="Completion Date" dataformatstring="{0:dd/MM/yyyy}" ReadOnly="true" ItemStyle-Width="10%" />
-                                    <asp:BoundField DataField="DestroyDate" HeaderText="Destroy Date" dataformatstring="{0:dd/MM/yyyy}" ReadOnly="true" ItemStyle-Width="10%" />
-                                    <asp:BoundField DataField="TestResult" HeaderText="Test Result" ReadOnly="true" ItemStyle-Width="10%" />                                    
-                                    <asp:BoundField DataField="UnitOfMeasurement1" HeaderText="Unit Of Measurement" ItemStyle-Width="7%" ControlStyle-Width="100%"/>
-                                    <asp:BoundField DataField="specification1" HeaderText="Specification" ItemStyle-Width="10%" ControlStyle-Width="100%"/>                                   
-                                                <asp:TemplateField HeaderText="PDF Report">
-                                                    <ItemTemplate>
-                                                        <asp:HyperLink ID="hypPDFReport" runat="server"
-                                                            Text="View Report"
-                                                            Target="_blank"
-                                                            CssClass="btn btn-link">
-                </asp:HyperLink>
-                                                    </ItemTemplate>
-                                                </asp:TemplateField>
 
-                                                <asp:TemplateField HeaderText="Action">
-                                                    <ItemTemplate>
-                                                        <asp:DropDownList ID="ddlStatus" runat="server"
-                                                            AutoPostBack="true"
-                                                            CssClass="form-control">
-                                                            <asp:ListItem Value="0" Text="-- Select Action --"></asp:ListItem>
-                                                            <asp:ListItem Value="1006" Text="Result Accepted"></asp:ListItem>
-                                                            <asp:ListItem Value="1005" Text="Re-Test"></asp:ListItem>
-                                                        </asp:DropDownList>
-                                                        <asp:TextBox ID="txtComments" runat="server"></asp:TextBox>
-                                                        <asp:ImageButton ID="BtnUpdate" runat="server" CommandName="Update" Text="Update"
-                                                            ImageUrl="~/assets/img/accept1.png" Width="30px" CommandArgument='<%# DataBinder.Eval(Container, "RowIndex") %>' />
-                                                        <asp:ImageButton ID="BtnCancel" runat="server" CommandName="Cancel" Text="Cancel"
-                                                            ImageUrl="~/assets/img/cross.png" Width="30px" />
-                                                    </ItemTemplate>
-                                                </asp:TemplateField>
-                                            </Columns>
-                                        </asp:GridView>--%>
-                                        <%--   <asp:GridView ID="gvResults" runat="server" AutoGenerateColumns="False" CssClass="table table-bordered">
-     <Columns>
-         <asp:TemplateField HeaderText="#" ItemStyle-HorizontalAlign="Center">
-             <ItemTemplate>
-                 <%# Container.DataItemIndex + 1 %>
-             </ItemTemplate>
-         </asp:TemplateField>
-         <asp:BoundField DataField="sampleidseries" HeaderText="Sample Series" />
-         <asp:BoundField DataField="ReportName" HeaderText="Report Name" />
-         <asp:TemplateField HeaderText="Report URL">
-             <ItemTemplate>
-                 <asp:HyperLink ID="hypReport" runat="server"
-                     Text="Show File"
-                     NavigateUrl='<%# "~/Reports/" + Eval("ReportURL") %>'
-                     CssClass="btn btn-primary btn-sm"
-                     Target="_blank" />
-             </ItemTemplate>
-         </asp:TemplateField>
-     </Columns>
- </asp:GridView>--%>
+                                <asp:GridView ID="gvResults" runat="server" AutoGenerateColumns="False" CssClass="table table-bordered"
+                                                 OnRowEditing="gvResults_RowEditing" OnRowUpdating="gvResults_RowUpdating"
+ OnRowCancelingEdit="gvResults_RowCancelingEdit" DataKeyNames="CRFSampleId" OnRowCommand="gvResults_RowCommand">
+                                    <Columns>
+                                        <asp:TemplateField HeaderText="#" ItemStyle-HorizontalAlign="Center">
+                                            <ItemTemplate>
+                                                <%# Container.DataItemIndex + 1 %>
+                                            </ItemTemplate>
+                                        </asp:TemplateField>
 
-                                        <asp:GridView ID="gvResults" runat="server" AutoGenerateColumns="False" CssClass="table table-bordered">
-                                            <Columns>
-                                                <%--<asp:TemplateField HeaderText="Select" ItemStyle-HorizontalAlign="Center">
-                                                    <ItemTemplate>
-                                                        <asp:CheckBox ID="chkSelect" runat="server" />
-                                                    </ItemTemplate>
-                                                </asp:TemplateField>--%>
-                                                <asp:TemplateField HeaderText="#" ItemStyle-HorizontalAlign="Center">
-                                                    <ItemTemplate>
-                                                        <%# Container.DataItemIndex + 1 %>
-                                                    </ItemTemplate>
-                                                </asp:TemplateField>
-                                                <asp:BoundField DataField="sampleidseries" HeaderText="Sample Series" />
-                                                <asp:BoundField DataField="ReportName" HeaderText="Report Name" />
-                                                <asp:TemplateField HeaderText="Report">
-                                                    <ItemTemplate>
-                                                        <asp:HyperLink ID="hypReport" runat="server"
-                                                            Text="Show File"
-                                                            NavigateUrl='<%# ResolveUrl(Eval("PDFPath").ToString()) %>'
-                                                            CssClass="btn btn-primary btn-sm"
-                                                            Target="_blank"
-                                                            Visible='<%# !string.IsNullOrEmpty(Eval("PDFPath").ToString()) %>' />
-                                                    </ItemTemplate>
-                                                </asp:TemplateField>
-                                                <asp:TemplateField HeaderText="Action" ItemStyle-HorizontalAlign="Center">
-                                                    <ItemTemplate>
-                                                        <asp:DropDownList ID="ddlAction" runat="server" CssClass="form-control"
-                                                            Style="width: 150px; display: inline-block;" AutoPostBack="true"
-                                                            OnSelectedIndexChanged="ddlAction_SelectedIndexChanged">
-                                                            <asp:ListItem Value="0" Text="-- Select Action --"></asp:ListItem>
-                                                            <asp:ListItem Value="Approve" Text="Approve"></asp:ListItem>
-                                                            <asp:ListItem Value="ReTest" Text="Re-Test"></asp:ListItem>
-                                                        </asp:DropDownList>
-                                                    </ItemTemplate>
-                                                </asp:TemplateField>
-                                            </Columns>
-                                        </asp:GridView>
-                                    </div>
-                                    <table style="width: 100%">
-                                        <tr>
-                                            <td align="center">
-                                                <asp:Button ID="btnSave" runat="server" class="btn bg-red m-t-15 waves-effect" Text="Save" OnClick="btnSave_Click" Visible="false" />
-                                                <asp:Button ID="btnSubmit" runat="server" class="btn bg-teal m-t-15 waves-effect" Text="Submit" OnClick="btnSubmit_Click" />
-                                                <asp:Label ID="lblmsg" runat="server"></asp:Label>
+                                        <asp:BoundField DataField="sampleidseries" HeaderText="Sample Series" />
 
-                                            </td>
-                                        </tr>
-                                    </table>
+                                        <asp:TemplateField HeaderText="Report Name">
+                                            <ItemTemplate>
+                                                <asp:HyperLink ID="hypReportName" runat="server"
+                                                    Text='<%# Eval("ReportName") %>'
+                                                    NavigateUrl='<%# "~/Reports/" + Eval("ReportURL") %>'
+                                                    Target="_blank"
+                                                    CssClass="report-link" />
+                                            </ItemTemplate>
+                                        </asp:TemplateField>
+                                        
+                                        <asp:TemplateField HeaderText="Status" ItemStyle-Width="20%">
+                                            <ItemTemplate>
+                                                <asp:Label ID="lblStatusName" Text='<%# Eval("StatusName") %>' runat="server"></asp:Label>
+                                                <asp:ImageButton ID="editButton" runat="server" CommandName="Edit" Text="Edit"
+                                                    ToolTip="Edit" ImageUrl="~/assets/img/edit.png" Width="30px" />
+                                            </ItemTemplate>
+
+                                            <EditItemTemplate>
+                                                <asp:DropDownList ID="ddlStatus" runat="server">
+                                                    <asp:ListItem Value="1006">Result Accepted</asp:ListItem>
+                                                    <asp:ListItem Value="1005">Re-Test</asp:ListItem>
+                                                </asp:DropDownList>
+                                                <asp:TextBox ID="txtComments" runat="server" placeholder="Comments"></asp:TextBox>
+                                                <asp:ImageButton ID="BtnUpdate" runat="server" CommandName="Update" Text="Update"
+                                                    ImageUrl="~/assets/img/accept1.png" Width="30px"  CommandArgument='<%# DataBinder.Eval(Container, "RowIndex") %>' />
+                                                <asp:ImageButton ID="BtnCancel" runat="server" CommandName="Cancel" Text="Cancel"
+                                                    ImageUrl="~/assets/img/cross.png" Width="30px" />
+                                            </EditItemTemplate>
+                                        </asp:TemplateField>
+                                    </Columns>
+                                </asp:GridView>
+                                
+                                <br />
+                                <table width="100%">
+                                    <tr>
+                                        <td align="center">
+                                                <asp:Button ID="btnSave" runat="server" class="btn bg-yellow m-t-15 waves-effect" Text="Re-Test" OnClick="btnSave_Click" Visible="false" />
+                                            <asp:Button ID="btnSubmit" runat="server" class="btn bg-teal m-t-15 waves-effect" Text="Submit" OnClick="btnSubmit_Click" />
+                                        </td>
+                                    </tr>
+                                </table>
                             </div>
                         </div>
                     </div>
                 </div>
-                <asp:HiddenField ID="hdReportID" runat="server" />
             </fieldset>
         </ContentTemplate>
     </asp:UpdatePanel>
+    <asp:HiddenField ID="hdReportID" runat="server" />
 </asp:Content>
+
+

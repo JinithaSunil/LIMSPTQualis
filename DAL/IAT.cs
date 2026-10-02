@@ -1,8 +1,10 @@
 ﻿using Newtonsoft.Json;
 using System;
+using System.Collections.Generic;
 using System.Configuration;
 using System.Data;
 using System.Data.SqlClient;
+using System.Text;
 
 namespace LIMS.DAL
 {
@@ -43,9 +45,6 @@ namespace LIMS.DAL
         public DateTime? RequestedInspectionDate;
         public string PreviousReportNo;
     }
-
-    // Department-specific fields for Public Street Lighting (PJU) — CustomerFMN_IAT.aspx
-    // -> stored in AdditionalDetails_Certification.IATTXTFieldsJson when DepartmentCode = "IAT_LIGHTING"
     public class LightingDeptFields
     {
         public string RoadLocation;
@@ -66,9 +65,6 @@ namespace LIMS.DAL
         public string FactoryPhone;
         public string FactoryFax;
     }
-
-    // Department-specific fields for Textile — CustomerFMN_IAT_Textile.aspx
-    // -> stored in AdditionalDetails_Certification.IATTXTFieldsJson when DepartmentCode = "IAT_TEXTILE"
     public class TextileDeptFields
     {
         public string BuyerName;
@@ -95,6 +91,7 @@ namespace LIMS.DAL
         public string FactoryPhone;
         public string FactoryFax;
     }
+
     public class IAT
     {
         SqlConnection _sCon = new SqlConnection(ConfigurationManager.ConnectionStrings["CM"].ConnectionString);
@@ -185,99 +182,209 @@ namespace LIMS.DAL
         }
 
         // INSPECTION PLAN
-        public int InsertInspectionPlan(string inspectionDate, string companyName, string companyAddress,
-        string inspectionStandard, string inspectionType, string inspectionRequest,
-        int organizationId, int createdBy)
+
+        public DataTable GetInspectionPlanPrefillData(int inquiryId)
         {
-            string query = @"INSERT INTO InspectionPlan
-                (InspectionDate, CompanyName, CompanyAddress, InspectionStandard, InspectionType, InspectionRequest, OrganizationID, IsActive, CreatedBy, CreatedDate)
-                VALUES
-                (@InspectionDate, @CompanyName, @CompanyAddress, @InspectionStandard, @InspectionType, @InspectionRequest, @OrganizationID, 1, @CreatedBy, GETDATE());
-                SELECT SCOPE_IDENTITY();";
+            if (_sCon.State == System.Data.ConnectionState.Open)
+                _sCon.Close();
 
-            SqlParameter[] parameters = new SqlParameter[]
-            {
-                new SqlParameter("@InspectionDate", string.IsNullOrWhiteSpace(inspectionDate) ? (object)DBNull.Value : inspectionDate),
-                new SqlParameter("@CompanyName", companyName),
-                new SqlParameter("@CompanyAddress", companyAddress),
-                new SqlParameter("@InspectionStandard", string.IsNullOrWhiteSpace(inspectionStandard) ? (object)DBNull.Value : inspectionStandard),
-                new SqlParameter("@InspectionType", string.IsNullOrWhiteSpace(inspectionType) ? (object)DBNull.Value : inspectionType),
-                new SqlParameter("@InspectionRequest", string.IsNullOrWhiteSpace(inspectionRequest) ? (object)DBNull.Value : inspectionRequest),
-                new SqlParameter("@OrganizationID", organizationId),
-                new SqlParameter("@CreatedBy", createdBy)
-            };
+            string sQuery = @"
+            SELECT TOP 1
+                adc.[AdditionalDetailsID],
+                adc.[InquiryID],
+                adc.[RequestId],
+                adc.[DepartmentCode],
+                adc.[BuyerCustomerName]  AS CompanyName,
+                adc.[BuyerAddressLine1]  AS CompanyAddress,
+                adc.[ItemStyleNo],
+                adc.[PONo],
+                adc.[IATFieldsJson],
+                adc.[IATTXTFieldsJson],
+                ci.[DepartmentID],
+                ci.[productSubCategoryID]
+            FROM [dbo].[AdditionalDetails_Certification] adc
+            LEFT JOIN [dbo].[CustomerInquiry] ci ON ci.[InquiryId] = adc.[InquiryID]
+            WHERE adc.[InquiryID] = @InquiryID
+            ORDER BY adc.[AdditionalDetailsID] DESC";
 
-            return Convert.ToInt32(ExecuteScalar(query, parameters));
+            _sCon.Open();
+            SqlCommand cmd = new SqlCommand(sQuery, _sCon);
+            cmd.Parameters.AddWithValue("@InquiryID", inquiryId);
+            SqlDataAdapter da = new SqlDataAdapter(cmd);
+            DataTable dt = new DataTable();
+            da.Fill(dt);
+            return dt;
         }
-        public void InsertInspectionPlanInspector(int inspectionPlanId, int sNo, string inspectorName)
+        public DataTable GetRequestedTestParameters(int inquiryId)
         {
-            string query = @"INSERT INTO InspectionPlanInspector (InspectionPlanID, SNo, InspectorName)
-                VALUES (@InspectionPlanID, @SNo, @InspectorName)";
+            if (_sCon.State == System.Data.ConnectionState.Open)
+                _sCon.Close();
 
-            SqlParameter[] parameters = new SqlParameter[]
-            {
-                new SqlParameter("@InspectionPlanID", inspectionPlanId),
-                new SqlParameter("@SNo", sNo),
-                new SqlParameter("@InspectorName", inspectorName)
-            };
+            string sQuery = @"SELECT DISTINCT [TestParameter]
+                       FROM [dbo].[CRFSampleDetails]
+                       WHERE [InquiryId] = @InquiryId";
 
-            ExecuteNonQuery(query, parameters);
+            _sCon.Open();
+            SqlCommand cmd = new SqlCommand(sQuery, _sCon);
+            cmd.Parameters.AddWithValue("@InquiryId", inquiryId);
+            SqlDataAdapter da = new SqlDataAdapter(cmd);
+            DataTable dt = new DataTable();
+            da.Fill(dt);
+            return dt;
         }
-        public void InsertInspectionPlanSchedule(int inspectionPlanId, int sNo, string dayLabel, object scheduleDate,
-        string timeSlot, string personInCharge, string activity)
+        public int InsertInspectionPlan(
+            string inspectionDate, string companyName, string companyAddress, string inspectionLocation,
+            string inspectionStandard, string inspectionType, string inspectionRequest,
+            string itemStyleNo, string poNo, string productDescription, string quantity,
+            string inspectorsJson, string scheduleJson,
+            int organizationId, int createdBy,
+            int inquiryId, int requestId, int departmentId, string departmentCode, int productSubCategoryId)
         {
-            string query = @"INSERT INTO InspectionPlanSchedule
-                (InspectionPlanID, SNo, DayLabel, ScheduleDate, TimeSlot, PersonInCharge, Activity)
-                VALUES
-                (@InspectionPlanID, @SNo, @DayLabel, @ScheduleDate, @TimeSlot, @PersonInCharge, @Activity)";
+            if (_sCon.State == System.Data.ConnectionState.Open)
+                _sCon.Close();
 
-            SqlParameter[] parameters = new SqlParameter[]
+            string sQuery = @"INSERT INTO InspectionPlan
+            (InspectionDate, CompanyName, CompanyAddress, InspectionLocation,
+             InspectionStandard, InspectionType, InspectionRequest,
+             ItemStyleNo, PONo, ProductDescription, Quantity,
+             InspectorsJson, ScheduleJson,
+             OrganizationID, IsActive, CreatedBy, CreatedDate,
+             InquiryID, RequestId, DepartmentID, DepartmentCode, ProductSubCategoryID)
+            VALUES
+            (@InspectionDate, @CompanyName, @CompanyAddress, @InspectionLocation,
+             @InspectionStandard, @InspectionType, @InspectionRequest,
+             @ItemStyleNo, @PONo, @ProductDescription, @Quantity,
+             @InspectorsJson, @ScheduleJson,
+             @OrganizationID, 1, @CreatedBy, GETDATE(),
+             @InquiryID, @RequestId, @DepartmentID, @DepartmentCode, @ProductSubCategoryID);
+            SELECT CAST(SCOPE_IDENTITY() AS INT);";
+
+            _sCon.Open();
+            SqlCommand cmd = new SqlCommand(sQuery, _sCon);
+
+            cmd.Parameters.AddWithValue("@InspectionDate", string.IsNullOrWhiteSpace(inspectionDate) ? (object)DBNull.Value : inspectionDate);
+            cmd.Parameters.AddWithValue("@CompanyName", companyName);
+            cmd.Parameters.AddWithValue("@CompanyAddress", companyAddress);
+            cmd.Parameters.AddWithValue("@InspectionLocation", string.IsNullOrWhiteSpace(inspectionLocation) ? (object)DBNull.Value : inspectionLocation);
+            cmd.Parameters.AddWithValue("@InspectionStandard", string.IsNullOrWhiteSpace(inspectionStandard) ? (object)DBNull.Value : inspectionStandard);
+            cmd.Parameters.AddWithValue("@InspectionType", string.IsNullOrWhiteSpace(inspectionType) ? (object)DBNull.Value : inspectionType);
+            cmd.Parameters.AddWithValue("@InspectionRequest", string.IsNullOrWhiteSpace(inspectionRequest) ? (object)DBNull.Value : inspectionRequest);
+            cmd.Parameters.AddWithValue("@ItemStyleNo", string.IsNullOrWhiteSpace(itemStyleNo) ? (object)DBNull.Value : itemStyleNo);
+            cmd.Parameters.AddWithValue("@PONo", string.IsNullOrWhiteSpace(poNo) ? (object)DBNull.Value : poNo);
+            cmd.Parameters.AddWithValue("@ProductDescription", string.IsNullOrWhiteSpace(productDescription) ? (object)DBNull.Value : productDescription);
+            cmd.Parameters.AddWithValue("@Quantity", string.IsNullOrWhiteSpace(quantity) ? (object)DBNull.Value : quantity);
+            cmd.Parameters.Add("@InspectorsJson", SqlDbType.NVarChar, -1).Value = string.IsNullOrWhiteSpace(inspectorsJson) ? (object)DBNull.Value : inspectorsJson;
+            cmd.Parameters.Add("@ScheduleJson", SqlDbType.NVarChar, -1).Value = string.IsNullOrWhiteSpace(scheduleJson) ? (object)DBNull.Value : scheduleJson;
+            cmd.Parameters.AddWithValue("@OrganizationID", organizationId);
+            cmd.Parameters.AddWithValue("@CreatedBy", createdBy);
+            cmd.Parameters.AddWithValue("@InquiryID", inquiryId);
+            cmd.Parameters.AddWithValue("@RequestId", requestId);
+            cmd.Parameters.AddWithValue("@DepartmentID", departmentId);
+            cmd.Parameters.AddWithValue("@DepartmentCode", string.IsNullOrWhiteSpace(departmentCode) ? (object)DBNull.Value : departmentCode);
+            cmd.Parameters.AddWithValue("@ProductSubCategoryID", productSubCategoryId);
+
+            return Convert.ToInt32(cmd.ExecuteScalar());
+        }
+        public DataTable GetInspectionPlan(int inspectionPlanId)
+        {
+            if (_sCon.State == System.Data.ConnectionState.Open)
+                _sCon.Close();
+
+            string sQuery = "SELECT * FROM InspectionPlan WHERE InspectionPlanID=@InspectionPlanID";
+            _sCon.Open();
+            SqlCommand cmd = new SqlCommand(sQuery, _sCon);
+            cmd.Parameters.AddWithValue("@InspectionPlanID", inspectionPlanId);
+            SqlDataAdapter da = new SqlDataAdapter(cmd);
+            DataTable dt = new DataTable();
+            da.Fill(dt);
+            return dt;
+        }
+        public int UpdateCertificationStatus(int inquiryId, int statusCertificationId, int departmentId)
+        {
+            if (_sCon.State == System.Data.ConnectionState.Open)
+                _sCon.Close();
+
+            string sQuery = "Update CustomerInquiry set StatusCertificationId='" + statusCertificationId +
+                             "', CertificationDepartmentID='" + departmentId +
+                             "', CertificationStatusUpdatedDate=GETDATE() " +
+                             "where InquiryId='" + inquiryId + "'";
+
+            _sCon.Open();
+            SqlCommand cmd = new SqlCommand(sQuery, _sCon);
+            int modified = cmd.ExecuteNonQuery();
+            return modified;
+        }
+        public DataTable GetCurrentCertificationStatus(int inquiryId)
+        {
+            if (_sCon.State == System.Data.ConnectionState.Open)
+                _sCon.Close();
+
+            string sQuery = @"SELECT ci.InquiryId, ci.StatusCertificationId, ci.CertificationDepartmentID,
+                       ci.CertificationStatusUpdatedDate, s.StatusName, s.position
+                       FROM CustomerInquiry ci
+                       JOIN Status_certification s ON s.StatusCertificationId = ci.StatusCertificationId
+                       WHERE ci.InquiryId=@InquiryId";
+
+            _sCon.Open();
+            SqlCommand cmd = new SqlCommand(sQuery, _sCon);
+            cmd.Parameters.AddWithValue("@InquiryId", inquiryId);
+            SqlDataAdapter da = new SqlDataAdapter(cmd);
+            DataTable dt = new DataTable();
+            da.Fill(dt);
+            return dt;
+        }
+
+        public DataTable GetAllocatedInspectors(int inquiryId)
+        {
+            string query = @"
+                SELECT DISTINCT a.EmployeeId,
+                       ISNULL(e.EmployeeName, 'Employee ' + CAST(a.EmployeeId AS VARCHAR(50))) AS EmployeeName
+                FROM Allocation a
+                LEFT JOIN Employees e ON e.ID = a.EmployeeId
+                WHERE a.EnquiryID = @InquiryId
+                ORDER BY EmployeeName";
+
+            return GetDataUsingQueryWithParams(query, new SqlParameter[] { new SqlParameter("@InquiryId", inquiryId) });
+        }
+        public DataTable GetCertificationStatusByName(string statusName, int organizationId)
+        {
+            string query = @"SELECT TOP 1 StatusCertificationId, position
+                             FROM Status_certification
+                             WHERE StatusName = @StatusName AND OrganizationID = @OrganizationID";
+
+            return GetDataUsingQueryWithParams(query, new SqlParameter[]
             {
-                new SqlParameter("@InspectionPlanID", inspectionPlanId),
-                new SqlParameter("@SNo", sNo),
-                new SqlParameter("@DayLabel", string.IsNullOrWhiteSpace(dayLabel) ? (object)DBNull.Value : dayLabel),
-                new SqlParameter("@ScheduleDate", scheduleDate ?? DBNull.Value),
-                new SqlParameter("@TimeSlot", string.IsNullOrWhiteSpace(timeSlot) ? (object)DBNull.Value : timeSlot),
-                new SqlParameter("@PersonInCharge", string.IsNullOrWhiteSpace(personInCharge) ? (object)DBNull.Value : personInCharge),
-                new SqlParameter("@Activity", string.IsNullOrWhiteSpace(activity) ? (object)DBNull.Value : activity)
-            };
+                new SqlParameter("@StatusName", statusName),
+                new SqlParameter("@OrganizationID", organizationId)
+            });
+        }
+        public bool AdvanceCertificationStatus(int inquiryId, int departmentId, int organizationId, string statusName)
+        {
+            DataTable target = GetCertificationStatusByName(statusName, organizationId);
+            if (target.Rows.Count == 0) return false;  
 
-            ExecuteNonQuery(query, parameters);
+            int targetId = Convert.ToInt32(target.Rows[0]["StatusCertificationId"]);
+            int targetPos = Convert.ToInt32(target.Rows[0]["position"]);
+
+            DataTable current = GetCurrentCertificationStatus(inquiryId);
+            if (current.Rows.Count > 0 && current.Rows[0]["position"] != DBNull.Value
+                && Convert.ToInt32(current.Rows[0]["position"]) >= targetPos)
+                return false;   
+
+            return UpdateCertificationStatus(inquiryId, targetId, departmentId) > 0;
         }
 
         //GENERATE INSPECTION PLAN
         public DataTable GetInspectionPlanDetails(int inspectionPlanId)
         {
-            string query = @"SELECT InspectionDate, CompanyName, CompanyAddress, InspectionStandard, InspectionType, InspectionRequest
-        FROM InspectionPlan WHERE InspectionPlanID = @InspectionPlanID";
+            string query = @"SELECT InspectionDate, CompanyName, CompanyAddress, InspectionLocation,
+                                    InspectionStandard, InspectionType, InspectionRequest,
+                                    InspectorsJson, ScheduleJson
+                             FROM InspectionPlan WHERE InspectionPlanID = @InspectionPlanID";
 
             SqlParameter[] parameters = new SqlParameter[]
             {
-        new SqlParameter("@InspectionPlanID", inspectionPlanId)
-            };
-
-            return GetDataUsingQueryWithParams(query, parameters);
-        }
-        public DataTable GetInspectionPlanInspectors(int inspectionPlanId)
-        {
-            string query = @"SELECT SNo, InspectorName FROM InspectionPlanInspector
-        WHERE InspectionPlanID = @InspectionPlanID ORDER BY SNo";
-
-            SqlParameter[] parameters = new SqlParameter[]
-            {
-        new SqlParameter("@InspectionPlanID", inspectionPlanId)
-            };
-
-            return GetDataUsingQueryWithParams(query, parameters);
-        }
-        public DataTable GetInspectionPlanSchedules(int inspectionPlanId)
-        {
-            string query = @"SELECT SNo, DayLabel, ScheduleDate, TimeSlot, PersonInCharge, Activity
-        FROM InspectionPlanSchedule WHERE InspectionPlanID = @InspectionPlanID ORDER BY SNo";
-
-            SqlParameter[] parameters = new SqlParameter[]
-            {
-        new SqlParameter("@InspectionPlanID", inspectionPlanId)
+                new SqlParameter("@InspectionPlanID", inspectionPlanId)
             };
 
             return GetDataUsingQueryWithParams(query, parameters);
@@ -647,5 +754,528 @@ namespace LIMS.DAL
             return GetDataUsingQueryWithParams(query, parameters);
         }
 
+        //GENERATE WORKORDER_IAT
+        public DataTable GetIATRequestDetails(int inquiryId)
+        {
+            string query = @"
+        SELECT TOP 1
+            [AdditionalDetailsID],[CustomerMasterID],[DepartmentCode],
+            [BuyerCustomerName],[BuyerAddressLine1],
+            [PayerContactPerson],[PayerContactNo],[PONo],
+            [IATFieldsJson],[IATTXTFieldsJson]
+        FROM [dbo].[AdditionalDetails_Certification]
+        WHERE [InquiryID] = @InquiryID
+          AND [DepartmentCode] IN ('IAT_TEXTILE','IAT_LIGHTING')
+        ORDER BY [AdditionalDetailsID] DESC";
+
+            SqlParameter[] parameters = new SqlParameter[]
+            {
+        new SqlParameter("@InquiryID", inquiryId)
+            };
+
+            return GetDataUsingQueryWithParams(query, parameters);
+        }
+        public int InsertIATWorkOrder(string woNumber, int? customerMasterId, DateTime createdDate, int quotationId, string remarks)
+        {
+            string query = @"
+        INSERT INTO [LIMSPTQualis].[dbo].[WorkOrder]
+            ([WONumber],[CustomerMasterID],[createdDate],[QuotationID],[Remarks])
+        VALUES
+            (@WONumber,@CustomerMasterID,@createdDate,@QuotationID,@Remarks);
+        SELECT CAST(SCOPE_IDENTITY() AS INT);";
+
+            SqlParameter[] parameters = new SqlParameter[]
+            {
+        new SqlParameter("@WONumber", woNumber),
+        new SqlParameter("@CustomerMasterID", customerMasterId.HasValue ? (object)customerMasterId.Value : DBNull.Value),
+        new SqlParameter("@createdDate", createdDate),
+        new SqlParameter("@QuotationID", quotationId),
+        new SqlParameter("@Remarks", string.IsNullOrWhiteSpace(remarks) ? (object)DBNull.Value : remarks)
+            };
+
+            return Convert.ToInt32(ExecuteScalar(query, parameters));
+        }
+        public int GetIATWorkOrderSequenceCount(int year)
+        {
+            string query = @"
+        SELECT COUNT(1) FROM [LIMSPTQualis].[dbo].[WorkOrder]
+        WHERE YEAR([createdDate]) = @Year AND [WONumber] LIKE '%/SPK/LI-Qualis/%'";
+
+            SqlParameter[] parameters = new SqlParameter[]
+            {
+        new SqlParameter("@Year", year)
+            };
+
+            return Convert.ToInt32(ExecuteScalar(query, parameters));
+        }
+        public DataTable GetIATWorkOrderById(int workOrderId)
+        {
+            string query = @"
+        SELECT [WONumber],[createdDate],[Remarks]
+        FROM [LIMSPTQualis].[dbo].[WorkOrder]
+        WHERE [WorkOrderId] = @Id";
+
+            SqlParameter[] parameters = new SqlParameter[]
+            {
+        new SqlParameter("@Id", workOrderId)
+            };
+
+            return GetDataUsingQueryWithParams(query, parameters);
+        }
+        public DataTable GetDocumentDetails(string documentCode)
+        {
+            string query = @"
+        SELECT [DocumentNo],[CreatedDate],[IssueNo],[Revision]
+        FROM [dbo].[Document]
+        WHERE [DocumentCode] = @DocumentCode";
+
+            SqlParameter[] parameters = new SqlParameter[]
+            {
+        new SqlParameter("@DocumentCode", documentCode)
+            };
+
+            return GetDataUsingQueryWithParams(query, parameters);
+        }
+
+        //CERTIFICATION SAMPLE LIST
+        public DataTable GetCertificationInquiryList(string departmentIds, int organizationId, int year, int month)
+        {
+            // keep only integers so the IN list is safe
+            var ids = new System.Collections.Generic.List<int>();
+            foreach (var p in (departmentIds ?? "").Split(','))
+            {
+                int n;
+                if (int.TryParse(p.Trim(), out n)) ids.Add(n);
+            }
+
+            string deptFilter = ids.Count > 0
+                ? " AND c.DepartmentID IN (" + string.Join(",", ids) + ")"
+                : "";
+
+            string query = @"
+                SELECT c.InquiryId, c.CustomerId, c.EnquirySeries, c.RequestNo, c.Created,
+                       c.DepartmentID, c.InquiryStatusId, i.StatusName,
+                       a.BuyerCustomerName, a.PONo, a.ItemStyleNo, a.DepartmentCode
+                FROM CustomerInquiry c
+                INNER JOIN InquiryStatus i ON i.InquiryStatusId = c.InquiryStatusId
+                OUTER APPLY (SELECT TOP 1 BuyerCustomerName, PONo, ItemStyleNo, DepartmentCode
+                             FROM AdditionalDetails_Certification
+                             WHERE InquiryID = c.InquiryId
+                             ORDER BY AdditionalDetailsID DESC) a
+                WHERE c.InquiryStatusId IN (6,15,1001)
+                  AND c.OrganizationID = @OrganizationID
+                  AND YEAR(c.Created) = @Year AND MONTH(c.Created) = @Month"
+                + deptFilter + @"
+                ORDER BY c.InquiryId DESC";
+
+            SqlParameter[] parameters = new SqlParameter[]
+            {
+                new SqlParameter("@OrganizationID", organizationId),
+                new SqlParameter("@Year", year),
+                new SqlParameter("@Month", month)
+            };
+            return GetDataUsingQueryWithParams(query, parameters);
+        }
+
+        //ALLOCATE MULTIPLE - CERTIFICATION
+
+        public DataTable GetCertificationReportsForAllocation(int inquiryId)
+        {
+            string query = @"
+                SELECT r.ReportID, r.ReportName, r.DepartmentID,
+                       STUFF((SELECT DISTINCT ', ' + t.TestMethod
+                              FROM CRFSampleDetails t
+                              WHERE t.InquiryId = @InquiryId
+                                AND ISNULL(t.ReportID,0) = r.ReportID
+                                AND t.TestMethod IS NOT NULL AND t.TestMethod <> ''
+                              FOR XML PATH(''), TYPE).value('.', 'nvarchar(max)'), 1, 2, '') AS TestMethods
+                FROM (SELECT DISTINCT ISNULL(s.ReportID,0) AS ReportID, s.ReportName, ci.DepartmentID
+                      FROM CRFSampleDetails s
+                      INNER JOIN CustomerInquiry ci ON ci.InquiryId = s.InquiryId
+                      WHERE s.InquiryId = @InquiryId) r
+                ORDER BY r.ReportName";
+
+            SqlParameter[] parameters = new SqlParameter[]
+            {
+                new SqlParameter("@InquiryId", inquiryId)
+            };
+            return GetDataUsingQueryWithParams(query, parameters);
+        }
+        public DataTable GetCertificationAllocations(int inquiryId)
+        {
+            string query = @"
+                SELECT AllocationId, EmployeeId, ISNULL(ReportID,0) AS ReportID, AcceptedAt
+                FROM Allocation
+                WHERE EnquiryID = @InquiryId";
+
+            SqlParameter[] parameters = new SqlParameter[]
+            {
+                new SqlParameter("@InquiryId", inquiryId)
+            };
+            return GetDataUsingQueryWithParams(query, parameters);
+        }
+        // Saves officers for ONE report. Inserts new ones; if removeUnselected, deletes de-selected ones
+        // (only those who have not accepted yet, AcceptedAt IS NULL). Returns number of rows inserted/deleted.
+        public int SaveCertificationAllocations(int inquiryId, int reportId, int departmentId, int supervisorId,
+        int organizationId, System.Collections.Generic.List<int> employeeIds, bool removeUnselected)
+        {
+            int changes = 0;
+
+            DataTable existing = GetDataUsingQueryWithParams(
+                "SELECT EmployeeId, AcceptedAt FROM Allocation WHERE EnquiryID = @EnquiryID AND ISNULL(ReportID,0) = @ReportID",
+                new SqlParameter[] { new SqlParameter("@EnquiryID", inquiryId), new SqlParameter("@ReportID", reportId) });
+
+            var existingIds = new System.Collections.Generic.HashSet<int>();
+            var acceptedIds = new System.Collections.Generic.HashSet<int>();
+            foreach (DataRow dr in existing.Rows)
+            {
+                int emp = Convert.ToInt32(dr["EmployeeId"]);
+                existingIds.Add(emp);
+                if (dr["AcceptedAt"] != DBNull.Value) acceptedIds.Add(emp);
+            }
+
+            // INSERT new officers
+            var selected = new System.Collections.Generic.HashSet<int>();
+            foreach (int emp in employeeIds)
+            {
+                if (!selected.Add(emp)) continue;          // skip duplicates in the input
+                if (existingIds.Contains(emp)) continue;   // already allocated
+
+                string insert = @"
+                    INSERT INTO Allocation
+                        (EmployeeId, DepartmentId, SampleId, Created, OrganizationID, ReportID, EnquiryID, StatusID, SupervisorID, AllocatedAt)
+                    VALUES
+                        (@EmployeeId, @DepartmentId, 0, GETDATE(), @OrganizationID, @ReportID, @EnquiryID, 19, @SupervisorID, GETDATE())";
+                changes += ExecuteNonQuery(insert, new SqlParameter[]
+                {
+                    new SqlParameter("@EmployeeId", emp),
+                    new SqlParameter("@DepartmentId", departmentId),
+                    new SqlParameter("@OrganizationID", organizationId),
+                    new SqlParameter("@ReportID", reportId),
+                    new SqlParameter("@EnquiryID", inquiryId),
+                    new SqlParameter("@SupervisorID", supervisorId)
+                });
+            }
+
+            // DELETE de-selected officers (not yet accepted)
+            if (removeUnselected)
+            {
+                foreach (int emp in existingIds)
+                {
+                    if (selected.Contains(emp) || acceptedIds.Contains(emp)) continue;
+
+                    string delete = @"DELETE FROM Allocation
+                                      WHERE EnquiryID = @EnquiryID AND ISNULL(ReportID,0) = @ReportID
+                                        AND EmployeeId = @EmployeeId AND AcceptedAt IS NULL";
+                    changes += ExecuteNonQuery(delete, new SqlParameter[]
+                    {
+                        new SqlParameter("@EnquiryID", inquiryId),
+                        new SqlParameter("@ReportID", reportId),
+                        new SqlParameter("@EmployeeId", emp)
+                    });
+                }
+            }
+            return changes;
+        }
+        // Number of reports on the inquiry that still have no officer
+        public int GetCertificationUnallocatedReportCount(int inquiryId)
+        {
+            string query = @"
+                SELECT COUNT(*)
+                FROM (SELECT DISTINCT ISNULL(ReportID,0) AS ReportID
+                      FROM CRFSampleDetails WHERE InquiryId = @InquiryId) r
+                WHERE NOT EXISTS (SELECT 1 FROM Allocation a
+                                  WHERE a.EnquiryID = @InquiryId AND ISNULL(a.ReportID,0) = r.ReportID)";
+
+            return Convert.ToInt32(ExecuteScalar(query, new SqlParameter[] { new SqlParameter("@InquiryId", inquiryId) }));
+        }
+
+
+        //SAFETY INDUCTION
+        public int InsertSafetyInduction(string deptCode, string revisionNo, string inductionDate, string fullName,
+        string position, string company, string location, string[] answers, string parafName, string parafDate,
+        int organizationId, int employeeId)
+        {
+            string query = @"INSERT INTO dbo.SafetyInduction
+                (DeptCode, InductionDate, FullName, Position, Company, Location,
+                 Q1_GuestBook, Q2_FollowedBriefing, Q3_UnderstoodInstructions, Q4_KnowsEvacuationRoute,
+                 Q5_KnowsAssemblyPoint, Q6_UsesPPE, Q7_KnowsHazards, Q8_KnowsSafetySigns,
+                 ParafName, ParafDate, RevisionNo, OrganizationID, CreatedBy)
+                VALUES
+                (@DeptCode, @InductionDate, @FullName, @Position, @Company, @Location,
+                 @Q1, @Q2, @Q3, @Q4, @Q5, @Q6, @Q7, @Q8,
+                 @ParafName, @ParafDate, @RevisionNo, @OrganizationID, @CreatedBy);
+                SELECT CAST(SCOPE_IDENTITY() AS INT);";
+
+            using (SqlConnection con = new SqlConnection(ConfigurationManager.ConnectionStrings["LIMSConnection"].ConnectionString))
+            using (SqlCommand cmd = new SqlCommand(query, con))
+            {
+                cmd.Parameters.AddWithValue("@DeptCode", deptCode);
+                cmd.Parameters.AddWithValue("@InductionDate", DateTime.Parse(inductionDate));
+                cmd.Parameters.AddWithValue("@FullName", fullName);
+                cmd.Parameters.AddWithValue("@Position", position);
+                cmd.Parameters.AddWithValue("@Company", company);
+                cmd.Parameters.AddWithValue("@Location", string.IsNullOrWhiteSpace(location) ? (object)DBNull.Value : location);
+                for (int i = 0; i < 8; i++)
+                {
+                    cmd.Parameters.AddWithValue("@Q" + (i + 1), answers[i]);
+                }
+                cmd.Parameters.AddWithValue("@ParafName", string.IsNullOrWhiteSpace(parafName) ? (object)DBNull.Value : parafName);
+                cmd.Parameters.AddWithValue("@ParafDate", string.IsNullOrWhiteSpace(parafDate) ? (object)DBNull.Value : DateTime.Parse(parafDate));
+                cmd.Parameters.AddWithValue("@RevisionNo", revisionNo);
+                cmd.Parameters.AddWithValue("@OrganizationID", organizationId);
+                cmd.Parameters.AddWithValue("@CreatedBy", employeeId);
+                con.Open();
+                return (int)cmd.ExecuteScalar();
+            }
+        }
+
+        //Tl ,INSP MINS , ATTENDANCE, ToolLogBook, InspectionChecklist, ImpartialityStatement
+        private static object NullIfEmpty(string value)
+        {
+            return string.IsNullOrWhiteSpace(value) ? (object)DBNull.Value : value.Trim();
+        }
+        private static void AppendDetailRows(StringBuilder query, List<SqlParameter> parameters, string table, string fkColumn, string idVariable, DataTable rows)
+        {
+            for (int i = 0; i < rows.Rows.Count; i++)
+            {
+                StringBuilder names = new StringBuilder();
+                StringBuilder values = new StringBuilder();
+
+                foreach (DataColumn col in rows.Columns)
+                {
+                    string paramName = "@" + col.ColumnName + i;
+                    names.Append(",[" + col.ColumnName + "]");
+                    values.Append("," + paramName);
+                    parameters.Add(new SqlParameter(paramName, NullIfEmpty(Convert.ToString(rows.Rows[i][col]))));
+                }
+
+                query.Append(@"
+        INSERT INTO [LIMSPTQualis].[dbo].[" + table + @"]
+            ([" + fkColumn + "],[RowNo]" + names + @")
+        VALUES
+            (" + idVariable + "," + (i + 1) + values + ");");
+            }
+        }
+
+        public int InsertToolLoan(string deptCode, string borrowerName, string borrowerDept, string targetDept, string purpose,
+        DateTime? borrowDate, string borrowSignName, string borrowCondition, DateTime? returnDate, string returnSignName,
+        string returnCondition, string remarks, string applicantName, string approverName, string signPlace, DateTime? signDate,
+        string documentNo, string revisionNo, DataTable items, int organizationId, int employeeId)
+        {
+            StringBuilder query = new StringBuilder(@"
+        SET XACT_ABORT ON;
+        BEGIN TRAN;
+        INSERT INTO [LIMSPTQualis].[dbo].[ToolLoan]
+            ([DeptCode],[BorrowerName],[BorrowerDept],[TargetDept],[Purpose],[BorrowDate],[BorrowSignName],[BorrowCondition],
+             [ReturnDate],[ReturnSignName],[ReturnCondition],[Remarks],[ApplicantName],[ApproverName],[SignPlace],[SignDate],
+             [DocumentNo],[RevisionNo],[OrganizationID],[CreatedBy])
+        VALUES
+            (@DeptCode,@BorrowerName,@BorrowerDept,@TargetDept,@Purpose,@BorrowDate,@BorrowSignName,@BorrowCondition,
+             @ReturnDate,@ReturnSignName,@ReturnCondition,@Remarks,@ApplicantName,@ApproverName,@SignPlace,@SignDate,
+             @DocumentNo,@RevisionNo,@OrganizationID,@CreatedBy);
+        DECLARE @NewID INT = CAST(SCOPE_IDENTITY() AS INT);");
+
+            List<SqlParameter> parameters = new List<SqlParameter>
+            {
+                new SqlParameter("@DeptCode", deptCode),
+                new SqlParameter("@BorrowerName", borrowerName),
+                new SqlParameter("@BorrowerDept", borrowerDept),
+                new SqlParameter("@TargetDept", targetDept),
+                new SqlParameter("@Purpose", NullIfEmpty(purpose)),
+                new SqlParameter("@BorrowDate", borrowDate.HasValue ? (object)borrowDate.Value : DBNull.Value),
+                new SqlParameter("@BorrowSignName", NullIfEmpty(borrowSignName)),
+                new SqlParameter("@BorrowCondition", NullIfEmpty(borrowCondition)),
+                new SqlParameter("@ReturnDate", returnDate.HasValue ? (object)returnDate.Value : DBNull.Value),
+                new SqlParameter("@ReturnSignName", NullIfEmpty(returnSignName)),
+                new SqlParameter("@ReturnCondition", NullIfEmpty(returnCondition)),
+                new SqlParameter("@Remarks", NullIfEmpty(remarks)),
+                new SqlParameter("@ApplicantName", NullIfEmpty(applicantName)),
+                new SqlParameter("@ApproverName", NullIfEmpty(approverName)),
+                new SqlParameter("@SignPlace", NullIfEmpty(signPlace)),
+                new SqlParameter("@SignDate", signDate.HasValue ? (object)signDate.Value : DBNull.Value),
+                new SqlParameter("@DocumentNo", documentNo),
+                new SqlParameter("@RevisionNo", revisionNo),
+                new SqlParameter("@OrganizationID", organizationId),
+                new SqlParameter("@CreatedBy", employeeId)
+            };
+
+            AppendDetailRows(query, parameters, "ToolLoanItem", "ToolLoanID", "@NewID", items);
+            query.Append(@"
+        COMMIT TRAN;
+        SELECT @NewID;");
+
+            return Convert.ToInt32(ExecuteScalar(query.ToString(), parameters.ToArray()));
+        }
+
+        public int InsertInspectionMinutes(string deptCode, DateTime minutesDate, string city, string subject, string location,
+        string scope, string executorName, string requesterName, string witnesses, string documentNo, string revisionNo,
+        DataTable parties, int organizationId, int employeeId)
+        {
+            StringBuilder query = new StringBuilder(@"
+        SET XACT_ABORT ON;
+        BEGIN TRAN;
+        INSERT INTO [LIMSPTQualis].[dbo].[InspectionMinutes]
+            ([DeptCode],[MinutesDate],[City],[Subject],[Location],[Scope],[ExecutorName],[RequesterName],[Witnesses],
+             [DocumentNo],[RevisionNo],[OrganizationID],[CreatedBy])
+        VALUES
+            (@DeptCode,@MinutesDate,@City,@Subject,@Location,@Scope,@ExecutorName,@RequesterName,@Witnesses,
+             @DocumentNo,@RevisionNo,@OrganizationID,@CreatedBy);
+        DECLARE @NewID INT = CAST(SCOPE_IDENTITY() AS INT);");
+
+            List<SqlParameter> parameters = new List<SqlParameter>
+            {
+                new SqlParameter("@DeptCode", deptCode),
+                new SqlParameter("@MinutesDate", minutesDate),
+                new SqlParameter("@City", city),
+                new SqlParameter("@Subject", subject),
+                new SqlParameter("@Location", location),
+                new SqlParameter("@Scope", NullIfEmpty(scope)),
+                new SqlParameter("@ExecutorName", executorName),
+                new SqlParameter("@RequesterName", requesterName),
+                new SqlParameter("@Witnesses", NullIfEmpty(witnesses)),
+                new SqlParameter("@DocumentNo", documentNo),
+                new SqlParameter("@RevisionNo", revisionNo),
+                new SqlParameter("@OrganizationID", organizationId),
+                new SqlParameter("@CreatedBy", employeeId)
+            };
+
+            AppendDetailRows(query, parameters, "InspectionMinutesParty", "InspectionMinutesID", "@NewID", parties);
+            query.Append(@"
+        COMMIT TRAN;
+        SELECT @NewID;");
+
+            return Convert.ToInt32(ExecuteScalar(query.ToString(), parameters.ToArray()));
+        }
+
+        public int InsertAttendanceList(string deptCode, string location, DateTime attendanceDate, string timeInfo, string activity,
+        string documentNo, string revisionNo, DataTable items, int organizationId, int employeeId)
+        {
+            StringBuilder query = new StringBuilder(@"
+        SET XACT_ABORT ON;
+        BEGIN TRAN;
+        INSERT INTO [LIMSPTQualis].[dbo].[AttendanceList]
+            ([DeptCode],[Location],[AttendanceDate],[TimeInfo],[Activity],[DocumentNo],[RevisionNo],[OrganizationID],[CreatedBy])
+        VALUES
+            (@DeptCode,@Location,@AttendanceDate,@TimeInfo,@Activity,@DocumentNo,@RevisionNo,@OrganizationID,@CreatedBy);
+        DECLARE @NewID INT = CAST(SCOPE_IDENTITY() AS INT);");
+
+            List<SqlParameter> parameters = new List<SqlParameter>
+            {
+                new SqlParameter("@DeptCode", deptCode),
+                new SqlParameter("@Location", location),
+                new SqlParameter("@AttendanceDate", attendanceDate),
+                new SqlParameter("@TimeInfo", NullIfEmpty(timeInfo)),
+                new SqlParameter("@Activity", activity),
+                new SqlParameter("@DocumentNo", documentNo),
+                new SqlParameter("@RevisionNo", revisionNo),
+                new SqlParameter("@OrganizationID", organizationId),
+                new SqlParameter("@CreatedBy", employeeId)
+            };
+
+            AppendDetailRows(query, parameters, "AttendanceListItem", "AttendanceListID", "@NewID", items);
+            query.Append(@"
+        COMMIT TRAN;
+        SELECT @NewID;");
+
+            return Convert.ToInt32(ExecuteScalar(query.ToString(), parameters.ToArray()));
+        }
+
+        public int InsertToolLogBook(string deptCode, string toolName, string inventoryNo, string documentNo, string revisionNo,
+        DataTable items, int organizationId, int employeeId)
+        {
+            StringBuilder query = new StringBuilder(@"
+        SET XACT_ABORT ON;
+        BEGIN TRAN;
+        INSERT INTO [LIMSPTQualis].[dbo].[ToolLogBook]
+            ([DeptCode],[ToolName],[InventoryNo],[DocumentNo],[RevisionNo],[OrganizationID],[CreatedBy])
+        VALUES
+            (@DeptCode,@ToolName,@InventoryNo,@DocumentNo,@RevisionNo,@OrganizationID,@CreatedBy);
+        DECLARE @NewID INT = CAST(SCOPE_IDENTITY() AS INT);");
+
+            List<SqlParameter> parameters = new List<SqlParameter>
+            {
+                new SqlParameter("@DeptCode", deptCode),
+                new SqlParameter("@ToolName", toolName),
+                new SqlParameter("@InventoryNo", inventoryNo),
+                new SqlParameter("@DocumentNo", documentNo),
+                new SqlParameter("@RevisionNo", revisionNo),
+                new SqlParameter("@OrganizationID", organizationId),
+                new SqlParameter("@CreatedBy", employeeId)
+            };
+
+            AppendDetailRows(query, parameters, "ToolLogBookItem", "ToolLogBookID", "@NewID", items);
+            query.Append(@"
+        COMMIT TRAN;
+        SELECT @NewID;");
+
+            return Convert.ToInt32(ExecuteScalar(query.ToString(), parameters.ToArray()));
+        }
+
+        public int InsertInspectionChecklist(string deptCode, string clientName, string bookingFormNo, string spkNo, DateTime checklistDate,
+        string verifierName, string documentNo, string revisionNo, DataTable items, int organizationId, int employeeId)
+        {
+            StringBuilder query = new StringBuilder(@"
+        SET XACT_ABORT ON;
+        BEGIN TRAN;
+        INSERT INTO [LIMSPTQualis].[dbo].[InspectionChecklist]
+            ([DeptCode],[ClientName],[BookingFormNo],[SPKNo],[ChecklistDate],[VerifierName],[DocumentNo],[RevisionNo],[OrganizationID],[CreatedBy])
+        VALUES
+            (@DeptCode,@ClientName,@BookingFormNo,@SPKNo,@ChecklistDate,@VerifierName,@DocumentNo,@RevisionNo,@OrganizationID,@CreatedBy);
+        DECLARE @NewID INT = CAST(SCOPE_IDENTITY() AS INT);");
+
+            List<SqlParameter> parameters = new List<SqlParameter>
+            {
+                new SqlParameter("@DeptCode", deptCode),
+                new SqlParameter("@ClientName", clientName),
+                new SqlParameter("@BookingFormNo", NullIfEmpty(bookingFormNo)),
+                new SqlParameter("@SPKNo", spkNo),
+                new SqlParameter("@ChecklistDate", checklistDate),
+                new SqlParameter("@VerifierName", NullIfEmpty(verifierName)),
+                new SqlParameter("@DocumentNo", documentNo),
+                new SqlParameter("@RevisionNo", revisionNo),
+                new SqlParameter("@OrganizationID", organizationId),
+                new SqlParameter("@CreatedBy", employeeId)
+            };
+
+            AppendDetailRows(query, parameters, "InspectionChecklistItem", "InspectionChecklistID", "@NewID", items);
+            query.Append(@"
+        COMMIT TRAN;
+        SELECT @NewID;");
+
+            return Convert.ToInt32(ExecuteScalar(query.ToString(), parameters.ToArray()));
+        }
+
+        public int InsertImpartialityStatement(string deptCode, string fullName, string departmentName, string assignmentNo,
+        DateTime statementDate, string roles, string otherRole, string signName, string documentNo, string revisionNo,
+        int organizationId, int employeeId)
+        {
+            string query = @"
+        INSERT INTO [LIMSPTQualis].[dbo].[ImpartialityStatement]
+            ([DeptCode],[FullName],[DepartmentName],[AssignmentNo],[StatementDate],[Roles],[OtherRole],[SignName],
+             [DocumentNo],[RevisionNo],[OrganizationID],[CreatedBy])
+        VALUES
+            (@DeptCode,@FullName,@DepartmentName,@AssignmentNo,@StatementDate,@Roles,@OtherRole,@SignName,
+             @DocumentNo,@RevisionNo,@OrganizationID,@CreatedBy);
+        SELECT CAST(SCOPE_IDENTITY() AS INT);";
+
+            SqlParameter[] parameters = new SqlParameter[]
+            {
+        new SqlParameter("@DeptCode", deptCode),
+        new SqlParameter("@FullName", fullName),
+        new SqlParameter("@DepartmentName", departmentName),
+        new SqlParameter("@AssignmentNo", assignmentNo),
+        new SqlParameter("@StatementDate", statementDate),
+        new SqlParameter("@Roles", roles),
+        new SqlParameter("@OtherRole", string.IsNullOrWhiteSpace(otherRole) ? (object)DBNull.Value : otherRole),
+        new SqlParameter("@SignName", string.IsNullOrWhiteSpace(signName) ? (object)DBNull.Value : signName),
+        new SqlParameter("@DocumentNo", documentNo),
+        new SqlParameter("@RevisionNo", revisionNo),
+        new SqlParameter("@OrganizationID", organizationId),
+        new SqlParameter("@CreatedBy", employeeId)
+            };
+
+            return Convert.ToInt32(ExecuteScalar(query, parameters));
+        }
     }
 }

@@ -309,7 +309,8 @@ namespace LIMS
 
                 Session["sampleID"] = sampleID;
                 Session["CloneCRFSampleID"] = CloneCRFSampleID;
-                url = lblCodefile.Text + "?s=" + sampleID + "&r=" + ReportId;
+                url = "PhysicalSoftlineRecordsUpload.aspx" + "?s=" + sampleID + "&r=" + ReportId;
+                /* url = lblCodefile.Text + "?s=" + sampleID + "&r=" + ReportId; // for dynaic Record name get for particular department// */
                 /*url = lblCodefile.Text + "?s=" + sampleID + "&r=" + ReportId + "&tsi=" + lblTestStandardID.Text;*/
                 StringBuilder sb = new StringBuilder();
                 sb.Append("<script type = 'text/javascript'>");

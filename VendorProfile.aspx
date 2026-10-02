@@ -487,6 +487,12 @@
                                                             </asp:LinkButton>
                                                         </td>
                                                     </tr>
+                                                    <tr>
+                                                        <td>Tax Identity Number(TIN)
+                                                        </td>
+                                                        <td>: <asp:Label ID="lblVATCode" runat="server"></asp:Label>
+                                                        </td>
+                                                    </tr>
                                                 </table>
 
                                             </div>

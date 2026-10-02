@@ -14,7 +14,7 @@ namespace LIMS
     {
         private const string SampleTypeIAT = "Public Street Lighting (PJU)";
         private const int IATDepartmentID = 4013;
-        private const int PJUProductSubCategoryID = 9145;
+        private const int PJUProductSubCategoryID = 9169;
 
         DAL.CM _cm = new DAL.CM();
 
@@ -399,7 +399,10 @@ namespace LIMS
                     }
                 }
             }
-
+            //change customer inquiry Status to CRF Received
+            _cm.inquiryStatusId = 6;
+            _cm.inquiryId = Convert.ToInt32(hdInquiryId.Value);
+            _cm.UpdateInquiryStatus(_cm);
             Response.Redirect("CreateRequestCustomerFM_IAT.aspx?ID=" + inquiryId);
         }
 

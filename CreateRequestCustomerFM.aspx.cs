@@ -76,6 +76,7 @@ namespace LIMS
             string Remarks = "";
             string Requirement = "";
             string RequestNo = "";
+            int SampleCount = 0;
             string LOD = "";
             string LOQ = "";
 
@@ -92,6 +93,7 @@ namespace LIMS
 
                     if (dt3.Rows.Count > 0)
                     {
+                        SampleCount = Convert.ToInt32(dt3.Rows[0]["SampleCount"].ToString());
                         CustomerName = dt3.Rows[0]["BuyerCustomerName"].ToString();
                         Address = dt3.Rows[0]["BuyerAddressLine1"].ToString() + " " + dt3.Rows[0]["BuyerAddressLine2"].ToString();
                         ContactPerson = dt3.Rows[0]["Title"].ToString() + " " + dt3.Rows[0]["FirstName"].ToString() + " " + dt3.Rows[0]["LastName"].ToString();
@@ -232,6 +234,10 @@ namespace LIMS
                             Samples = SampleName.Split(',');
 
                             SampleQty = dtSample.Rows[freqCount - 1]["SizeOfSample"].ToString();
+                            if(SampleCount.ToString() != "")
+                            {
+                                SampleQty += "(" + SampleCount.ToString() + " Samples)";
+                            }
                             BatchNo = dtSample.Rows[freqCount - 1]["BatchNo"].ToString();
                             TestMethod = dtSample.Rows[freqCount - 1]["TestMethod"].ToString();
                             TestParameter = dtSample.Rows[freqCount - 1]["TestParameter"].ToString();

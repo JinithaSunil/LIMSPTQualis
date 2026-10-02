@@ -69,6 +69,7 @@ namespace LIMS
                     lblVendorName.Text = dtVendor.Rows[0]["VendorName"].ToString();
                     lblBusinessType.Text = dtVendor.Rows[0]["TypeOfBusiness"].ToString();
                     lblPAN.Text = dtVendor.Rows[0]["PANNumber"].ToString();
+                    lblVATCode.Text = dtVendor.Rows[0]["VATCode"].ToString();
 
                     int enquiryCount = _cm.GetVendorEnquiryCount(vendorID);
 

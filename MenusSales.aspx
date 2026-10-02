@@ -145,7 +145,7 @@
                                 </div>
                                 <br />
                             </div>
-                            <div class="card" style="padding: 10px">
+                           <%-- <div class="card" style="padding: 10px">
                                 <br />
                                 <!-- Invoicing & Sales -->
                                 <div class="section">
@@ -162,7 +162,7 @@
                                     </div>
                                 </div>
                                 <br />
-                            </div>
+                            </div>--%>
                             <div class="card" style="padding: 10px">
                                 <br />
                                 <!-- Invoicing & Sales -->

@@ -51,22 +51,58 @@ namespace LIMS
         protected global::System.Web.UI.WebControls.HiddenField hdPOID;
 
         /// <summary>
-        /// hdInvoiceID control.
+        /// hdID control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.HiddenField hdInvoiceID;
+        protected global::System.Web.UI.WebControls.HiddenField hdID;
 
         /// <summary>
-        /// ddlAccount control.
+        /// hdPaymentType control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.DropDownList ddlAccount;
+        protected global::System.Web.UI.WebControls.HiddenField hdPaymentType;
+
+        /// <summary>
+        /// ddlCrAccount control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.DropDownList ddlCrAccount;
+
+        /// <summary>
+        /// hdCOAAccountIDCr control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.HiddenField hdCOAAccountIDCr;
+
+        /// <summary>
+        /// hdCOAAccountCodeCr control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.HiddenField hdCOAAccountCodeCr;
+
+        /// <summary>
+        /// hdCOAAccountNameCr control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.HiddenField hdCOAAccountNameCr;
 
         /// <summary>
         /// hdPaymentMode control.
@@ -96,13 +132,13 @@ namespace LIMS
         protected global::System.Web.UI.WebControls.HiddenField hdAccountID;
 
         /// <summary>
-        /// ddlCOAAccount control.
+        /// ddlDrAccount control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.DropDownList ddlCOAAccount;
+        protected global::System.Web.UI.WebControls.DropDownList ddlDrAccount;
 
         /// <summary>
         /// ddlCOA control.
@@ -114,13 +150,31 @@ namespace LIMS
         protected global::System.Web.UI.WebControls.DropDownList ddlCOA;
 
         /// <summary>
-        /// hdCOAAccountID control.
+        /// hdCOAAccountIDDr control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.HiddenField hdCOAAccountID;
+        protected global::System.Web.UI.WebControls.HiddenField hdCOAAccountIDDr;
+
+        /// <summary>
+        /// hdCOAAccountCodeDr control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.HiddenField hdCOAAccountCodeDr;
+
+        /// <summary>
+        /// hdCOAAccountNameDr control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.HiddenField hdCOAAccountNameDr;
 
         /// <summary>
         /// hdAccountCategoryID control.
@@ -256,6 +310,42 @@ namespace LIMS
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtChequeDate;
+
+        /// <summary>
+        /// tblBank control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.HtmlControls.HtmlTable tblBank;
+
+        /// <summary>
+        /// txtBankName control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtBankName;
+
+        /// <summary>
+        /// txtBankAccount1 control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtBankAccount1;
+
+        /// <summary>
+        /// txtTransferDate control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtTransferDate;
 
         /// <summary>
         /// txtNotes control.

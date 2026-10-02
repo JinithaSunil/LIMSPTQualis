@@ -25,6 +25,7 @@ namespace LIMS
                 Session["QuotationID"] = QuotationID;
                 Session["Revision"] = Revision;
 
+                string RequestNo = "";
                 string SalesOrderNumber = "";
                 string Date = "";
                 string CompanyName = "";
@@ -69,7 +70,11 @@ namespace LIMS
                 //Fax = "021 4585 0661";
                 //FromTelephone = "021 4585 0885";
                 //FromEmail = "penny.wijaya@qualis-indonesia.com";
-
+                DataTable dtRequest = _cm.getQuoatationRequest(QuotationID);
+                if (dtRequest.Rows.Count > 0)
+                {
+                    RequestNo = "R/" + dtRequest.Rows[0]["RequestNo"].ToString();
+                }
                 DataTable dtQM = _cm.getquotationmaster(QuotationID);
                 if (dtQM.Rows.Count > 0)
                 {
@@ -158,6 +163,7 @@ namespace LIMS
                 // Prepare the email body with the dynamic table
                 string body = objEmail.PrepareMailBodyWith("SalesOrder.html",
                     "{Date}", Date,
+                    "{RequestNo}", RequestNo,
                     "{SalesOrderNo}", SalesOrderNumber,
                     "{CompanyName}", CompanyName,
                     "{ContactPerson}", ContactPerson,

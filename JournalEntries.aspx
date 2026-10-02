@@ -73,7 +73,7 @@
 
                     </div>
                     <div class="row">
-                        <div class="col-sm-2">
+                        <div class="col-sm-3">
                             <asp:Button ID="btnNewJournalEntry" runat="server" Text="Add" CssClass="btn btn-primary" OnClick="btnNewJournalEntry_Click" />
                         &nbsp;&nbsp;
                             <asp:Button ID="btnDownload" runat="server" Text="Download" CssClass="btn btn-primary" OnClick="btnDownload_Click" />

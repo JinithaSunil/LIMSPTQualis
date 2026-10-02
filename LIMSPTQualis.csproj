@@ -363,12 +363,14 @@
     <Content Include="AccountsPayable.aspx" />
     <Content Include="AdditionalTestingOnPinsEquippedWithInsulatingSheaths.aspx" />
     <Content Include="AllocateMultiple_Battery.aspx" />
+    <Content Include="AllocateMultiple_Certification.aspx" />
     <Content Include="AllocateMultiple_PhysicalSoftline.aspx" />
     <Content Include="AllocateMultiple_ToyAndBabyWear.aspx" />
     <Content Include="assets\css\coretab.css" />
     <Content Include="assets\img\logo-3.png" />
     <Content Include="assets\img\logo-6.png" />
     <Content Include="assets\img\logo-7.png" />
+    <Content Include="AttendanceList.aspx" />
     <Content Include="BatteryElectrical.aspx" />
     <Content Include="bin\Syncfusion.Compression.NET.dll" />
     <Content Include="bin\Syncfusion.DocIO.NET.dll" />
@@ -381,6 +383,7 @@
     <Content Include="bin\Syncfusion.Pdf.NET.dll" />
     <Content Include="bin\Syncfusion.PdfToImageConverter.NET.dll" />
     <Content Include="bin\Syncfusion.SkiaSharpHelper.NET.dll" />
+    <Content Include="bin\x64\libSkiaSharp.dll" />
     <Content Include="BookingFormReport_Textile.html" />
     <Content Include="CalassificationLampFittingTypeTest.aspx" />
     <Content Include="ClassificationLampFittingSupervisionTest.aspx" />
@@ -397,7 +400,9 @@
     <Content Include="CreateReportFromTemplateFHB.aspx" />
     <Content Include="CreateReportFromTemplate_Battery.aspx" />
     <Content Include="CreateReportFromTemplate_Chemical_K3L.aspx" />
+    <Content Include="CreateReportFromTemplate_HA.aspx" />
     <Content Include="CreateReportFromTemplate_PhysicalSoftline.aspx" />
+    <Content Include="CreateReportFromTemplate_PS.aspx" />
     <Content Include="CreateReportFromTemplate_ToyAndBabyWear.aspx" />
     <Content Include="CreateRequestCloneFM_Battery.aspx" />
     <Content Include="CreateRequestCloneFM_PhysicalSoftline.aspx" />
@@ -407,6 +412,7 @@
     <Content Include="CreateRequestCustomerFM_PhysicalSoftline.aspx" />
     <Content Include="CreateRequestCustomerFM_Textile.aspx" />
     <Content Include="CreateRequestCustomerFM_ToyAndBabyWear.aspx" />
+    <Content Include="CreatReportFromTemplate_Calibration.aspx" />
     <Content Include="CustomerFMN_Battery.aspx" />
     <Content Include="CustomerFMN_IAT.aspx" />
     <Content Include="CustomerFMN_IAT_Textile.aspx" />
@@ -425,7 +431,10 @@
     <Content Include="DimensionTesting.aspx" />
     <Content Include="DimensionTesting.html" />
     <Content Include="EditPurchasegroupAndSubgroup.aspx" />
+    <Content Include="EditTemplateUpload.aspx" />
     <Content Include="Electricaccessories.aspx" />
+    <Content Include="ElectricalAccessoriesRecordsUpload.aspx" />
+    <Content Include="ElectricalFOCableRecordsUpload.aspx" />
     <Content Include="ElectricalPropertiesSupervisionTestConduit.aspx" />
     <Content Include="ElectricalPropertiesTypeTestConduit.aspx" />
     <Content Include="ElectricalPropertiesVerificationTestConduit.aspx" />
@@ -440,16 +449,33 @@
     <Content Include="ForgotPassword.aspx" />
     <Content Include="ForgotPassword.html" />
     <Content Include="ForgotPassword1.aspx" />
+    <Content Include="GenerateGRNReceipt.aspx" />
+    <Content Include="GenerateInspectionPlan.aspx" />
+    <Content Include="GenerateInspectionReport.aspx" />
     <Content Include="generatePurchaseInvoice.aspx" />
     <Content Include="GenerateTestAllocation_Battery.aspx" />
     <Content Include="GenerateTestAllocation_PhysicalSoftline.aspx" />
     <Content Include="GenerateTestAllocation_ToyAndBabyWear.aspx" />
     <Content Include="GenerateTestReportBattery.aspx" />
+    <Content Include="GenerateTestReportHomeAppliances.aspx" />
+    <Content Include="GenerateTestReportmechanical.aspx" />
     <Content Include="GenerateTestReport_PhysicalSoftline.aspx" />
     <Content Include="GenerateTestReport_ToyAndBabyWear.aspx" />
+    <Content Include="GenerateToolHandover.aspx" />
+    <Content Include="GenerateToolVerification.aspx" />
+    <Content Include="generateWorkorder_IAT.aspx" />
     <Content Include="Global.asax" />
+    <Content Include="GRNReceipt.html" />
+    <Content Include="HomeAppliancesUpload.aspx" />
     <Content Include="HTMLToPDF.aspx" />
     <Content Include="htmltopdf.js" />
+    <Content Include="ImpartialityStatement.aspx" />
+    <Content Include="InspectionChecklist.aspx" />
+    <Content Include="InspectionMinutes.aspx" />
+    <Content Include="Inspectionplan.aspx" />
+    <Content Include="InspectionPlan.html" />
+    <Content Include="InspectionReport.aspx" />
+    <Content Include="InspectionReportList.aspx" />
     <Content Include="InspectionRequestReport_IAT.html" />
     <Content Include="InsulationResistanceAndElectricStrength.aspx" />
     <Content Include="InsulationResistanceAndElectricStrengthSupervisionTest.aspx" />
@@ -475,6 +501,7 @@
     <Content Include="MechanicalPropertiesSupervisionTestConduit.aspx" />
     <Content Include="MechanicalPropertiesTypeTestConduit.aspx" />
     <Content Include="MechanicalPropertiesVerificationTestConduit.aspx" />
+    <Content Include="MenusIAT.aspx" />
     <Content Include="MenusSampleMgmt.aspx" />
     <Content Include="MenusSales.aspx" />
     <Content Include="MenusPurchase.aspx" />
@@ -486,12 +513,14 @@
     <Content Include="PackagingMethodLampFittingVerificationTest.aspx" />
     <Content Include="PaymentRequisitionApproval.aspx" />
     <Content Include="PaymentRequisitionApprovalList.aspx" />
+    <Content Include="PhysicalSoftlineRecordsUpload.aspx" />
     <Content Include="PRListFinal.aspx" />
     <Content Include="PRListPending.aspx" />
     <Content Include="PRToPOTracking.aspx" />
     <Content Include="PurchaseGroupManagement.aspx" />
     <Content Include="PurchaseInvoice.html" />
     <Content Include="PurchaseRequisitionFormNew.aspx" />
+    <Content Include="PVUpload.aspx" />
     <Content Include="QualityRequirementsLampFittingSupervisionTest.aspx" />
     <Content Include="QualityRequirementsLampFittingTypeTest.aspx" />
     <Content Include="QualityRequirementsLampFittingVarianceTest.aspx" />
@@ -2368,6 +2397,8 @@
     <Content Include="RevenueMapping.aspx" />
     <Content Include="ROIMTAMA-FireAndAgainstDistribution.aspx" />
     <Content Include="RTAPPBY-SwitchEnclosureAndResistanceToMoisture.aspx" />
+    <Content Include="SafetyInductionIAT.aspx" />
+    <Content Include="SafetyInductionTextile.aspx" />
     <Content Include="SalesEnquiry.aspx" />
     <Content Include="SalesOrder.html" />
     <Content Include="SalesOrder\SO-1012.htm" />
@@ -2473,6 +2504,7 @@
     <Content Include="SampleImages\ENQ217-2.jpg" />
     <Content Include="SampleImages\ENQ217-3.jpg" />
     <Content Include="SampleImages\ENQ217-4.jpg" />
+    <Content Include="SampleList_Certification.aspx" />
     <Content Include="SampleManagement.aspx" />
     <Content Include="SampleManagement.html" />
     <Content Include="SampleReturn_TSQ-CAL-FM-028.aspx" />
@@ -2724,6 +2756,53 @@
     <Content Include="ScrewCurrentConductingPartsAndItsRelationshipSwitch.aspx" />
     <Content Include="ScriptLookup.aspx" />
     <Content Include="assets\fonts\GreatVibes-Regular.ttf" />
+    <Content Include="InputFiles\Battery_ReportTemplate.docx" />
+    <Content Include="InputFiles\Battery_ReportTemplate_1.docx" />
+    <Content Include="InputFiles\Battery_TSQ-LAB-BRD-023_IP55.xlsx" />
+    <Content Include="InputFiles\Calibration.docx" />
+    <Content Include="InputFiles\EA_AlternatingCurrentLampFittingTypeTest.docx" />
+    <Content Include="InputFiles\EA_BoxesAndEnclosuresTypeTest.docx" />
+    <Content Include="InputFiles\EA_MCBTypeTest_ReportTemplate.docx" />
+    <Content Include="InputFiles\EA_Non-MetallicRigidConduitTypeTest.docx" />
+    <Content Include="InputFiles\EA_RCCBTypeTest.docx" />
+    <Content Include="InputFiles\EA_ReportTemplate %28Temp%29.docx" />
+    <Content Include="InputFiles\EA_ReportTemplate_1.docx" />
+    <Content Include="InputFiles\EA_SwitchTypeTest_ReportTemplate.docx.docx" />
+    <Content Include="InputFiles\EA_TypeTest_ReportTemplate.docx" />
+    <Content Include="InputFiles\EATestRecordTemplate.docx" />
+    <Content Include="InputFiles\LEDTestRecord_1.docx" />
+    <Content Include="InputFiles\LEDTestRecord_2.docx" />
+    <Content Include="InputFiles\MetalCookwareTestRecord_1.docx" />
+    <Content Include="InputFiles\PhysicalSoftLine_TestRecordTemplate.docx" />
+    <Content Include="InputFiles\StainlessSteelFlatWearTestRecord_1.docx" />
+    <Content Include="InputFiles\TestRecord-6421.docx" />
+    <Content Include="InputFiles\TestRecord-6422.docx" />
+    <Content Include="InputFiles\TestRecord-APDAL.docx" />
+    <Content Include="InputFiles\Chemical_TemplateGeneral_BH.docx" />
+    <Content Include="InputFiles\Chemical_TemplateGeneralK3L_BH-1.docx" />
+    <Content Include="InputFiles\Chemical_TemplateGeneralK3L_BH.docx" />
+    <Content Include="InputFiles\LED_ReportTemplate_1.docx" />
+    <Content Include="InputFiles\MetalCookware_ReportTemplate_1.docx" />
+    <Content Include="InputFiles\PS_Cookwear_ReportTemplate_1.docx" />
+    <Content Include="InputFiles\PS_Flatewear_ReportTemplate_2.docx" />
+    <Content Include="InputFiles\PVReportTemplate.docx" />
+    <Content Include="InputFiles\PV_ReportTemplate_1.docx" />
+    <Content Include="InputFiles\ReportTemplate.docx" />
+    <Content Include="InputFiles\ToysAndBabyWear_Template2.docx" />
+    <Content Include="InputFiles\ToysAndBabyWear_Template3.docx" />
+    <Content Include="InputFiles\ToysAndBabyWear_Template1.docx" />
+    <Content Include="InputFiles\ToysAndBabyWear_Template1_BH.docx" />
+    <Content Include="InputFiles\ToysAndBabyWear_Template2_BH.docx" />
+    <Content Include="InputFiles\Template1_BH.docx" />
+    <Content Include="InputFiles\Template1_NA.docx" />
+    <Content Include="InputFiles\Template2_NA.docx" />
+    <Content Include="InputFiles\Template3_NA.docx" />
+    <Content Include="InputFiles\ToysAndBabyWear_Template3_BH %281%29.docx" />
+    <Content Include="InputFiles\ToysAndBabyWear_Template3_BH.docx" />
+    <Content Include="InputFiles\ToysAndBabyWear_Template4.docx" />
+    <Content Include="InputFiles\ToysAndBabyWear_Template4_BH.docx" />
+    <Content Include="InputFiles\Transport.docx" />
+    <Content Include="InputFiles\PVTestRecordTemplate.docx" />
     <None Include="Scripts\jquery-1.6.4-vsdoc.js" />
     <Content Include="Scripts\ai.0.22.9-build00167.js" />
     <Content Include="Scripts\ai.0.22.9-build00167.min.js" />
@@ -2961,6 +3040,7 @@
     <Content Include="TemperatureRiseSwitchVerificationTest.aspx" />
     <Content Include="TemperatuRiseVerificationTest.aspx" />
     <Content Include="Template.html" />
+    <Content Include="TemplateUpload.aspx" />
     <Content Include="TemporaryPageforTesting.aspx" />
     <Content Include="TempReport7.aspx" />
     <Content Include="TENSILE STRENGTH_Sheath.aspx" />
@@ -3116,15 +3196,24 @@
     <Content Include="ThermalStabilityTest.aspx" />
     <Content Include="ThermalStabilityTest_GR.aspx" />
     <Content Include="ThermalStabilityTest_GR.html" />
+    <Content Include="Toolhandover.aspx" />
+    <Content Include="Toolhandover.html" />
+    <Content Include="ToolLoan.aspx" />
+    <Content Include="ToolLogBook.aspx" />
     <Content Include="ToolReceipt-TSQ-CAL-FM-003 PENERIMAAN PERALATAN.html" />
     <Content Include="ToolReceiptRecord-TSQ-CAL-FM-003.aspx" />
     <Content Include="ToolsVerification.aspx" />
+    <Content Include="Toolverification.aspx" />
+    <Content Include="Toolverification.html" />
     <Content Include="ToolVerification\ToolVerification-17111.htm" />
     <Content Include="ToolVerification\ToolVerification-17112.htm" />
     <Content Include="ToolVerification\ToolVerification-17113.htm" />
     <Content Include="ToolVerification\ToolVerification-17115.htm" />
     <Content Include="ToolVerification\ToolVerification-17116.htm" />
     <Content Include="Transport.aspx" />
+    <Content Include="UploadBattery.aspx" />
+    <Content Include="UploadCalibration.aspx" />
+    <Content Include="UploadTransport.aspx" />
     <Content Include="UserControls\JournalEntry.ascx" />
     <Content Include="UserManagement.aspx" />
     <Content Include="Users.aspx" />
@@ -3954,6 +4043,7 @@
     <None Include="packages.config" />
     <Content Include="Scripts\tinymce\license.md" />
     <Content Include="Scripts\tinymce\langs\README.md" />
+    <Content Include="TestReportExternal\ExternalTestReport-SID=951.pdf" />
     <None Include="Web.Debug.config">
       <DependentUpon>Web.config</DependentUpon>
     </None>
@@ -3982,6 +4072,7 @@
     <Content Include="WorkOrder\WorkOrder-329.html" />
     <Content Include="WorkOrder\WorkOrder-333.html" />
     <Content Include="WorkOrder\WorkOrder-363.html" />
+    <Content Include="Workorder_IAT.aspx" />
     <Content Include="WorkOrder_TSQ-CAL-FM-002-SPK.html" />
     <Content Include="_EventRegisterUsersGuide.docx" />
     <Content Include="_EventSourceUsersGuide.docx" />
@@ -7414,6 +7505,13 @@
     <Compile Include="AllocateMultiple_Battery.aspx.designer.cs">
       <DependentUpon>AllocateMultiple_Battery.aspx</DependentUpon>
     </Compile>
+    <Compile Include="AllocateMultiple_Certification.aspx.cs">
+      <DependentUpon>AllocateMultiple_Certification.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="AllocateMultiple_Certification.aspx.designer.cs">
+      <DependentUpon>AllocateMultiple_Certification.aspx</DependentUpon>
+    </Compile>
     <Compile Include="AllocateMultiple_PhysicalSoftline.aspx.cs">
       <DependentUpon>AllocateMultiple_PhysicalSoftline.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -7427,6 +7525,13 @@
     </Compile>
     <Compile Include="AllocateMultiple_ToyAndBabyWear.aspx.designer.cs">
       <DependentUpon>AllocateMultiple_ToyAndBabyWear.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="AttendanceList.aspx.cs">
+      <DependentUpon>AttendanceList.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="AttendanceList.aspx.designer.cs">
+      <DependentUpon>AttendanceList.aspx</DependentUpon>
     </Compile>
     <Compile Include="BatteryElectrical.aspx.cs">
       <DependentUpon>BatteryElectrical.aspx</DependentUpon>
@@ -7540,9 +7645,23 @@
     <Compile Include="CreateReportFromTemplate_Chemical_K3L.aspx.designer.cs">
       <DependentUpon>CreateReportFromTemplate_Chemical_K3L.aspx</DependentUpon>
     </Compile>
+    <Compile Include="CreateReportFromTemplate_HA.aspx.cs">
+      <DependentUpon>CreateReportFromTemplate_HA.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="CreateReportFromTemplate_HA.aspx.designer.cs">
+      <DependentUpon>CreateReportFromTemplate_HA.aspx</DependentUpon>
+    </Compile>
     <Compile Include="CreateReportFromTemplate_PhysicalSoftline.aspx.cs">
       <DependentUpon>CreateReportFromTemplate_PhysicalSoftline.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="CreateReportFromTemplate_PS.aspx.cs">
+      <DependentUpon>CreateReportFromTemplate_PS.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="CreateReportFromTemplate_PS.aspx.designer.cs">
+      <DependentUpon>CreateReportFromTemplate_PS.aspx</DependentUpon>
     </Compile>
     <Compile Include="CreateReportFromTemplate_ToyAndBabyWear.aspx.cs">
       <DependentUpon>CreateReportFromTemplate_ToyAndBabyWear.aspx</DependentUpon>
@@ -7606,6 +7725,13 @@
     </Compile>
     <Compile Include="CreateRequestCustomerFM_ToyAndBabyWear.aspx.designer.cs">
       <DependentUpon>CreateRequestCustomerFM_ToyAndBabyWear.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="CreatReportFromTemplate_Calibration.aspx.cs">
+      <DependentUpon>CreatReportFromTemplate_Calibration.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="CreatReportFromTemplate_Calibration.aspx.designer.cs">
+      <DependentUpon>CreatReportFromTemplate_Calibration.aspx</DependentUpon>
     </Compile>
     <Compile Include="CustomerFMN_Battery.aspx.cs">
       <DependentUpon>CustomerFMN_Battery.aspx</DependentUpon>
@@ -7736,12 +7862,33 @@
     <Compile Include="EditPurchasegroupAndSubgroup.aspx.designer.cs">
       <DependentUpon>EditPurchasegroupAndSubgroup.aspx</DependentUpon>
     </Compile>
+    <Compile Include="EditTemplateUpload.aspx.cs">
+      <DependentUpon>EditTemplateUpload.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="EditTemplateUpload.aspx.designer.cs">
+      <DependentUpon>EditTemplateUpload.aspx</DependentUpon>
+    </Compile>
     <Compile Include="Electricaccessories.aspx.cs">
       <DependentUpon>Electricaccessories.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="Electricaccessories.aspx.designer.cs">
       <DependentUpon>Electricaccessories.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ElectricalAccessoriesRecordsUpload.aspx.cs">
+      <SubType>ASPXCodeBehind</SubType>
+      <DependentUpon>ElectricalAccessoriesRecordsUpload.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ElectricalAccessoriesRecordsUpload.aspx.designer.cs">
+      <DependentUpon>ElectricalAccessoriesRecordsUpload.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ElectricalFOCableRecordsUpload.aspx.cs">
+      <DependentUpon>ElectricalFOCableRecordsUpload.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="ElectricalFOCableRecordsUpload.aspx.designer.cs">
+      <DependentUpon>ElectricalFOCableRecordsUpload.aspx</DependentUpon>
     </Compile>
     <Compile Include="ElectricalPropertiesSupervisionTestConduit.aspx.cs">
       <DependentUpon>ElectricalPropertiesSupervisionTestConduit.aspx</DependentUpon>
@@ -7835,6 +7982,27 @@
     <Compile Include="ForgotPassword1.aspx.designer.cs">
       <DependentUpon>ForgotPassword1.aspx</DependentUpon>
     </Compile>
+    <Compile Include="GenerateGRNReceipt.aspx.cs">
+      <DependentUpon>GenerateGRNReceipt.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GenerateGRNReceipt.aspx.designer.cs">
+      <DependentUpon>GenerateGRNReceipt.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GenerateInspectionPlan.aspx.cs">
+      <DependentUpon>GenerateInspectionPlan.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GenerateInspectionPlan.aspx.designer.cs">
+      <DependentUpon>GenerateInspectionPlan.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GenerateInspectionReport.aspx.cs">
+      <DependentUpon>GenerateInspectionReport.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GenerateInspectionReport.aspx.designer.cs">
+      <DependentUpon>GenerateInspectionReport.aspx</DependentUpon>
+    </Compile>
     <Compile Include="generatePurchaseInvoice.aspx.cs">
       <DependentUpon>generatePurchaseInvoice.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -7870,6 +8038,20 @@
     <Compile Include="GenerateTestReportBattery.aspx.designer.cs">
       <DependentUpon>GenerateTestReportBattery.aspx</DependentUpon>
     </Compile>
+    <Compile Include="GenerateTestReportHomeAppliances.aspx.cs">
+      <DependentUpon>GenerateTestReportHomeAppliances.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GenerateTestReportHomeAppliances.aspx.designer.cs">
+      <DependentUpon>GenerateTestReportHomeAppliances.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GenerateTestReportmechanical.aspx.cs">
+      <DependentUpon>GenerateTestReportmechanical.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GenerateTestReportmechanical.aspx.designer.cs">
+      <DependentUpon>GenerateTestReportmechanical.aspx</DependentUpon>
+    </Compile>
     <Compile Include="GenerateTestReport_PhysicalSoftline.aspx.cs">
       <DependentUpon>GenerateTestReport_PhysicalSoftline.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -7884,16 +8066,86 @@
     <Compile Include="GenerateTestReport_ToyAndBabyWear.aspx.designer.cs">
       <DependentUpon>GenerateTestReport_ToyAndBabyWear.aspx</DependentUpon>
     </Compile>
+    <Compile Include="GenerateToolHandover.aspx.cs">
+      <DependentUpon>GenerateToolHandover.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GenerateToolHandover.aspx.designer.cs">
+      <DependentUpon>GenerateToolHandover.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GenerateToolVerification.aspx.cs">
+      <DependentUpon>GenerateToolVerification.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GenerateToolVerification.aspx.designer.cs">
+      <DependentUpon>GenerateToolVerification.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="generateWorkorder_IAT.aspx.cs">
+      <DependentUpon>generateWorkorder_IAT.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="generateWorkorder_IAT.aspx.designer.cs">
+      <DependentUpon>generateWorkorder_IAT.aspx</DependentUpon>
+    </Compile>
     <Compile Include="Global.asax.cs">
       <DependentUpon>Global.asax</DependentUpon>
     </Compile>
     <Compile Include="Helpers\ApiHelper.cs" />
+    <Compile Include="HomeAppliancesUpload.aspx.cs">
+      <DependentUpon>HomeAppliancesUpload.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="HomeAppliancesUpload.aspx.designer.cs">
+      <DependentUpon>HomeAppliancesUpload.aspx</DependentUpon>
+    </Compile>
     <Compile Include="HTMLToPDF.aspx.cs">
       <DependentUpon>HTMLToPDF.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="HTMLToPDF.aspx.designer.cs">
       <DependentUpon>HTMLToPDF.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ImpartialityStatement.aspx.cs">
+      <DependentUpon>ImpartialityStatement.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="ImpartialityStatement.aspx.designer.cs">
+      <DependentUpon>ImpartialityStatement.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="InspectionChecklist.aspx.cs">
+      <DependentUpon>InspectionChecklist.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="InspectionChecklist.aspx.designer.cs">
+      <DependentUpon>InspectionChecklist.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="InspectionMinutes.aspx.cs">
+      <DependentUpon>InspectionMinutes.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="InspectionMinutes.aspx.designer.cs">
+      <DependentUpon>InspectionMinutes.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Inspectionplan.aspx.cs">
+      <DependentUpon>Inspectionplan.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Inspectionplan.aspx.designer.cs">
+      <DependentUpon>Inspectionplan.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="InspectionReport.aspx.cs">
+      <DependentUpon>InspectionReport.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="InspectionReport.aspx.designer.cs">
+      <DependentUpon>InspectionReport.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="InspectionReportList.aspx.cs">
+      <DependentUpon>InspectionReportList.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="InspectionReportList.aspx.designer.cs">
+      <DependentUpon>InspectionReportList.aspx</DependentUpon>
     </Compile>
     <Compile Include="InsulationResistanceAndElectricStrength.aspx.cs">
       <DependentUpon>InsulationResistanceAndElectricStrength.aspx</DependentUpon>
@@ -8063,6 +8315,13 @@
     <Compile Include="MechanicalPropertiesVerificationTestConduit.aspx.designer.cs">
       <DependentUpon>MechanicalPropertiesVerificationTestConduit.aspx</DependentUpon>
     </Compile>
+    <Compile Include="MenusIAT.aspx.cs">
+      <DependentUpon>MenusIAT.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="MenusIAT.aspx.designer.cs">
+      <DependentUpon>MenusIAT.aspx</DependentUpon>
+    </Compile>
     <Compile Include="MenusSampleMgmt.aspx.cs">
       <DependentUpon>MenusSampleMgmt.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -8140,6 +8399,13 @@
     <Compile Include="PaymentRequisitionApprovalList.aspx.designer.cs">
       <DependentUpon>PaymentRequisitionApprovalList.aspx</DependentUpon>
     </Compile>
+    <Compile Include="PhysicalSoftlineRecordsUpload.aspx.cs">
+      <DependentUpon>PhysicalSoftlineRecordsUpload.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="PhysicalSoftlineRecordsUpload.aspx.designer.cs">
+      <DependentUpon>PhysicalSoftlineRecordsUpload.aspx</DependentUpon>
+    </Compile>
     <Compile Include="PRListFinal.aspx.cs">
       <DependentUpon>PRListFinal.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -8174,6 +8440,13 @@
     </Compile>
     <Compile Include="PurchaseRequisitionFormNew.aspx.designer.cs">
       <DependentUpon>PurchaseRequisitionFormNew.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="PVUpload.aspx.cs">
+      <DependentUpon>PVUpload.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="PVUpload.aspx.designer.cs">
+      <DependentUpon>PVUpload.aspx</DependentUpon>
     </Compile>
     <Compile Include="QualityRequirementsLampFittingSupervisionTest.aspx.cs">
       <DependentUpon>QualityRequirementsLampFittingSupervisionTest.aspx</DependentUpon>
@@ -11286,6 +11559,20 @@
     <Compile Include="RTAPPBY-SwitchEnclosureAndResistanceToMoisture.aspx.designer.cs">
       <DependentUpon>RTAPPBY-SwitchEnclosureAndResistanceToMoisture.aspx</DependentUpon>
     </Compile>
+    <Compile Include="SafetyInductionIAT.aspx.cs">
+      <DependentUpon>SafetyInductionIAT.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="SafetyInductionIAT.aspx.designer.cs">
+      <DependentUpon>SafetyInductionIAT.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="SafetyInductionTextile.aspx.cs">
+      <DependentUpon>SafetyInductionTextile.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="SafetyInductionTextile.aspx.designer.cs">
+      <DependentUpon>SafetyInductionTextile.aspx</DependentUpon>
+    </Compile>
     <Compile Include="SalesEnquiry.aspx.cs">
       <DependentUpon>SalesEnquiry.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -11320,6 +11607,13 @@
     </Compile>
     <Compile Include="SampleImages.aspx.designer.cs">
       <DependentUpon>SampleImages.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="SampleList_Certification.aspx.cs">
+      <DependentUpon>SampleList_Certification.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="SampleList_Certification.aspx.designer.cs">
+      <DependentUpon>SampleList_Certification.aspx</DependentUpon>
     </Compile>
     <Compile Include="SampleManagement.aspx.cs">
       <DependentUpon>SampleManagement.aspx</DependentUpon>
@@ -11818,6 +12112,13 @@
     <Compile Include="TemperatuRiseVerificationTest.aspx.designer.cs">
       <DependentUpon>TemperatuRiseVerificationTest.aspx</DependentUpon>
     </Compile>
+    <Compile Include="TemplateUpload.aspx.cs">
+      <DependentUpon>TemplateUpload.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="TemplateUpload.aspx.designer.cs">
+      <DependentUpon>TemplateUpload.aspx</DependentUpon>
+    </Compile>
     <Compile Include="TemporaryPageforTesting.aspx.cs">
       <DependentUpon>TemporaryPageforTesting.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -12063,6 +12364,27 @@
     <Compile Include="ThermalStabilityTest_GR.aspx.designer.cs">
       <DependentUpon>ThermalStabilityTest_GR.aspx</DependentUpon>
     </Compile>
+    <Compile Include="Toolhandover.aspx.cs">
+      <DependentUpon>Toolhandover.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Toolhandover.aspx.designer.cs">
+      <DependentUpon>Toolhandover.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ToolLoan.aspx.cs">
+      <DependentUpon>ToolLoan.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="ToolLoan.aspx.designer.cs">
+      <DependentUpon>ToolLoan.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ToolLogBook.aspx.cs">
+      <DependentUpon>ToolLogBook.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="ToolLogBook.aspx.designer.cs">
+      <DependentUpon>ToolLogBook.aspx</DependentUpon>
+    </Compile>
     <Compile Include="ToolReceiptRecord-TSQ-CAL-FM-003.aspx.cs">
       <DependentUpon>ToolReceiptRecord-TSQ-CAL-FM-003.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -12077,12 +12399,40 @@
     <Compile Include="ToolsVerification.aspx.designer.cs">
       <DependentUpon>ToolsVerification.aspx</DependentUpon>
     </Compile>
+    <Compile Include="Toolverification.aspx.cs">
+      <DependentUpon>Toolverification.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Toolverification.aspx.designer.cs">
+      <DependentUpon>Toolverification.aspx</DependentUpon>
+    </Compile>
     <Compile Include="Transport.aspx.cs">
       <DependentUpon>Transport.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
     <Compile Include="Transport.aspx.designer.cs">
       <DependentUpon>Transport.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="UploadBattery.aspx.cs">
+      <DependentUpon>UploadBattery.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="UploadBattery.aspx.designer.cs">
+      <DependentUpon>UploadBattery.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="UploadCalibration.aspx.cs">
+      <DependentUpon>UploadCalibration.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="UploadCalibration.aspx.designer.cs">
+      <DependentUpon>UploadCalibration.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="UploadTransport.aspx.cs">
+      <DependentUpon>UploadTransport.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="UploadTransport.aspx.designer.cs">
+      <DependentUpon>UploadTransport.aspx</DependentUpon>
     </Compile>
     <Compile Include="UserControls\JournalEntry.ascx.cs">
       <DependentUpon>JournalEntry.ascx</DependentUpon>
@@ -12335,6 +12685,13 @@
     </Compile>
     <Compile Include="WorkList_Transport.aspx.designer.cs">
       <DependentUpon>WorkList_Transport.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Workorder_IAT.aspx.cs">
+      <DependentUpon>Workorder_IAT.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="Workorder_IAT.aspx.designer.cs">
+      <DependentUpon>Workorder_IAT.aspx</DependentUpon>
     </Compile>
   </ItemGroup>
   <ItemGroup>

@@ -17,6 +17,22 @@
             margin-right: 120px;
         }
     </style>
+    <script>
+        function allowIntegers(e) {
+            var charCode = e.which ? e.which : e.keyCode;
+
+            // Allow digits 0-9 and control keys
+            if (charCode >= 48 && charCode <= 57) {
+                return true;
+            }
+
+            if (charCode < 32) {
+                return true;
+            }
+
+            return false;
+        }
+</script>
 </asp:Content>
 <asp:Content ID="Content2" ContentPlaceHolderID="ContentPlaceHolderBody" runat="server">
     <div class="bg-container-contact100" style="background-image: url(assets/img/bg-01.jpg);">
@@ -547,6 +563,14 @@
                                                             <fieldset>--%>
                                                     <table>
                                                         <tr>
+                                                            <td><b>Sample Count:</b></td>
+                                                            <td>
+                                                                <asp:TextBox ID="txtSampleCount" runat="server" onkeypress="return allowIntegers(event);"></asp:TextBox></td>
+                                                        </tr>
+                                                        <tr>
+                                                            <td colspan="2">&nbsp;</td>
+                                                        </tr>
+                                                        <tr>
                                                             <td><b>Report Type:</b></td>
                                                             <td>
                                                                 <asp:Label ID="lblReportID" runat="server" Visible="false"></asp:Label>
@@ -594,7 +618,7 @@
 
                                                     <br />
                                                     <br />
-                                                    <asp:GridView ID="gvCRF" runat="server" AutoGenerateColumns="False" class="table table-bordered table-striped table-hover js-basic-example dataTable" BorderWidth="1px" 
+                                                    <asp:GridView ID="gvCRF" runat="server" AutoGenerateColumns="False" class="table table-bordered table-striped table-hover js-basic-example dataTable" BorderWidth="1px"
                                                         CellPadding="4" Width="100%" OnRowCommand="gvCRF_RowCommand">
                                                         <Columns>
                                                             <asp:TemplateField HeaderText="Sl.No" ItemStyle-Width="100">

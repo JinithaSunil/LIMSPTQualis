@@ -139,8 +139,9 @@ namespace LIMS
                                     break;
                                 case 6://Customer Service
                                 case 7:
-                                    Response.Redirect("CustomerPOList.aspx");
-                                    break;
+                                    //Response.Redirect("CustomerPOList.aspx");
+                                    Response.Redirect("Default.aspx");
+                                break;
                                 default:
                                     Response.Redirect("Login.aspx");
                                     break;

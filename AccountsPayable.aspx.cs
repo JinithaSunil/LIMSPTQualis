@@ -106,6 +106,7 @@ namespace LIMS
                     _ap.DueDate = DateTime.Parse(txtDueDate.Text);
                     _ap.CurrencyCode = ddlCurrency.SelectedItem.ToString();
                     _ap.TotalAmount = decimal.Parse(hdTotal.Value); //Only GR Total to be considered. decimal.Parse(txtAmount.Text);
+                    _ap.TotalVAT = decimal.Parse(hdTotalVAT.Value);
                     _ap.Status = "Pending";
                     _ap.PurchaseOrderID = int.Parse(ddlPO.SelectedValue);
                     _ap.AmountPaid = 0;
@@ -165,6 +166,9 @@ namespace LIMS
                 ddlPO.DataValueField = "PurchaseOrderID";
                 ddlPO.DataBind();
                 ddlPO.Items.Insert(0, "Select PO");
+                Session.Remove("DT");
+                gvGRN.DataSource = null;
+                gvGRN.DataBind();
             }
             else
             {
@@ -222,7 +226,12 @@ namespace LIMS
 
         protected void gvInvoices_RowCommand(object sender, GridViewCommandEventArgs e)
         {
-            string POID = "", vendorID = "", PurchaseOrderID = "";
+            string POID = "", vendorID = "", PurchaseOrderID = "", purchaseInvoiceID="";
+
+            int rowIndex = Convert.ToInt32(e.CommandArgument);
+            POID = gvInvoices.DataKeys[rowIndex].Values["PurchaseOrderID"].ToString();
+            purchaseInvoiceID = gvInvoices.DataKeys[rowIndex].Values["InvoiceID"].ToString();
+
             if (e.CommandName == "SelectPO")
             {
                 // Retrieve the CommandArgument to identify the clicked row
@@ -238,15 +247,13 @@ namespace LIMS
             }
             if (e.CommandName == "Payments")
             {
-                int rowIndex = Convert.ToInt32(e.CommandArgument);
-                POID = gvInvoices.DataKeys[rowIndex].Value.ToString();
-
                 GridViewRow row = gvInvoices.Rows[rowIndex];
                 LinkButton lnkPayment = (LinkButton)row.FindControl("lnkPayment");
 
                 var PO = APModule.GetPO(POID);
                 if (PO != null)
                 {
+                    _ap.apVar.purchaseInvoiceID = purchaseInvoiceID;
                     _ap.apVar.vendorID = vendorID;
                     _ap.apVar.PurchaseOrderID = PO.Rows[0]["PurchaseOrderID"].ToString();
                     _ap.apVar.PONumber = PO.Rows[0]["PONumber"].ToString();
@@ -254,6 +261,7 @@ namespace LIMS
                     _ap.apVar.PayeeType = "Vendor";
                     vendorID = PO.Rows[0]["VendorID"].ToString();
                     string s = PO.Rows[0]["VendorName"].ToString();
+                    _ap.apVar.PaymentType = "Vendor Payment";
                     _ap.apVar.PayeeName = s;
                     _ap.apVar.PODate = Convert.ToDateTime(PO.Rows[0]["PODate"].ToString());
                     _ap.apVar.POAmount = Convert.ToDecimal(PO.Rows[0]["GrandTotal"].ToString());
@@ -277,12 +285,18 @@ namespace LIMS
             if (e.Row.RowType == DataControlRowType.DataRow)
             {
                 LinkButton lnkPayment = (e.Row.FindControl("lnkPayment") as LinkButton);
-                int PurchaseOrderID = (int)gvInvoices.DataKeys[e.Row.RowIndex].Values[0];
+                HyperLink hypGRNReceipt = (e.Row.FindControl("hypGRNReceipt") as HyperLink);
+                int PurchaseOrderID = Convert.ToInt32(gvInvoices.DataKeys[e.Row.RowIndex].Values["PurchaseOrderID"]);
+                string InvoiceID = gvInvoices.DataKeys[e.Row.RowIndex].Values["InvoiceID"].ToString();
                 DataTable dtPaid = _ap.GetPayments(PurchaseOrderID);
                 if (dtPaid.Rows.Count > 0)
                 {
                     lnkPayment.Text = dtPaid.Rows[0]["TotalPayments"].ToString();
                 }
+               
+                string encodedInvoiceID = _cm.Encode(InvoiceID);
+
+                hypGRNReceipt.NavigateUrl = "generategrnreceipt.aspx?ID=" + encodedInvoiceID;
             }
         }
 
@@ -372,7 +386,9 @@ namespace LIMS
 
                 subTotal += amount;
                 // Get DataKey value
-                string id = gvGRN.DataKeys[e.Row.RowIndex].Value.ToString();
+                string id = gvGRN.DataKeys[e.Row.RowIndex]["InwardID"].ToString();
+                string VAT = gvGRN.DataKeys[e.Row.RowIndex]["VAT"].ToString();
+                hdPercentage.Value = Convert.ToDecimal(gvGRN.DataKeys[e.Row.RowIndex]["Percentage"].ToString()).ToString();
 
                 // Append to HiddenField
                 if (string.IsNullOrEmpty(hdGRNID.Value))
@@ -394,9 +410,12 @@ namespace LIMS
             // Footer formatting
             if (e.Row.RowType == DataControlRowType.Footer)
             {
-                decimal ppn = Math.Round(subTotal * ppnRate, 2);
-                decimal total = subTotal + ppn;
+                decimal ppn = 0; decimal total = 0;
+                decimal Percentage = Convert.ToDecimal(hdPercentage.Value);
+                ppn = Math.Round(subTotal * (Percentage/100), 2);                
+                total = subTotal + ppn;
                 hdTotal.Value = total.ToString();
+                hdTotalVAT.Value = ppn.ToString();
 
                 // --- MERGE columns 0 to 6 (up to Price-1) ---
                 e.Row.Cells[0].ColumnSpan = 8;

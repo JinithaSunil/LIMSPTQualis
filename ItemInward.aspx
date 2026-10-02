@@ -1,6 +1,31 @@
 ﻿<%@ Page Title="" Language="C#" MasterPageFile="~/PTQualisMaster.Master" AutoEventWireup="true" CodeBehind="ItemInward.aspx.cs" Inherits="LIMS.ItemInward" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
+    <script>
+        function allowDecimal(e, element) {
+            var charCode = e.which ? e.which : e.keyCode;
+            var char = String.fromCharCode(charCode);
+
+            if ([8, 9, 37, 38, 39, 40, 46].indexOf(charCode) !== -1) {
+                return true;
+            }
+
+            if (char >= '0' && char <= '9') {
+                var parts = element.value.split('.');
+                if (parts.length === 2 && parts[1].length >= 2 &&
+                    element.selectionStart > element.value.indexOf('.')) {
+                    return false;
+                }
+                return true;
+            }
+
+            if (char === '.' && element.value.indexOf('.') === -1) {
+                return true;
+            }
+
+            return false;
+        }
+    </script>
     <style>
         .table-bordered {
             border: 1px solid #dee2e6;
@@ -38,12 +63,11 @@
                             <asp:Label ID="lblreceiveQty" runat="server" ForeColor="White"></asp:Label>
                             <asp:Label ID="lblbalanceQty" runat="server" ForeColor="White"></asp:Label>
                             <div class="row">
-                                <div class="col-md-2">
+                                <div class="col-md-3">
                                     <label for="input1" class="form-label">ReceivedDate</label>
                                     <asp:TextBox ID="txtReceivedDate" runat="server" CssClass="form-control" TextMode="Date"></asp:TextBox>
                                 </div>
                             </div>
-
                             <div class="row">
                                 <div class="col-md-3">
                                     <label for="input1" class="form-label">Vendor </label>
@@ -64,15 +88,14 @@
                                     <asp:Button ID="btnAdd" runat="server" Text="+" OnClick="btnAdd_Click" CssClass="btn btn-primary" />
                                 </div>
 
-                            </div>
-                            <div class="row">
-                                <div class="col-sm-3">
+
+                                <div class="col-sm-2">
                                     <div class="form-group" style="margin-left: 20px;">
                                         <label>Document Name/Number: </label>
                                         <asp:TextBox ID="txtDocumentName" runat="server" Text="" CssClass="form-control" placeholder="SURAT JALAN"></asp:TextBox>
                                     </div>
                                 </div>
-                                <div class="col-md-3">
+                                <div class="col-md-2">
                                     <label for="input1" class="form-label">Document Upload</label>
                                     <asp:FileUpload ID="fpFile" runat="server" AllowMultiple="True" CssClass="form-control" />
                                     <asp:GridView ID="gvAttachments"
@@ -98,7 +121,7 @@
                                     <asp:Button ID="btnAddDocument" runat="server" Text="+" CssClass="btn btn-primary" OnClick="btnAddDocument_Click" />
                                 </div>
                             </div>
-
+                            
                             <hr />
                             <div class="row">
                                 <div class="col-md-12">

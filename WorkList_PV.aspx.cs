@@ -116,17 +116,36 @@ namespace LIMS
                         case 3: // Lab Tech
                             query = @"SELECT AllocatedEmployeeID FROM Employees WHERE ID = " + EmployeeID;
                             DataTable empDt = _cm.GetDataUsingQuery(query);
+                            Console.WriteLine("Employee Query: " + query);
+                            Console.WriteLine("Employee rows: " + empDt.Rows.Count);
 
                             if (empDt.Rows.Count > 0)
                             {
-                                query = @"SELECT DISTINCT sd.sampleidseries FROM SampleDetails sd
-                                            INNER JOIN crfclonelist c ON c.sampleid = sd.id
-                                            INNER JOIN CRFSampleDetails csd ON csd.InquiryId = c.EnquiryID
-                                            INNER JOIN ReportList r ON r.ReportID = csd.ReportID
-                                            WHERE sd.SampleStatus IN (19) AND sd.OrganizationID = 1 AND 
-                                            YEAR(sd.created) = '" + year + "' AND MONTH(sd.created) = '" + month + "' AND " +
-                                            "csd.EmployeeID = '" + empDt.Rows[0]["AllocatedEmployeeID"].ToString() + "' ";
+                                var allocEmpId = empDt.Rows[0]["AllocatedEmployeeID"].ToString();
+                                Console.WriteLine("AllocatedEmployeeID: " + allocEmpId);
 
+                                query = @"SELECT DISTINCT sd.sampleidseries FROM SampleDetails sd
+                    INNER JOIN crfclonelist c ON c.sampleid = sd.id
+                    INNER JOIN CRFSampleDetails csd ON csd.InquiryId = c.EnquiryID
+                    INNER JOIN ReportList r ON r.ReportID = csd.ReportID
+                    WHERE sd.SampleStatus IN (19)
+                      AND sd.OrganizationID = 1
+                      AND YEAR(sd.created) = '" + year + @"'
+                      AND MONTH(sd.created) = '" + month + @"'
+                      AND csd.EmployeeID = '" + allocEmpId + "'";
+
+                                Console.WriteLine("Sample Query: " + query);
+                                DataTable sampleDt = _cm.GetDataUsingQuery(query);
+                                Console.WriteLine("Samples found: " + sampleDt.Rows.Count);
+
+                                foreach (DataRow row in sampleDt.Rows)
+                                {
+                                    Console.WriteLine("Sample ID Series: " + row["sampleidseries"]);
+                                }
+                            }
+                            else
+                            {
+                                Console.WriteLine("No AllocatedEmployeeID found for EmployeeID = " + EmployeeID);
                             }
                             break;
 
@@ -366,7 +385,9 @@ namespace LIMS
                 string encodedEventID = Convert.ToBase64String(Encoding.UTF8.GetBytes(sample_ID));
                 string Report_Id = ReportId.ToString();
                 string encodedEventID2 = Convert.ToBase64String(Encoding.UTF8.GetBytes(Report_Id));
-                url = string.Format("Product_Grouping.aspx?s={0}&r={1}", encodedEventID, encodedEventID2);
+                //url = string.Format($"Product_Grouping.aspx?s={encodedEventID}&r={encodedEventID2}");
+                url = string.Format($"PVUpload.aspx?s={sample_ID}&r={Report_Id}");
+
 
 
                 StringBuilder sb = new StringBuilder();

@@ -220,8 +220,12 @@
                                 </table>
                                 <br />
 
+                                
                                 <asp:GridView ID="gvResults" runat="server" AutoGenerateColumns="False" CssClass="table table-bordered"
-                                    >
+                                    OnRowEditing="gvResults_RowEditing" OnRowUpdating="gvResults_RowUpdating"
+                                    OnRowCancelingEdit="gvResults_RowCancelingEdit" DataKeyNames="CRFSampleId"
+                                    OnRowCommand="gvResults_RowCommand">
+
                                     <Columns>
                                         <asp:TemplateField HeaderText="#" ItemStyle-HorizontalAlign="Center">
                                             <ItemTemplate>
@@ -240,7 +244,7 @@
                                                     CssClass="report-link" />
                                             </ItemTemplate>
                                         </asp:TemplateField>
-                                        
+
                                         <asp:TemplateField HeaderText="Status" ItemStyle-Width="20%">
                                             <ItemTemplate>
                                                 <asp:Label ID="lblStatusName" Text='<%# Eval("StatusName") %>' runat="server"></asp:Label>
@@ -255,60 +259,21 @@
                                                 </asp:DropDownList>
                                                 <asp:TextBox ID="txtComments" runat="server" placeholder="Comments"></asp:TextBox>
                                                 <asp:ImageButton ID="BtnUpdate" runat="server" CommandName="Update" Text="Update"
-                                                    ImageUrl="~/assets/img/accept1.png" Width="30px" />
-                                                <asp:ImageButton ID="BtnCancel" runat="server" CommandName="Cancel" Text="Cancel"
-                                                    ImageUrl="~/assets/img/cross.png" Width="30px" />
-                                            </EditItemTemplate>
-                                        </asp:TemplateField>
-                                    </Columns>
-                                </asp:GridView>
-
-                                <%--<asp:GridView ID="gvResults" runat="server" AutoGenerateColumns="False" CssClass="table table-bordered">
-                                    <Columns>
-                                        <asp:TemplateField HeaderText="#" ItemStyle-HorizontalAlign="Center">
-                                            <ItemTemplate>
-                                                <%# Container.DataItemIndex + 1 %>
-                                            </ItemTemplate>
-                                        </asp:TemplateField>
-                                        <asp:BoundField DataField="sampleidseries" HeaderText="Sample Series" />
-
-                                        <asp:TemplateField HeaderText="Report Name">
-                                            <ItemTemplate>
-                                                <asp:HyperLink ID="hypReportName" runat="server"
-                                                    Text='<%# Eval("ReportName") %>'
-                                                    NavigateUrl='<%# "~/Reports/" + Eval("ReportURL") %>'
-                                                    Target="_blank"
-                                                    CssClass="report-link" />
-                                            </ItemTemplate>
-                                        </asp:TemplateField>
-                                        
-                                        <asp:TemplateField HeaderText="Status" ItemStyle-Width="20%">
-                                            <ItemTemplate>
-                                                <asp:Label ID="lblStatusName" Text='<%# Eval("StatusName") %>' runat="server"></asp:Label>
-                                                <asp:ImageButton ID="editButton" runat="server" CommandName="Edit" Text="Edit"
-                                                    ToolTip="Edit" ImageUrl="~/assets/img/edit.png" Width="30px" />
-                                            </ItemTemplate>
-
-                                            <EditItemTemplate>
-                                                <asp:DropDownList ID="ddlStatus" runat="server">
-                                                    <asp:ListItem Value="1006">Result Accepted</asp:ListItem>
-                                                    <asp:ListItem Value="1005">Re-Test</asp:ListItem>
-                                                </asp:DropDownList>
-                                                <asp:TextBox ID="txtComments" runat="server"></asp:TextBox>
-                                                <asp:ImageButton ID="BtnUpdate" runat="server" CommandName="Update" Text="Update"
                                                     ImageUrl="~/assets/img/accept1.png" Width="30px" CommandArgument='<%# DataBinder.Eval(Container, "RowIndex") %>' />
                                                 <asp:ImageButton ID="BtnCancel" runat="server" CommandName="Cancel" Text="Cancel"
                                                     ImageUrl="~/assets/img/cross.png" Width="30px" />
                                             </EditItemTemplate>
-                                        </asp:TemplateField>
 
+                                        </asp:TemplateField>
                                     </Columns>
-                                </asp:GridView>--%>
+                                </asp:GridView>
+
 
                                 <br />
                                 <table width="100%">
                                     <tr>
                                         <td align="center">
+                                            <asp:Button ID="btnSave" runat="server" class="btn bg-yellow m-t-15 waves-effect" Text="Re-Test" OnClick="btnSave_Click" Visible="false" />
                                             <asp:Button ID="btnSubmit" runat="server" class="btn bg-teal m-t-15 waves-effect" Text="Save" OnClick="btnSubmit_Click" />
                                         </td>
                                     </tr>

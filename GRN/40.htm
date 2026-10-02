@@ -4,31 +4,69 @@
     <title>LPB</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <style>
-        .a4-page {
-            background: white; /* The page color */
-            width: 21cm; /* A4 width */
-            display: block;
-            margin: 0 auto; /* Center the page horizontally */
-            margin-bottom: 0.5cm; /* Space between multiple pages in a long scroll */
-            box-shadow: 0 0 0.5cm rgba(0, 0, 0, 0.5); /* Adds a subtle shadow for depth */
-            box-sizing: border-box; /* Ensures padding/border are included in the specified width/height */
-            padding: 1cm 1.5cm; /* Example internal margins/padding for content */
+        @page {
+            size: A5 landscape;
+            margin: 4mm;
         }
 
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            background: white;
+            font-family: Arial, sans-serif;
+            font-size: 12px;
+        }
+
+        .a5-page {
+            width: 202mm;
+            height: 140mm;
+            margin: 0 auto;
+            padding: 3mm 5mm;
+            background: white;
+            box-sizing: border-box;
+        }
+
+
         @media print {
-            .a4-page {
-                background: white; /* The page color */
-                width: 21cm; /* A4 width */
-                display: block;
-                margin: 0 auto; /* Center the page horizontally */
-                margin-bottom: 0.5cm; /* Space between multiple pages in a long scroll */
-                box-shadow: none !important; /* Adds a subtle shadow for depth */
-                box-sizing: border-box; /* Ensures padding/border are included in the specified width/height */
-                padding: 1cm 1.5cm; /* Example internal margins/padding for content */
+
+            @page {
+                size: A5 landscape;
+                margin: 4mm;
+            }
+
+            html,
+            body {
+                width: auto !important;
+                height: auto !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: white !important;
             }
 
             .no-print {
-                display: none;
+                display: none !important;
+            }
+
+            .a5-page {
+                width: 202mm !important;
+                height: 140mm !important;
+                min-height: 0 !important;
+                margin: 0 auto !important;
+                padding: 3mm 5mm !important;
+                box-shadow: none !important;
+                background: white !important;
+                overflow: hidden !important;
+            }
+
+            .page-container {
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
             }
         }
     </style>
@@ -38,64 +76,70 @@
             margin: 0 auto;
             padding: 15px;
             font-size: 12px;
-            width: 21cm; /* A4 paper width */
+            /*width: 21cm;  A4 paper width */
             max-width: 100%;
         }
 
         .page-container {
             width: 100%;
-            margin: 0 auto;
-            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
         }
 
         .header {
             width: 100%;
-            padding: 10px;
-            box-sizing: border-box;
+            padding: 0;
+            margin: 0 0 1mm 0;
         }
 
         .header-content {
             display: flex;
             justify-content: space-between;
             align-items: center;
+            width: 100%;
         }
 
         .company-logo img {
-            height: 60px;
+            height: 80px;
             width: auto;
+            margin-left:0px;
         }
 
         .company-name {
             font-weight: bold;
-            font-size: 24px;
-            line-height: 1.2;
+            font-size: 15px;
+            line-height: 1.1;
         }
 
         .company-address {
             font-size: 12px;
-            line-height: 1.4;
+            line-height: 1.2;
         }
-
         .po-title {
             text-align: center;
-            font-size: 16px;
+            font-size: 12px;
             font-weight: bold;
-            margin: 15px 0;
+            margin: 2mm 0 1.5mm 0;
             text-decoration: underline;
         }
 
         .po-info {
             width: 100%;
             border-collapse: collapse;
-            font-size: 12px;
-            margin-bottom: 10px;
+            font-size: 10px;
+            margin: 0 0 1mm 0;
+            table-layout: fixed;
+            font-size:11px;
         }
 
             .po-info td {
-                padding: 4px 8px;
+                padding: 0.8mm 1mm;
                 vertical-align: top;
                 border: none;
+                line-height: 1.15;
+                word-wrap: break-word;
             }
+
 
             .po-info tr:not(:last-child) td {
                 padding-bottom: 6px;
@@ -130,45 +174,51 @@
             }
 
         .signature-section {
-            margin-top: 20px;
-            font-size: 12px;
-        }
-
-        .signature-table {
             width: 100%;
+            margin-top: 0px;
             font-size: 12px;
         }
 
-            .signature-table td {
-                padding: 8px;
-                vertical-align: top;
+            .signature-section table {
+                width: 100%;
+                border-collapse: collapse;
             }
 
-        .signature-line {
-            height: 1px;
-            border-top: 1px solid #000;
-            margin-top: 40px;
-            width: 200px;
-        }
+            .signature-section td {
+                width: 50%;
+                padding: 0;
+                vertical-align: top;
+                text-align: center;
+            }
+
+            /* Important if signatures contain images */
+            .signature-section img {
+                max-height: 15mm !important;
+                max-width: 35mm !important;
+                width: auto;
+            }
 
         .items-table {
-            width: 100%;
+            width: 100% !important;
             border-collapse: collapse;
-            margin: 10px 0;
+            margin: 1mm 0;
             font-size: 12px;
+            table-layout: fixed;
         }
 
             .items-table th {
-                background-color: #f2f2f2;
-                border: 1px solid #ddd;
-                padding: 6px;
-                text-align: left;
+                border: 1px solid #999;
+                padding: 0.8mm 1mm;
+                text-align: center;
+                line-height: 1.1;
             }
 
             .items-table td {
-                border: 1px solid #ddd;
-                padding: 6px;
+                border: 1px solid #999;
+                padding: 0.7mm 1mm;
+                line-height: 1.1;
             }
+
 
         .text-right {
             text-align: right;
@@ -198,27 +248,30 @@
     </style>
 </head>
 <body>
-    <body style="background-color:white">
         <div class="no-print">
             <button onclick="window.print()">Print</button>
         </div>
         <center>
-            <div class='a4-page'>
+            <div class='a5-page'>
                 <div class="page-container">
                     <div class="header">
                         <div class="header-content">
-                            <div>
-                                <div class="company-name">
-                                    PT QUALIS INDONESIA
-                                </div>
-                                <div class="company-address">
-                                    JL. Pajajaran No. 17, Desa Gandasari,<br />
-                                    Kecamatan Jatiuwung, Tangerang 15137
-                                </div>
-                            </div>
-                            <div class="company-logo">
-                                <img src=".\assets\img\logo.png" alt="Company Logo">
-                            </div>
+                            <table width="100%">
+                                <tr>
+                                    <td style="width:5%" class="company-logo">
+                                        <img src=".\assets\img\logo.png" alt="Company Logo">
+                                    </td>
+                                    <td style="width: 25%;vertical-align:top">
+                                        <span class="company-name">
+                                            PT Qualis Indonesia<br />
+                                        </span>
+                                        <span class="company-address">
+                                            JL. Pajajaran No. 17, Desa Gandasari,<br />
+                                            Kecamatan Jatiuwung, Tangerang 15137
+                                        </span>
+                                    </td>
+                                    </tr>
+                                </table>
                         </div>
                     </div>
 
@@ -246,7 +299,7 @@
                                 <br>
                             </td>
                             <td>No. PR/PP No.</td>
-                            <td><strong>:PR-1011/09/2026/LSP,</strong></td>
+                            <td><strong>:PP-1011/09/2026/LSP,</strong></td>
                         </tr>
                         <tr>
                             <td>No. Surat Jalan</td>
@@ -259,43 +312,42 @@
                                         </div><br>
                             </td>
                         </tr>
-                       
+
                     </table>
 
 
                     
                     <table>
                         <tr>
-                            <td style='border-top:1px solid !important;border-bottom:1px solid !important;width: 30%; text-align: center;'>DESCRIPTION</td>
+                            <td style='border-top:1px solid !important;border-bottom:1px solid !important;width: 5%; text-align: center;'>NO.</td>
+                            <td style='border-top:1px solid !important;border-bottom:1px solid !important;width: 25%; text-align: center;'>DESCRIPTION</td>
                             <td style='border-top:1px solid !important;border-bottom:1px solid !important;width: 10%; text-align: center;'>ORDER QTY</td>
                             <td style='border-top:1px solid !important;border-bottom:1px solid !important;width: 10%; text-align: center;'>RECEIVED QTY</td>
+                            <td style='border-top:1px solid !important;border-bottom:1px solid !important;width: 10%; text-align: center;'>UoM</td>
                             <td style='border-top:1px solid !important;border-bottom:1px solid !important;width: 15%; text-align: center;'>PR REQUESTED BY</td>
                         </tr>
-                        <tr><td>Tinta Canon 750 PGBK Black</td><td style='text-align:center'>3</td><td style='text-align:center'>3</td><td style='text-align:center'>Nadila</td></tr>
-                        <tr><td>Tinta Canon 751 Magenta</td><td style='text-align:center'>1</td><td style='text-align:center'>1</td><td style='text-align:center'>Nadila</td></tr>
-                        <tr><td>Tinta Canon 751 Yellow</td><td style='text-align:center'>1</td><td style='text-align:center'>1</td><td style='text-align:center'>Nadila</td></tr>
-                        <tr><td>Tinta Canon 751 Cyan</td><td style='text-align:center'>2</td><td style='text-align:center'>2</td><td style='text-align:center'>Nadila</td></tr><tr><td colspan='4'><hr/></td></tr><tr><td colspan='4'>&nbsp;</td></tr><tr><td colspan='4'>&nbsp;</td></tr><tr><td colspan='4'>&nbsp;</td></tr><tr><td colspan='4'>&nbsp;</td></tr><tr><td colspan='4'>&nbsp;</td></tr><tr><td colspan='4'>&nbsp;</td></tr></table>
+                        <tr><td style='text-align:center'>1</td><td>Tinta Canon 750 PGBK Black</td><td style='text-align:center'>3</td><td style='text-align:center'>3</td><td style='text-align:center'>pcs</td><td style='text-align:center'>Nadila</td></tr>
+                        <tr><td style='text-align:center'>2</td><td>Tinta Canon 751 Magenta</td><td style='text-align:center'>1</td><td style='text-align:center'>1</td><td style='text-align:center'>pcs</td><td style='text-align:center'>Nadila</td></tr>
+                        <tr><td style='text-align:center'>3</td><td>Tinta Canon 751 Yellow</td><td style='text-align:center'>1</td><td style='text-align:center'>1</td><td style='text-align:center'>pcs</td><td style='text-align:center'>Nadila</td></tr>
+                        <tr><td style='text-align:center'>4</td><td>Tinta Canon 751 Cyan</td><td style='text-align:center'>2</td><td style='text-align:center'>2</td><td style='text-align:center'>pcs</td><td style='text-align:center'>Nadila</td></tr><tr><td colspan='6'><hr/></td></tr><tr><td colspan='4'>&nbsp;</td></tr><tr><td colspan='4'>&nbsp;</td></tr><tr><td colspan='4'>&nbsp;</td></tr><tr><td colspan='4'>&nbsp;</td></tr></table>
 
 
                     <div class="signature-section">
-                        <table class="signature-table">
+                        <table width="100%">
                             <tr>
                                 <td style="width: 50%;">
-                                    <div style=" padding-left: 71px;"></div>
-                                    <div style="height: 25px; margin-top: 20px; padding-left: 60px;">________________</div>
-                                    <div style="padding-left:75px;">Receptionist</div>
+                                    <div style='width:auto;text-align:center;font-family:Times New Roman;'><div style='font-family:SignatureFont,cursive;font-size:20px;line-height:40px;height:40px;font-weight:bold'>Soma</div></div>Diterima oleh</div><br />
+                                    <br />
                                 </td>
-                                <td style="width: 50%; text-align: right;">
-                                    <div style=" padding-right: 51px;"></div>
-                                    <div style="height: 25px; margin-top: 20px; padding-right: 40px;">________________</div>
-                                    <div style="padding-right:53px;">PRRequestedBy</div>
+                                <td style="width: 50%;">
+                                    <div style='width:auto;text-align:center;font-family:Times New Roman;'><div style='font-family:SignatureFont,cursive;font-size:20px;line-height:40px;height:40px;font-weight:bold'>Nadila</div></div>Request By<br />
                                 </td>
                             </tr>
                         </table>
                     </div>
 
                 </div>
-                </div>
-            </center>
+            </div>
+        </center>
     </body>
 </html>

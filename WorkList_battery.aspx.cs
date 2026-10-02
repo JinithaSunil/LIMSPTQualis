@@ -9,6 +9,7 @@ using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
 
+
 namespace LIMS
 {
     public partial class WorkList_battery : System.Web.UI.Page
@@ -55,6 +56,7 @@ namespace LIMS
                 Response.Redirect("Login.aspx");
             }
         }
+        //
         private void BindMessages(string SampleId)
         {
             string Date;
@@ -111,21 +113,21 @@ namespace LIMS
                             break;
 
                         case 3: // Lab Tech
-                            query = @"SELECT AllocatedEmployeeID FROM Employees WHERE ID = " + EmployeeID;
+                            query = @"SELECT * FROM Employees WHERE ID = " + EmployeeID;
                             DataTable empDt = _cm.GetDataUsingQuery(query);
-                            Console.WriteLine("Employee Query: " + query);
-                            Console.WriteLine("Employee rows: " + empDt.Rows.Count);
+                            //Console.WriteLine("Employee Query: " + query);
+                            //Console.WriteLine("Employee rows: " + empDt.Rows.Count);
 
                             if (empDt.Rows.Count > 0)
                             {
-                                var allocEmpId = empDt.Rows[0]["AllocatedEmployeeID"].ToString();
+                                var allocEmpId = empDt.Rows[0]["ID"].ToString();
                                 Console.WriteLine("AllocatedEmployeeID: " + allocEmpId);
 
                                 query = @"SELECT DISTINCT sd.sampleidseries FROM SampleDetails sd
                     INNER JOIN crfclonelist c ON c.sampleid = sd.id
                     INNER JOIN CRFSampleDetails csd ON csd.InquiryId = c.EnquiryID
                     INNER JOIN ReportList r ON r.ReportID = csd.ReportID
-                    WHERE sd.SampleStatus IN (19)
+                    WHERE sd.SampleStatus IN (19,1005)
                       AND sd.OrganizationID = 1
                       AND YEAR(sd.created) = '" + year + @"'
                       AND MONTH(sd.created) = '" + month + @"'
@@ -298,7 +300,7 @@ namespace LIMS
                     }
                     BindMessages(sampleID.ToString());
                 }
-            }           
+            }
             if (e.CommandName == "AddTestResults")
             {
                 string url = "";
@@ -335,7 +337,8 @@ namespace LIMS
                 string encodedEventID = Convert.ToBase64String(Encoding.UTF8.GetBytes(sample_ID));
                 string Report_Id = ReportId.ToString();
                 string encodedEventID2 = Convert.ToBase64String(Encoding.UTF8.GetBytes(Report_Id));
-                url = string.Format($"Battery.aspx?s={encodedEventID}&r={encodedEventID2}");
+                // url = string.Format($"Battery.aspx?s={encodedEventID}&r={encodedEventID2}");
+                url = string.Format($"UploadBattery.aspx?s={sample_ID}&r={Report_Id}");
 
                 StringBuilder sb = new StringBuilder();
                 sb.Append("<script type = 'text/javascript'>");

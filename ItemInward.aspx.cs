@@ -283,6 +283,7 @@ namespace LIMS
             {
                 txtReceivedDate.BorderColor = Color.Empty;
             }
+           
             if (fpFile.PostedFiles == null || fpFile.PostedFiles.Count == 0)
             {
                 fpFile.BorderColor = Color.Red;

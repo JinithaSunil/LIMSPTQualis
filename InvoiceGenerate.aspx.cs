@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Configuration;
 using System.Data;
 using System.Data.SqlClient;
@@ -9,8 +8,6 @@ using System.Linq;
 using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
-using DocumentFormat.OpenXml.Math;
-using DocumentFormat.OpenXml.VariantTypes;
 using LIMS.DAL;
 using static LIMS.DAL.GLModule;
 
@@ -77,7 +74,7 @@ namespace LIMS
         {
             txtInvoiceDate.Text = DateTime.Now.ToString("yyyy-MM-dd");
             DataTable dtpaymentTerm = new DataTable();
-            int DayCount = 0;
+            int DayCount = 0; 
             if (ddlPaymentTerm.SelectedIndex != 0)
             {
                 dtpaymentTerm = _cm.getPaymentTerms(ddlPaymentTerm.SelectedValue);
@@ -220,6 +217,7 @@ namespace LIMS
                 ddlTransactionCode.DataValueField = "ID";
                 ddlTransactionCode.DataBind();
                 ddlTransactionCode.Items.Insert(0, "Select");
+                ddlTransactionCode.Items.FindByValue("4").Selected = true;
             }
             dt = _cm.getCurrency();
             if (dt.Rows.Count > 0)
@@ -441,6 +439,80 @@ namespace LIMS
         }
         protected void gvItems_RowDataBound(object sender, GridViewRowEventArgs e)
         {
+            bool isEdit =
+    (e.Row.RowState & DataControlRowState.Edit) != 0;
+
+            if (isEdit)
+            {
+                // EDIT MODE
+                HiddenField hdItemType =
+                    e.Row.FindControl("hdItemType") as HiddenField;
+
+                HiddenField hdDepartmentID =
+                    e.Row.FindControl("hdDepartmentID") as HiddenField;
+
+                HiddenField hdquotationdetailID =
+                    e.Row.FindControl("hdquotationdetailID") as HiddenField;
+
+                DropDownList ddlCOA =
+                    e.Row.FindControl("ddlCOA") as DropDownList;
+
+                HiddenField hdAccountCode =
+                    e.Row.FindControl("hdAccountCode") as HiddenField;
+
+                if (hdItemType != null &&
+                    hdDepartmentID != null &&
+                    hdquotationdetailID != null &&
+                    ddlCOA != null)
+                {
+                    // Get the mapped account
+                    DataTable dt = _cm.GetAccountMapping(
+                        hdquotationdetailID.Value,
+                        hdDepartmentID.Value,
+                        hdItemType.Value);
+
+                    string accountCode = "";
+
+                    if (dt.Rows.Count > 0)
+                    {
+                        accountCode =
+                            dt.Rows[0]["AccountCode"].ToString();
+                    }
+
+                    // Store the actual mapped AccountCode
+                    if (hdAccountCode != null)
+                    {
+                        hdAccountCode.Value = accountCode;
+                    }
+
+                    // Populate COA dropdown
+                    
+                    if (ddlCOA != null)
+                    {
+                        ddlCOA.DataSource = _gl.GetCOA();
+                        ddlCOA.DataTextField = "AccountName1";
+                        ddlCOA.DataValueField = "AccountID";
+                        ddlCOA.DataBind();
+                        ddlCOA.Items.Insert(0, "Select Account");
+
+                        // Select existing account
+                        if (!string.IsNullOrEmpty(accountCode))
+                        {
+                            foreach (ListItem item in ddlCOA.Items)
+                            {
+                                if (item.Text.StartsWith(accountCode + " "))
+                                {
+                                    ddlCOA.ClearSelection();
+                                    item.Selected = true;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                return;
+            }
             if (e.Row.RowType == DataControlRowType.DataRow)
             {
                 HiddenField hdItemType = (HiddenField)e.Row.FindControl("hdItemType");
@@ -474,25 +546,25 @@ namespace LIMS
                 culture.NumberFormat.CurrencySymbol = "";
 
                 ((Label)e.Row.FindControl("lblSubtotal")).Text =
-                    string.Format(culture, "{0:N0}", subtotal);
+                    string.Format(culture, "{0:N2}", subtotal);
 
                 ((TextBox)e.Row.FindControl("txtDiscount")).Text =
-                    string.Format(culture, "{0:N0}", discount);
+                    string.Format(culture, "{0:N2}", discount);
 
                 ((Label)e.Row.FindControl("lblDPP")).Text =
-                    string.Format(culture, "{0:N0}", dpp);
+                    string.Format(culture, "{0:N2}", dpp);
 
                 ((Label)e.Row.FindControl("lblVat")).Text =
-                  string.Format(culture, "{0:N0}", vat);
+                  string.Format(culture, "{0:N2}", vat);
 
                 ((Label)e.Row.FindControl("lblGrandTotal")).Text =
-                    string.Format(culture, "{0:N0}", grandTotal);
+                    string.Format(culture, "{0:N2}", grandTotal);
 
                 ((TextBox)e.Row.FindControl("txtDownPayment")).Text =
-                    string.Format(culture, "{0:N0}", downPayment);
+                    string.Format(culture, "{0:N2}", downPayment);
 
                 ((Label)e.Row.FindControl("lblBalance")).Text =
-                    string.Format(culture, "{0:N0}", balanceDue);
+                    string.Format(culture, "{0:N2}", balanceDue);
                 // Hide first 5 footer cells
                 for (int i = 0; i < 7; i++)
                 {
@@ -516,25 +588,25 @@ namespace LIMS
                 subtotal += Convert.ToDecimal(lblTotalAmount.Text);
             }
 
-            if (e.Row.RowType == DataControlRowType.DataRow &&
-                e.Row.RowState.HasFlag(DataControlRowState.Edit))
-            {
-                HiddenField hdAccountCode = (HiddenField)e.Row.FindControl("hdAccountCode");
-                DropDownList ddlCOA = (DropDownList)e.Row.FindControl("ddlCOA");
+            //if (e.Row.RowType == DataControlRowType.DataRow &&
+            //    e.Row.RowState.HasFlag(DataControlRowState.Edit))
+            //{
+            //    HiddenField hdAccountCode = (HiddenField)e.Row.FindControl("hdAccountCode");
+            //    DropDownList ddlCOA = (DropDownList)e.Row.FindControl("ddlCOA");
 
-                if (ddlCOA != null)
-                {
-                    ddlCOA.DataSource = _gl.GetCOA();
-                    ddlCOA.DataTextField = "AccountName1";
-                    ddlCOA.DataValueField = "AccountID";
-                    ddlCOA.DataBind();
-                    ddlCOA.Items.Insert(0, "Select Account");
-                    if (hdAccountCode.Value != "")
-                    {
-                        ddlCOA.Items.FindByText(hdAccountCode.Value).Selected=true;
-                    }
-                }
-            }
+            //    if (ddlCOA != null)
+            //    {
+            //        ddlCOA.DataSource = _gl.GetCOA();
+            //        ddlCOA.DataTextField = "AccountName1";
+            //        ddlCOA.DataValueField = "AccountID";
+            //        ddlCOA.DataBind();
+            //        ddlCOA.Items.Insert(0, "Select Account");
+            //        if (hdAccountCode.Value != "")
+            //        {
+            //            ddlCOA.Items.FindByText(hdAccountCode.Value).Selected=true;
+            //        }
+            //    }
+            //}
         }
 
         protected void ddlPaymentTerm_SelectedIndexChanged(object sender, EventArgs e)

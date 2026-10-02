@@ -673,7 +673,7 @@ namespace LIMS
                 HyperLink hypEnquiryID = (HyperLink)gvEnquiry.Rows[rowIndex].FindControl("hypEnquiryID");
                 Label lblItemCode = (Label)gvEnquiry.Rows[rowIndex].FindControl("lblItemCode");
                 _cm.EnquiryID = Convert.ToInt32(hypEnquiryID.Text);
-                _cm.StatusID = 2;//Approved by Purchase
+                _cm.StatusID = 1013;//Approved by Director
                 _cm.ItemCode = lblItemCode.Text;
                 try
                 {

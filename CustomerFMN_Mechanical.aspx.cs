@@ -23,7 +23,7 @@ namespace LIMS
                 if (Request.QueryString["ID"] != null)
                 {
                     Session["OrganizationID"] = 1;
-					BindServiceRequired();					
+                    BindServiceRequired();
                     BindTypeMechanical();
 
                     Session["OrganizationID"] = 1;
@@ -495,14 +495,11 @@ namespace LIMS
         {
             int flag = 0;
             flag = checkFields();
-            int SampleResultId = 0;
             int CloneCRFSampleID = 0;
-
 
             if (flag == 0)
             {
-
-                _cm.OrganizationID = 1;// Convert.ToInt32(Session["OrganizationID"].ToString());
+                _cm.OrganizationID = 1;
 
                 if (ddlContactPerson.SelectedIndex != 0)
                 {
@@ -535,7 +532,6 @@ namespace LIMS
                     _cm.ServiceRequiredBy = Convert.ToDateTime(servicerequiredby.Text);
                     _cm.ProductType = txtProductType.Text;
                     _cm.ItemStyle = "";
-
                     _cm.PO = "";
                     _cm.CountryOfOrigin = txtOriginCountry.Text;
                     _cm.CountryOfDestination = txtDesctinationCountry.Text;
@@ -547,16 +543,17 @@ namespace LIMS
                     _cm.Insulationmaterial = txtInsulationmaterial.Text;
                     _cm.Sheathmaterial = txtSheathmaterial.Text;
                     _cm.Quantityofproduct = txtQuantityofsample.Text;
+                    _cm.BrandProduct = txtbrand.Text;
+                    _cm.FileName = ViewState["UploadedFileName"] != null ? ViewState["UploadedFileName"].ToString() : "";
 
-                    _cm.AddAdditionalDetails(_cm);
+                    _cm.AddAdditionalDetailsMechanical(_cm);
 
                     Session["RequestId"] = RequestId;
 
-                /* Update TAFNo in CustomerRequestDetails*/
-                _cm.GenerateTAFNo(RequestId,"TAF");                
-                /* Update TAFNo in CustomerRequestDetails*/					
+                    /* Update TAFNo in CustomerRequestDetails*/
+                    _cm.GenerateTAFNo(RequestId, "TAF");
 
-                    // Create a new DataTable to store selected tests
+                    // Collect selected tests
                     DataTable selectedTests = new DataTable();
                     selectedTests.Columns.Add("ReportID", typeof(string));
                     selectedTests.Columns.Add("ReportName", typeof(string));
@@ -565,11 +562,9 @@ namespace LIMS
                     selectedTests.Columns.Add("Part", typeof(string));
                     selectedTests.Columns.Add("Requirement", typeof(string));
 
-                    // Loop through GridView to get selected tests
                     foreach (GridViewRow row in gvTests.Rows)
                     {
                         CheckBox chkTest = (CheckBox)row.FindControl("chkTest");
-
                         if (chkTest != null && chkTest.Checked)
                         {
                             Label lblReportID = (Label)row.FindControl("lblReportID");
@@ -578,10 +573,9 @@ namespace LIMS
                             TextBox txtPart = (TextBox)row.FindControl("txtPart");
                             TextBox txtRequirement = (TextBox)row.FindControl("txtRequirement");
 
-                            // Add this test to our DataTable
                             DataRow dr = selectedTests.NewRow();
                             dr["ReportID"] = lblReportID.Text;
-                            dr["ReportName"] = chkTest.Text; // Get name from checkbox text
+                            dr["ReportName"] = chkTest.Text;
                             dr["TestMethod"] = txtMethod.Text;
                             dr["Remarks"] = txtRemarks.Text;
                             dr["Part"] = txtPart.Text;
@@ -590,10 +584,8 @@ namespace LIMS
                         }
                     }
 
-                    // Store selected tests in Session for processing
                     Session["DT"] = selectedTests;
 
-                    // Now process the selected tests
                     if (Session["DT"] != null)
                     {
                         int InquiryId = Convert.ToInt32(Request.QueryString["ID"].ToString());
@@ -602,199 +594,87 @@ namespace LIMS
 
                         DataTable dt = (DataTable)Session["DT"];
 
-
                         foreach (DataRow dr in dt.Rows)
                         {
-                            // Set common properties
-
                             _cm.customerRequestId = RequestId;
                             _cm.inquiryId = Convert.ToInt32(hdInquiryId.Value);
-                            _cm.sampleName = txtsamplename1.Text; // samplename
-                            _cm.SampleType = ddltype.SelectedItem.Text; //type
-                            _cm.batchNo = txtbrand.Text; // brand 
+                            _cm.sampleName = txtsamplename1.Text;
+                            _cm.SampleType = ddltype.SelectedItem.Text;
+                            _cm.batchNo = txtbrand.Text;
                             _cm.testMethod = dt.Columns.Contains("TestMethod") ? dr["TestMethod"].ToString() : "";
                             _cm.ReportID = dr["ReportID"].ToString();
                             _cm.ReportName = dr["ReportName"].ToString();
-                            _cm.sizeOfSample = txtsize.Text; //size
-                            _cm.voltage = txtvoltage.Text; // voltage
+                            _cm.sizeOfSample = txtsize.Text;
+                            _cm.voltage = txtvoltage.Text;
                             _cm.remarks = dt.Columns.Contains("Remarks") ? dr["Remarks"].ToString() : "";
                             _cm.part = dt.Columns.Contains("Part") ? dr["Part"].ToString() : "";
                             _cm.requirement = dt.Columns.Contains("Requirement") ? dr["Requirement"].ToString() : "";
                             _cm.CRFID = 1;
-                            //_cm.sampleId = _cm.AddSampleDetails(_cm);
                             _cm.departmentID = DepartmentID;
-
-                            // Assign CloneCRFSampleID before adding details
                             _cm.CloneCRFSampleID = CloneCRFSampleID;
 
+                            // CustomerCRFSampleDetails
                             _cm.AddCustomerCRFSampleDetailsMechanical(_cm);
-                            _cm.inquiryStatusId = 6; // CRF Received
+                            _cm.inquiryStatusId = 6;   // CRF Received
                             _cm.UpdateInquiryStatus(_cm);
 
-
+                            // CRFSampleDetails
                             _cm.AddCRFSampleDetailsMechanical(_cm);
-                            _cm.inquiryStatusId = 28; // CRF Finalized
+                            _cm.inquiryStatusId = 21;  // CRF Approved
                             _cm.UpdateInquiryStatus(_cm);
-
-                            //add data into Allocation 
-                            _cm.AddAllocationDetails_CRFmechanical(_cm);
                         }
-                        // Generate CloneCRFSampleID before the loop
-                        CloneCRFSampleID = _cm.AddCRFClone(_cm); // updating CRFCloneList
 
+                        // CRFCloneList
+                        CloneCRFSampleID = _cm.AddCRFClone(_cm);
                     }
 
-                    // Final CRF status update (outside loop)
+                    // Update CloneCRFSampleID in CRFSampleDetails
                     _cm.CloneCRFSampleID = CloneCRFSampleID;
-                    _cm.UpdateCloneCRFSampleid(_cm); // updating CloneCRFSampleID in CRFSampleDetails Table
-                    _cm.CRFStatusID = 14; // Sample Accepted By Sample Management
-                    _cm.UpdateCRFStatus(_cm);
+                    _cm.UpdateCloneCRFSampleid(_cm);
 
-                    // Store selected tests in Session for processing
-                    Session["DT"] = selectedTests;
-
-                    // Get organization prefix for Sample ID generation
-                    string prefix = "";
-                    DataTable dtOrg = _cm.GetOrganizationDetails();
-                    if (dtOrg.Rows.Count > 0)
-                    {
-                        prefix = dtOrg.Rows[0]["PrefixSample"].ToString();
-                    }
-
-                    // Generate Sample ID components
-                    string sYear = DateTime.Now.AddHours(12.5).ToString("yy");
-                    string sMonth = DateTime.Now.AddHours(12.5).ToString("MM");
-                    string SampleIDSeries = "";
-
-                    DataTable dtSample = _cm.getLastSampleID();
-                    if (dtSample.Rows.Count > 0)
-                    {
-                        string LastSampleID = dtSample.Rows[0]["sampleIDSeries"].ToString();
-                        string[] TestReportString = LastSampleID.Split('/');
-                        int lastItem = Convert.ToInt32(TestReportString[1].Substring(TestReportString[1].Length - 4));
-
-                        // Check year change. Reset series to '0001'
-                        string midTerm = TestReportString[1].Substring(0, 2);
-                        if (midTerm.Substring(0, 2) != sYear)
-                        {
-                            SampleIDSeries = prefix + sYear + sMonth + "0001";
-                        }
-                        else
-                        {
-                            int nextItem = lastItem + 1;
-                            SampleIDSeries = prefix + sYear + sMonth + nextItem.ToString().PadLeft(4, '0');
-                        }
-                    }
-                    else
-                    {
-                        SampleIDSeries = prefix + sYear + sMonth + "0001";
-                    }
-
-                    // Generate a Sample UID
-                    int SampleUId = new Random().Next(10000000, 99999999);
-
-                    // Set sample details
-                    _cm.SamplingMethod = "";
-                    _cm.place_of_inspection = "";
-                    _cm.receiver = "";
-                    _cm.rr_no = "";
-                    _cm.rr_date = "";
-                    _cm.rr_quantity = "";
-                    _cm.stack_quality = "";
-                    _cm.vessel_name = "";
-                    _cm.cargo_description = "";
-                    _cm.loaded_quantity = "";
-                    _cm.mode_of_transport = "";
-                    _cm.no_of_trucks = "";
-                    _cm.place_of_inspection = "";
-                    _cm.receiver = "";
-                    _cm.Humidity = "";
-                    _cm.sampleId = SampleUId;
-                    _cm.sampleID = SampleResultId;
-                    _cm.sampleIDSeries = SampleIDSeries;
-                    _cm.sampleConditionRemarks = "From CRF";
-                    _cm.date_of_loading = DateTime.Now;
-                    _cm.receivedDate = DateTime.Now;
-
-
-                    _cm.sampleId = _cm.AddSampleDetailsMechanical(_cm);
-                    _cm.inquiryStatusId = 14; // Sample Accepted by SM
-                    _cm.sampleStatusID = 14;//Sample Accepted By Sample Management
-                    _cm.updateSampleStatus(_cm);
-                    _cm.UpdateInquiryStatus(_cm);
-
-                    _cm.sampleID = _cm.sampleId;
-                    _cm.sampleHistory = "[" + _cm.sampleId + "]";
-
-                    //Updating SampleId in Allocation & customerinquiry Table
-                    _cm.UpdateAllocationSampleid_mechanical(_cm);
-                    _cm.UpdateCustomerinquirySampleid_mechanical(_cm);
-
-                    // Retrieve CustomerCRFSampleID from database
+                    // Link CustomerCRFSampleID in CRFCloneList
                     DataTable dt1 = _cm.GetCustomerCRFSampleID(_cm);
-
                     if (dt1 != null && dt1.Rows.Count > 0)
                     {
                         _cm.CustomerCRFSampleID = Convert.ToInt32(dt1.Rows[0]["CustomerCRFSampleId"]);
                     }
-                    _cm.CloneCRFSampleID = CloneCRFSampleID;
                     _cm.UpdateCRFCloneList_mechanical(_cm);
-
-                    // Check ViewState for uploaded file
-                    if (ViewState["UploadedFileName"] != null)
-                    {
-                        try
-                        {
-                            string fileName = ViewState["UploadedFileName"].ToString();
-                            int sampleId = _cm.sampleId; // You already set this above
-                            int enquiryId = Convert.ToInt32(hdInquiryId.Value);
-
-                            // Save file to disk
-                            string uploadDirectory = Server.MapPath("~/SampleImages/");
-                            if (!Directory.Exists(uploadDirectory))
-                            {
-                                Directory.CreateDirectory(uploadDirectory);
-                            }
-
-                            // Save the actual file now
-                            FileUpload fileUpload = FileUpload; // Reference the original control
-                            string filePath = Path.Combine(uploadDirectory, fileName);
-                            fileUpload.SaveAs(filePath);
-
-                            string createdDate = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss.fff");
-
-                            // Dump into database
-                            SaveSampleImage(sampleId, fileName, createdDate, enquiryId);
-                        }
-                        catch (Exception ex)
-                        {
-                            ScriptManager.RegisterClientScriptBlock(this, this.GetType(), "error",
-                                "alert('Error uploading image file: " + ex.Message + "');", true);
-                        }
-                    }
-
+                    _cm.CRFStatusID = 28;  // CRF Finalized
+                    _cm.UpdateCRFStatus(_cm);
                     ClearAll();
                     Response.Redirect("CreateRequestCustomerFM_Mechanical.aspx?ID=" + Session["InquiryID"] + "&r=1");
-
                 }
                 else
                 {
                     ScriptManager.RegisterClientScriptBlock(this, this.GetType(), "notify", "alert('Please select a contact person.')", true);
                 }
-
             }
         }
-
         protected void btnUploadImage_Click(object sender, EventArgs e)
         {
             if (FileUpload.HasFile)
             {
-                // Store just the filename (not uploading yet)
-                string fileName = Path.GetFileName(FileUpload.FileName);
+                string ext = Path.GetExtension(FileUpload.FileName).ToLower();
+                string[] allowed = { ".jpg", ".jpeg", ".png", ".gif", ".bmp" };
+                if (!allowed.Contains(ext))
+                {
+                    lblImageStatus.ForeColor = System.Drawing.Color.Red;
+                    lblImageStatus.Text = "Only image files are allowed.";
+                    return;
+                }
+
+                string uploadDirectory = Server.MapPath("~/SampleImages/");
+                if (!Directory.Exists(uploadDirectory))
+                {
+                    Directory.CreateDirectory(uploadDirectory);
+                }
+
+                string fileName = "ENQ" + hdInquiryId.Value + "_" + DateTime.Now.ToString("yyyyMMddHHmmss") + ext;
+                FileUpload.SaveAs(Path.Combine(uploadDirectory, fileName));
+
                 ViewState["UploadedFileName"] = fileName;
-
-
-                lblImageStatus.Text = "Image uploaded successfully: " + fileName;
+                lblImageStatus.ForeColor = System.Drawing.Color.Green;
+                lblImageStatus.Text = "Image uploaded successfully: " + Path.GetFileName(FileUpload.FileName);
             }
             else
             {
@@ -883,111 +763,26 @@ namespace LIMS
         }
 
         private List<CustomerTestInfo> _crfCustomerTestInfo = null;
-        
-        private List<CustomerTestInfo> GetCRFCustomerTestInfo(int customerID)
-        {
-            List<CustomerTestInfo> testInfoList = new List<CustomerTestInfo>();
 
-            using (SqlConnection conn = new SqlConnection(ConfigurationManager.ConnectionStrings["CM"].ConnectionString))
-            {
-                conn.Open();
-
-                string query = "SELECT TestList, Remarks, Part, Requirement FROM CustomerInquiry WHERE InquiryId = @CustomerID";
-
-                using (SqlCommand cmd = new SqlCommand(query, conn))
-                {
-                    cmd.Parameters.AddWithValue("@CustomerID", customerID);
-
-                    using (SqlDataReader reader = cmd.ExecuteReader())
-                    {
-                        while (reader.Read())
-                        {
-                            // Skip NULL TestList values
-                            if (!reader.IsDBNull(reader.GetOrdinal("TestList")))
-                            {
-                                string testListValue = reader["TestList"].ToString();
-                                string remarks = reader.IsDBNull(reader.GetOrdinal("Remarks")) ? "" : reader["Remarks"].ToString();
-                                string part = reader.IsDBNull(reader.GetOrdinal("Part")) ? "" : reader["Part"].ToString();
-                                string requirement = reader.IsDBNull(reader.GetOrdinal("Requirement")) ? "" : reader["Requirement"].ToString();
-
-                                // If the value contains commas, it's a comma-separated list
-                                if (testListValue.Contains(","))
-                                {
-                                    string[] testIds = testListValue.Split(',');
-
-                                    // Split the other fields if they also contain commas
-                                    string[] remarksList = remarks.Contains(",") ? remarks.Split(',') : new string[] { remarks };
-                                    string[] partsList = part.Contains(",") ? part.Split(',') : new string[] { part };
-                                    string[] requirementsList = requirement.Contains(",") ? requirement.Split(',') : new string[] { requirement };
-
-                                    for (int i = 0; i < testIds.Length; i++)
-                                    {
-                                        if (int.TryParse(testIds[i].Trim(), out int id))
-                                        {
-                                            string testRemark = (i < remarksList.Length) ? remarksList[i].Trim() : "";
-                                            string testPart = (i < partsList.Length) ? partsList[i].Trim() : "";
-                                            string testRequirement = (i < requirementsList.Length) ? requirementsList[i].Trim() : "";
-
-                                            testInfoList.Add(new CustomerTestInfo
-                                            {
-                                                TestId = id,
-                                                Remarks = testRemark,
-                                                Part = testPart,
-                                                Requirement = testRequirement
-                                            });
-                                        }
-                                    }
-                                }
-                                // Otherwise, try to parse it as a single integer
-                                else if (int.TryParse(testListValue, out int id))
-                                {
-                                    testInfoList.Add(new CustomerTestInfo
-                                    {
-                                        TestId = id,
-                                        Remarks = remarks,
-                                        Part = part,
-                                        Requirement = requirement
-                                    });
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            return testInfoList;
-        }
-        private int GetCustomerIDFromUrl()
-        {
-            // Extract customer ID from the URL
-            if (Request.QueryString["ID"] != null)
-            {
-                return Convert.ToInt32(Request.QueryString["ID"]);
-            }
-            return 0; // Default or error value
-        }
         protected void ddlservicerequired_SelectedIndexChanged(object sender, EventArgs e)
         {
-            // Get selected value directly from the RadioButtonList
-            string selectedService = radServiceRequired.SelectedValue;
-            BindDeliveryDate(selectedService);
+            if (radServiceRequired.SelectedIndex != -1)
+            {
+                BindDeliveryDate(radServiceRequired.SelectedItem.Text);
+            }
         }
+
         private void BindDeliveryDate(string service)
         {
             int days = 0;
 
-            // Determine days based on selected service
-            switch (service)
+            switch (service.Trim().ToLower())
             {
-                case "Regular":
-                    days = 8;
-                    break;
-                case "Express":
-                    days = 5;
-                    break;
-                case "Urgent":
-                    days = 3;
-                    break;
+                case "regular": days = 8; break;
+                case "express": days = 5; break;
+                case "urgent": days = 3; break;
+                case "one day": days = 1; break;
+                case "same day": days = 0; break;
             }
 
             // Initial approximate delivery date

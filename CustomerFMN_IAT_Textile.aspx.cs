@@ -349,6 +349,11 @@ namespace LIMS
                 }
             }
 
+            //change customer inquiry Status to CRF Received
+            _cm.inquiryStatusId = 6;
+            _cm.inquiryId = Convert.ToInt32(hdInquiryId.Value);
+            _cm.UpdateInquiryStatus(_cm);
+
             Response.Redirect("CreateRequestCustomerFM_Textile.aspx?ID=" + inquiryId);
         }
 

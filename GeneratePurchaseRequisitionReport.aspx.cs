@@ -200,7 +200,7 @@ namespace LIMS
                                 }
                                 break;
                             case "Tier-4":
-                                PRStatus = "1015";
+                                PRStatus = "1015,1016";
                                 dtApproval = _cm.GetPRHistory(prId, PRStatus);
                                 if (dtApproval.Rows.Count > 0)
                                 {

@@ -63,7 +63,7 @@ namespace LIMS
                 {
                     ddlAllocate.DataSource = dt3;
                     ddlAllocate.DataTextField = "EmployeeName";
-                    ddlAllocate.DataValueField = "ID";
+                    ddlAllocate.DataValueField = "ID1";
                     ddlAllocate.DataBind();
                     ddlAllocate.Items.Insert(0, new ListItem("Select Employee", "0"));
                 }
@@ -136,7 +136,7 @@ namespace LIMS
                 }
 
                 HyperLink hypAllocation = (e.Row.FindControl("hypAllocation") as HyperLink);
-
+                 
                 if (lblEmployeeID != null && !string.IsNullOrEmpty(lblEmployeeID.Text))
                 {
                     ListItem item = ddlAllocatedTo.Items.FindByValue(lblEmployeeID.Text);

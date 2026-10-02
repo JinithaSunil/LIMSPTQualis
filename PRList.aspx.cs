@@ -119,7 +119,7 @@ namespace LIMS
                         inner join PurchaseRequisitionStatus ps on ps.StatusID = pr.StatusID
                         inner JOIN EmployeeDepartment d ON d.EmployeeDepartmentID = pr.DepartmentID
                         where pr.PRID in(
-                        select distinct PRID from PRHistory ph
+                        select distinct pd.PRID from PRHistory ph
                         inner join PurchaseRequisitionDetails pd on ph.PurchaseRequisitionDetailsID = pd.PurchaseRequisitionID
                         where ph.employeeid=@EmployeeID and RoleID=@RoleID)";
 

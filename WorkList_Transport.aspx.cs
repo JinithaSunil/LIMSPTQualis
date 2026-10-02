@@ -113,21 +113,21 @@ namespace LIMS
                             break;
 
                         case 3: // Lab Tech
-                            query = @"SELECT AllocatedEmployeeID FROM Employees WHERE ID = " + EmployeeID;
+                            query = @"SELECT * FROM Employees WHERE ID = " + EmployeeID;
                             DataTable empDt = _cm.GetDataUsingQuery(query);
                             Console.WriteLine("Employee Query: " + query);
                             Console.WriteLine("Employee rows: " + empDt.Rows.Count);
 
                             if (empDt.Rows.Count > 0)
                             {
-                                var allocEmpId = empDt.Rows[0]["AllocatedEmployeeID"].ToString();
+                                var allocEmpId = empDt.Rows[0]["ID"].ToString();
                                 Console.WriteLine("AllocatedEmployeeID: " + allocEmpId);
 
                                 query = @"SELECT DISTINCT sd.sampleidseries FROM SampleDetails sd
                     INNER JOIN crfclonelist c ON c.sampleid = sd.id
                     INNER JOIN CRFSampleDetails csd ON csd.InquiryId = c.EnquiryID
                     INNER JOIN ReportList r ON r.ReportID = csd.ReportID
-                    WHERE sd.SampleStatus IN (19)
+                    WHERE sd.SampleStatus IN (19,1005)
                       AND sd.OrganizationID = 1
                       AND YEAR(sd.created) = '" + year + @"'
                       AND MONTH(sd.created) = '" + month + @"'
@@ -302,47 +302,6 @@ namespace LIMS
                 }
             }
 
-            //if (e.CommandName == "AddTestResults")
-            //{
-            //    string url = "";
-            //    rowIndex = int.Parse(e.CommandArgument.ToString());
-            //    sampleID = (int)this.gvWorkList.DataKeys[rowIndex]["ID"];
-            //    CloneCRFSampleID = (int)this.gvWorkList.DataKeys[rowIndex]["CloneCRFSampleID"];
-            //    int InquiryID = (int)this.gvWorkList.DataKeys[rowIndex]["InquiryID"];
-            //    int ReportId = (int)this.gvWorkList.DataKeys[rowIndex]["ReportID"];
-
-            //    GridViewRow gvRow = gvWorkList.Rows[rowIndex];
-
-            //    // Get the report name from either the database or the gridview
-            //    string ReportName = "";
-            //    Label lblReportName = gvRow.FindControl("lblReportName") as Label;
-            //    Label lblCodefile = gvRow.FindControl("lblCodefile") as Label;
-            //    if (lblReportName != null && !string.IsNullOrEmpty(lblReportName.Text))
-            //    {
-            //        ReportName = lblReportName.Text;
-            //    }
-            //    else
-            //    {
-            //        // Fallback to database lookup
-            //        DataTable dtReport = _cm.GetReportFormat(InquiryID);
-            //        if (dtReport.Rows.Count > 0)
-            //        {
-            //            ReportName = dtReport.Rows[0]["ReportName"].ToString();
-            //        }
-            //    }
-
-            //    Session["sampleID"] = sampleID;
-            //    Session["CloneCRFSampleID"] = CloneCRFSampleID;
-            //    url = lblCodefile.Text + "?s=" + sampleID + "&r=" + ReportId;
-
-            //    StringBuilder sb = new StringBuilder();
-            //    sb.Append("<script type = 'text/javascript'>");
-            //    sb.Append("window.open('");
-            //    sb.Append(url);
-            //    sb.Append("');");
-            //    sb.Append("</script>");
-            //    ClientScript.RegisterStartupScript(this.GetType(), "script", sb.ToString());
-            //}
             if (e.CommandName == "AddTestResults")
             {
                 string url = "";
@@ -354,7 +313,7 @@ namespace LIMS
 
                 GridViewRow gvRow = gvWorkList.Rows[rowIndex];
 
-                // Get the report name from either the database or the gridview
+                // Get the report name from either the database or the gridview //
                 string ReportName = "";
                 Label lblReportName = gvRow.FindControl("lblReportName") as Label;
 
@@ -374,15 +333,12 @@ namespace LIMS
 
                 Session["sampleID"] = sampleID;
                 Session["CloneCRFSampleID"] = CloneCRFSampleID;
-
-                // Build URL to ProductGrouping.aspx with sampleID and reportID
-                //
-
+                
                 string sample_ID = sampleID.ToString();
                 string encodedEventID = Convert.ToBase64String(Encoding.UTF8.GetBytes(sample_ID));
                 string Report_Id = ReportId.ToString();
                 string encodedEventID2 = Convert.ToBase64String(Encoding.UTF8.GetBytes(Report_Id));
-                url = string.Format($"Transport.aspx?s={encodedEventID}&r={encodedEventID2}");
+                url = string.Format($"UploadTransport.aspx?s={sample_ID}&r={Report_Id}");
 
 
 
@@ -462,5 +418,7 @@ namespace LIMS
         {
             BindWorkList();
         }
+
+
     }
 }

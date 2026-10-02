@@ -109,6 +109,7 @@
                                                     <br />
                                                     <b>Vendor Name : </b>
                                                     <asp:Label runat="server" ID="lblVendorName"></asp:Label>
+                                                    <asp:HiddenField ID="hdVendorID" runat="server" />
                                                     <br />
                                                     <b>Vendor Company : </b>
                                                     <asp:Label runat="server" ID="lblVendorCompany"></asp:Label>
@@ -138,7 +139,8 @@
                                     <div class="row mt-4 mb-4">
                                         <div class="table-responsive">
                                             <asp:GridView ID="GridView1" runat="server" AutoGenerateColumns="False" CssClass="table table-bordered"
-                                                HeaderStyle-CssClass="gridview-header" DataKeyNames="IT_Id">
+                                                HeaderStyle-CssClass="gridview-header" DataKeyNames="IT_Id" ShowFooter="true"
+                                                OnRowDataBound="GridView1_RowDataBound" >
                                                 <Columns>
 
                                                     <asp:TemplateField HeaderText="#">
@@ -148,23 +150,17 @@
                                                     </asp:TemplateField>
                                                     <asp:BoundField DataField="ItemCode" HeaderText="Item Code" SortExpression="ItemCode" />
                                                     <asp:BoundField DataField="ItemName" HeaderText="Item Name" SortExpression="ItemName" />
-                                                    <asp:BoundField DataField="IT_OrderedQty" HeaderText="Order Qty." SortExpression="OrderQty" />
+                                                    <asp:BoundField DataField="IT_OrderedQty" HeaderText="Order Qty." SortExpression="OrderQty" ItemStyle-HorizontalAlign="Center"  DataFormatString="{0:0}" />
                                                     <%--<asp:BoundField DataField="IT_PreviousReceivedQty" HeaderText="Pre.Rec.Qty.(Total)" />--%>
                                                     <%--<asp:BoundField DataField="IT_PreviousShortFall" HeaderText="Pre.Shortfall (Total)" />--%>
-                                                    <asp:BoundField DataField="IT_ReceivedQty" HeaderText="Received Qty." SortExpression="PoReceivedQty" />
+                                                    <asp:BoundField DataField="IT_ReceivedQty" HeaderText="Received Qty." SortExpression="PoReceivedQty" ItemStyle-HorizontalAlign="Center" DataFormatString="{0:0}"/>
                                                    <%-- <asp:BoundField DataField="IT_AcceptedQty" HeaderText="Accepted Qty." SortExpression="PoReceivedQty" />
                                                     <asp:BoundField DataField="IT_RejectedQty" HeaderText="Rejected Qty." SortExpression="PoReceivedQty" />
                                                     <asp:BoundField DataField="IT_ShortFall" HeaderText="Shortfall" />--%>
-                                                    <asp:BoundField DataField="IT_BalanceQty" HeaderText="Balance Qty." SortExpression="PoBalanceQty" />
-                                                    <asp:BoundField DataField="IT_BasicPrice" HeaderText="Basic Price" SortExpression="PoBasicPrice" />
-                                                    <asp:BoundField DataField="Percentage" HeaderText="Tax(%)" SortExpression="Percentage" />
-
-                                                    <asp:TemplateField HeaderText="Total Price">
-                                                        <ItemTemplate>
-                                                            <%# String.Format("{0:0.00}", Convert.ToDecimal(Eval("IT_BasicPrice")) * Convert.ToDecimal(Eval("IT_AcceptedQty")) * (1 + Convert.ToDecimal(Eval("Percentage")) / 100)) %>
-                                                        </ItemTemplate>
-                                                    </asp:TemplateField>
-
+                                                    <asp:BoundField DataField="IT_BalanceQty" HeaderText="Balance Qty." SortExpression="PoBalanceQty" ItemStyle-HorizontalAlign="Center" DataFormatString="{0:0}"/>
+                                                    <asp:BoundField DataField="IT_BasicPrice" HeaderText="Basic Price" SortExpression="PoBasicPrice" ItemStyle-HorizontalAlign="Right" />
+                                                    <asp:BoundField DataField="Discount" HeaderText="Discount" ItemStyle-HorizontalAlign="Right"/>
+                                                    <asp:BoundField DataField="TotalAmount" HeaderText="Total" ItemStyle-HorizontalAlign="Right"/>
                                                 </Columns>
                                             </asp:GridView>
                                         </div>

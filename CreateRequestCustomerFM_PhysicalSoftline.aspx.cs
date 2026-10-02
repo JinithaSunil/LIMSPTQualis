@@ -34,7 +34,6 @@ namespace LIMS
             mailer objEmail = new mailer();
             StringReader sr = new StringReader(sb.ToString());
 
-
             string CustomerUID = "";
             string CustomerName = "";
             string Address = "";
@@ -302,8 +301,8 @@ namespace LIMS
 
 
                     // UPDATED EMAIL BODY PREPARATION
-                    string body = objEmail.PrepareMailBodyWith("TAF_PhysicalSoftline.html",
-                        "{InquiryNumber}", InquiryNumber,
+                    string body = objEmail.PrepareMailBodyWith("TAF_LED.html",
+                        "{RequestNo}", InquiryNumber,
                         "{CustomerName}", CustomerName,
                         "{Address}", Address,
                         "{ContactPerson}", ContactPerson,

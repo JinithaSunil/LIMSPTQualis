@@ -182,6 +182,8 @@ namespace LIMS
                     html = File.ReadAllText(HttpContext.Current.Server.MapPath("//TestAllocation/Allocation-" + Id + ".htm"));
                     divAllocation.InnerHtml = html;
                     GC.Collect();
+                    string url = "SampleList.aspx";
+                    Response.Write("<script> window.open( '" + url + "','_blank' ); </script>");
                 }
             }
             else

@@ -11,7 +11,7 @@ namespace LIMS
 {
 
 
-    public partial class CreateReportFromTemplate_HA
+    public partial class CreateReportFromTemplate_HomeAppliances
     {
 
         /// <summary>

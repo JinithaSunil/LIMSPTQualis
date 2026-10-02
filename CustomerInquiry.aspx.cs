@@ -244,21 +244,21 @@ namespace LIMS
                             ddlStandard.DataSource = null;
                             ddlStandard.DataBind();
                         }
-                        query = "Select * from CableType where CableTypeID in(" + CableType + ")";
-                        dt = _cm.GetTestCategoryDetails(query);
-                        if (dt.Rows.Count > 0)
-                        {
-                            ddlCableType.DataSource = dt;
-                            ddlCableType.DataTextField = "CableType";
-                            ddlCableType.DataValueField = "CableTypeID";
-                            ddlCableType.DataBind();
-                            ddlCableType.Items.Insert(0, new ListItem("Select Cable Type", ""));
-                        }
-                        else
-                        {
-                            ddlCableType.DataSource = null;
-                            ddlCableType.DataBind();
-                        }
+                        //query = "Select * from CableType where CableTypeID in(" + CableType + ")";
+                        //dt = _cm.GetTestCategoryDetails(query);
+                        //if (dt.Rows.Count > 0)
+                        //{
+                        //    ddlCableType.DataSource = dt;
+                        //    ddlCableType.DataTextField = "CableType";
+                        //    ddlCableType.DataValueField = "CableTypeID";
+                        //    ddlCableType.DataBind();
+                        //    ddlCableType.Items.Insert(0, new ListItem("Select Cable Type", ""));
+                        //}
+                        //else
+                        //{
+                        //    ddlCableType.DataSource = null;
+                        //    ddlCableType.DataBind();
+                        //}
                     }
 
                     string TestCategoryID = ddlTestCategory.SelectedValue;
@@ -386,22 +386,22 @@ namespace LIMS
                             ddlStandard.DataSource = null;
                             ddlStandard.DataBind();
                         }
-                        if ((ddlDepartment.SelectedValue != "4006")&& (ddlDepartment.SelectedValue != "2"))
+                        if ((ddlDepartment.SelectedValue != "4006")&& (ddlDepartment.SelectedValue != "2") && (ddlDepartment.SelectedValue != "4008") && (ddlDepartment.SelectedValue != "2"))
                         {
-                        query = "Select * from CableType where CableTypeID in(" + CableType + ")";
-                        dt = _cm.GetTestCategoryDetails(query);
-                        if (dt.Rows.Count > 0)
-                        {
-                            ddlCableType.DataSource = dt;
-                            ddlCableType.DataTextField = "CableType";
-                            ddlCableType.DataValueField = "CableTypeID";
-                            ddlCableType.DataBind();
-                            ddlCableType.Items.Insert(0, new ListItem("Select Cable Type", ""));
-                        }
-                        else
-                        {
-                            ddlCableType.DataSource = null;
-                            ddlCableType.DataBind();
+                            query = "Select * from CableType where CableTypeID in(" + CableType + ")";
+                            dt = _cm.GetTestCategoryDetails(query);
+                            if (dt.Rows.Count > 0)
+                            {
+                                ddlCableType.DataSource = dt;
+                                ddlCableType.DataTextField = "CableType";
+                                ddlCableType.DataValueField = "CableTypeID";
+                                ddlCableType.DataBind();
+                                ddlCableType.Items.Insert(0, new ListItem("Select Cable Type", ""));
+                            }
+                            else
+                            {
+                                ddlCableType.DataSource = null;
+                                ddlCableType.DataBind();
                             }
                         }
                         else
@@ -464,7 +464,7 @@ namespace LIMS
                 (ddlDepartment.SelectedValue == "4008") || //home appliances
                 (ddlDepartment.SelectedValue == "4014") ||   //LSSM, LSMK3, LSMKI, LVV
                 (ddlDepartment.SelectedValue == "3006") ||  //Electrical Accessories
-                (ddlDepartment.SelectedValue == "5020")  ||    //Physical Softline
+                (ddlDepartment.SelectedValue == "5020") ||    //Physical Softline
                 (ddlDepartment.SelectedValue == "2")     //Physical Softline
                 )
             {
@@ -531,7 +531,7 @@ namespace LIMS
                    !(ddlDepartment.SelectedValue == "4009") &&
                    !(ddlDepartment.SelectedValue == "4006") &&
                    !(ddlDepartment.SelectedValue == "4008") &&
-                   !(ddlDepartment.SelectedValue == "4014")&&
+                   !(ddlDepartment.SelectedValue == "4014") &&
                    !(ddlDepartment.SelectedValue == "2") &&
                   !(ddlDepartment.SelectedValue == "5020"))
                 {
@@ -590,10 +590,23 @@ namespace LIMS
                         _cm.inquiryStatusId = 1;
                         _cm.created = DateTime.Now;
                         _cm.employeeDepartmentID = Convert.ToInt32(ddlDepartment.SelectedValue);
-                      
+
                         if ((ddlProductSubGroup.SelectedIndex != -1) && (ddlProductSubGroup.SelectedIndex != 0))
                         {
                             _cm.subgroupid = Convert.ToInt32(ddlProductSubGroup.SelectedValue);
+                        }
+                        else if (ddlDepartment.SelectedValue == "4007")
+                        {
+                            // Electrical Cable & FO Lab: no sub group dropdown, take SubGroupID from productsubgroup by DepartmentID
+                            DataTable dtSubGroup = _cm.getProductCategories(ddlDepartment.SelectedValue);
+                            if (dtSubGroup != null && dtSubGroup.Rows.Count > 0)
+                            {
+                                _cm.subgroupid = Convert.ToInt32(dtSubGroup.Rows[0]["SubGroupID"]);
+                            }
+                            else
+                            {
+                                _cm.subgroupid = 0;
+                            }
                         }
                         else
                         {
@@ -853,7 +866,7 @@ namespace LIMS
                     divGroup.Visible = true;
 
                     divCategory.Visible = true;
-                    divStandard.Visible = false;                   
+                    divStandard.Visible = false;
                     divCableType.Visible = false;
                     divStandard.Visible = true;
                     //BindStandards(DepartmentID);
@@ -910,7 +923,7 @@ namespace LIMS
                     divStandard.Visible = false;
 
                     BindReportType(DepartmentID);
-                }                
+                }
                 else
                 {
                     divFormat.Visible = true;
@@ -1133,7 +1146,7 @@ namespace LIMS
             }
             else
             {
-                if ((ddlDepartment.SelectedIndex != 0)&& (ddlDepartment.SelectedIndex != -1))
+                if ((ddlDepartment.SelectedIndex != 0) && (ddlDepartment.SelectedIndex != -1))
                 {
                     BindCustomer(Convert.ToInt32(ddlDepartment.SelectedValue));
                 }

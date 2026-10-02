@@ -34,14 +34,15 @@ namespace LIMS
             DataTable dt = _cm.getQuotationNEW();
             if (dt.Rows.Count > 0)
             {
-                ViewState["GridData"] = dt;
                 lblRecords.Text = dt.Rows.Count.ToString();
                 gvQuotation.DataSource = dt;
                 gvQuotation.DataBind();
+                ViewState["dirState"] = dt;
+                ViewState["sortdr"] = "Asc";
             }
             else
             {
-                ViewState["GridData"] = null;
+                ViewState["dirState"] = null;
                 gvQuotation.DataSource = null;
                 gvQuotation.DataBind();
             }
@@ -51,14 +52,15 @@ namespace LIMS
             DataTable dt = _cm.getQuotationFilter(_cm);
             if (dt.Rows.Count > 0)
             {
-                ViewState["GridData"] = dt;
                 lblRecords.Text = dt.Rows.Count.ToString();
                 gvQuotation.DataSource = dt;
                 gvQuotation.DataBind();
+                ViewState["dirState"] = dt;
+                ViewState["sortdr"] = "Asc";
             }
             else
             {
-                ViewState["GridData"] = null;
+                ViewState["dirState"] = null;
                 gvQuotation.DataSource = null;
                 gvQuotation.DataBind();
             }
@@ -141,6 +143,7 @@ namespace LIMS
                     lnkInvoice.Visible = false;
                     lnkShowSO.Visible = false;
                     lnkShowInvoice.Visible = false;
+                   
                     if (quotationStatus == "Revised Quote" || quotationStatus == "Quotation New")
                     {
                         lnkEdit.Visible = true;
@@ -171,12 +174,7 @@ namespace LIMS
                         lnkSOgenerate.Visible = false;
                         lnkInvoice.Visible = false;
                         lnkShowSO.Visible = false;
-                        lnkShowInvoice.Visible = false;
-                        if (DepartmentID == 4015)
-                        {
-                            lnkProformaInvoice.Visible = true;
-                            lnkSOgenerate.Visible = true;
-                        }
+                        lnkShowInvoice.Visible = false;                       
                     }
                     else if (quotationStatus == "Revised Quote" || quotationStatus == "New")
                     {
@@ -189,6 +187,10 @@ namespace LIMS
                         {
                             lnkSOgenerate.Visible = true;
                         }
+                        else
+                        {
+                            lnkSOgenerate.Visible = false;
+                        }
                     }
                     else if (quotationStatus == "Quotation Accepted")
                     {
@@ -196,34 +198,66 @@ namespace LIMS
                         txtPONo.Visible = true;
                         txtPODate.Visible = true;
                         btnUploadRow.Visible = true;
-                        lnkSOgenerate.Visible = true;
-                        lnkInvoice.Visible = true;
+                        if (DepartmentID == 4015)
+                        {
+                            lnkProformaInvoice.Visible = true;
+                            lnkInvoice.Visible = true;
+                            lnkSOgenerate.Visible = true;
+                        }
+                        else
+                        {
+                            lnkProformaInvoice.Visible = false;
+                            lnkInvoice.Visible = false;
+                            lnkSOgenerate.Visible = false;
+                        }
                     }
                     else if (quotationStatus == "PO Received")
                     {
-                        lnkSOgenerate.Visible = true;
-                        lnkInvoice.Visible = true;
+                        if (DepartmentID == 4015)
+                        {
+                            lnkProformaInvoice.Visible = true;
+                            lnkInvoice.Visible = true;
+                            lnkSOgenerate.Visible = true;
+                        }
+                        else
+                        {
+                            lnkProformaInvoice.Visible = false;
+                            lnkInvoice.Visible = false;
+                            lnkSOgenerate.Visible = false;
+                        }
                     }
                     else if (quotationStatus == "Sales Order Generated")
                     {
-                        lnkShowSO.Visible = true;
-                        lnkProformaInvoice.Visible = true;
-                        lnkInvoice.Visible = true;
+                        if (DepartmentID == 4015)
+                        {
+                            lnkProformaInvoice.Visible = true;
+                            lnkInvoice.Visible = true;
+                            lnkSOgenerate.Visible = false;
+                        }
+                        else
+                        {
+                            lnkProformaInvoice.Visible = false;
+                            lnkInvoice.Visible = false;
+                            lnkSOgenerate.Visible = false;
+                        }
                         lnkEdit.Visible = false;
                         lnkSOgenerate.Visible = false;
-                        lnkShowInvoice.Visible = false;                        
+                        lnkShowInvoice.Visible = false;
                     }
                     else if (quotationStatus == "Invoice Generated")
                     {
                         lnkEdit.Visible = false;
-                        lnkSOgenerate.Visible = false;
-                        lnkInvoice.Visible = false;
-                        lnkShowSO.Visible = false;
-                        lnkShowInvoice.Visible = true;
                         if (DepartmentID == 4015)
                         {
-                            lnkProformaInvoice.Visible = true;
-                            lnkCoverLetter.Visible = true;
+                            lnkProformaInvoice.Visible = false;
+                            lnkInvoice.Visible = true;
+                            lnkSOgenerate.Visible = false;
+                        }
+                        else
+                        {
+                            lnkProformaInvoice.Visible = false;
+                            lnkInvoice.Visible = false;
+                            lnkSOgenerate.Visible = false;
                         }
                     }
                     else
@@ -234,14 +268,12 @@ namespace LIMS
                         lnkShowSO.Visible = false;
                         lnkShowInvoice.Visible = false;
                     }
-
                 }
             }
             else
             {
                 Response.Redirect("Login.aspx");
             }
-
         }
 
 
@@ -250,8 +282,19 @@ namespace LIMS
             if (e.CommandName == "Page")
                 return;
             string quotationMasterID = e.CommandArgument.ToString();
-            int index = Convert.ToInt32(((GridViewRow)((Control)e.CommandSource).NamingContainer).RowIndex);
+            //int index = Convert.ToInt32(((GridViewRow)((Control)e.CommandSource).NamingContainer).RowIndex);
+            int index;
 
+            if (!int.TryParse(e.CommandArgument.ToString(), out index))
+                return;
+
+            if (e.CommandName == "Edit")
+            {
+                Response.Redirect("QuotationEditPage.aspx?QuotationMasterID=" + quotationMasterID);
+            }
+
+            if (index < 0 || index >= gvQuotation.Rows.Count)
+                return;
             // Find FileUpload in that row
             GridViewRow row = gvQuotation.Rows[index];
             HiddenField hdDepartmentID = (HiddenField)row.FindControl("hdDepartmentID");
@@ -294,10 +337,7 @@ namespace LIMS
                 BindQuotation();
             }
 
-            if (e.CommandName == "Edit")
-            {
-                Response.Redirect("QuotationEditPage.aspx?QuotationMasterID=" + quotationMasterID);
-            }
+           
             if (e.CommandName == "SendQuote")
             {
                 _cm.QuotationStatusID = 5;//Quotation Sent
@@ -521,7 +561,7 @@ namespace LIMS
 
 
 
-       
+
 
         protected void radInv_SelectedIndexChanged(object sender, EventArgs e)
         {
@@ -543,6 +583,8 @@ namespace LIMS
                 lblRecords.Text = dt.Rows.Count.ToString();
                 gvQuotation.DataSource = dt;
                 gvQuotation.DataBind();
+                ViewState["dirState"] = dt;
+                ViewState["sortdr"] = "Asc";
             }
             else
             {
@@ -668,7 +710,7 @@ namespace LIMS
         {
             try
             {
-                DataTable dt = ViewState["GridData"] as DataTable;
+                DataTable dt = ViewState["dirState"] as DataTable;
 
                 if (dt == null || dt.Rows.Count == 0)
                     return;
@@ -742,6 +784,36 @@ namespace LIMS
             string search = txtSearch.Text;
             BindQuotation(search);
         }
+
+
+        protected void gvQuotation_Sorting(object sender, GridViewSortEventArgs e)
+        {
+            DataTable dt = ViewState["dirState"] as DataTable;
+
+            if (dt == null || dt.Rows.Count == 0)
+                return;
+
+            string column = e.SortExpression;
+            string direction = "ASC";
+
+            if (ViewState["SortColumn"] != null &&
+                ViewState["SortColumn"].ToString() == column)
+            {
+                direction = ViewState["SortDirection"].ToString() == "ASC"
+                    ? "DESC"
+                    : "ASC";
+            }
+
+            ViewState["SortColumn"] = column;
+            ViewState["SortDirection"] = direction;
+
+            DataView dv = new DataView(dt);
+            dv.Sort = "[" + column + "] " + direction;
+
+            gvQuotation.DataSource = dv;
+            gvQuotation.DataBind();
+        }
+
     }
 }
 

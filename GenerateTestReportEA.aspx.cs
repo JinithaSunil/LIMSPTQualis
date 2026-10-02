@@ -1,10 +1,8 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Configuration;
 using System.Data;
 using System.Data.SqlClient;
-using System.Linq;
-using System.Web;
+using System.Drawing;
 using System.Web.UI;
 using System.Web.UI.WebControls;
 
@@ -80,10 +78,10 @@ namespace LIMS
                                 {
                                     Console.WriteLine("Counts are equal – test completed.");
                                 }
-                                else
-                                {
-                                    Page.ClientScript.RegisterStartupScript(this.GetType(), "Scripts", "<script> alert('Some test records are pending for testing, so please test them first..'); setTimeout(function() { window.location = 'GenerateReport.aspx'; }, 10);</script>");
-                                }
+                                //else
+                                //{
+                                //    Page.ClientScript.RegisterStartupScript(this.GetType(), "Scripts", "<script> alert('Some test records are pending for testing, so please test them first..'); setTimeout(function() { window.location = 'GenerateReport.aspx'; }, 10);</script>");
+                                //}
 
                             }
                             //string message = "Fill Highlighted Fields.";
@@ -242,12 +240,132 @@ namespace LIMS
 
         private void BindSignatory()
         {
-            DataTable dt = _cm.GetAuthorizedSignatory();
+            int DepartmentID = Convert.ToInt32(Session["DeptID"].ToString());
+            DataTable dt = _cm.GetAuthorizedSignatory(DepartmentID);
             ddlSignatory.DataSource = dt;
-            ddlSignatory.DataTextField = "AuthorizedSignatoryName";
-            ddlSignatory.DataValueField = "AuthorizedSignatoryID";
+            ddlSignatory.DataTextField = "EmployeeName";
+            ddlSignatory.DataValueField = "ID";
             ddlSignatory.DataBind();
             ddlSignatory.Items.Insert(0, new ListItem("Select Signatory", ""));
+        }
+
+        protected void gvResults_RowEditing(object sender, GridViewEditEventArgs e)
+        {
+            gvResults.EditIndex = e.NewEditIndex;
+            string SampleId = Session["SampleId"].ToString();
+            this.BindResults(SampleId);
+        }
+
+        protected void gvResults_RowUpdating(object sender, GridViewUpdateEventArgs e)
+        {
+
+        }
+
+        protected void gvResults_RowCommand(object sender, GridViewCommandEventArgs e)
+        {
+            if (e.CommandName == "Update")
+            {
+                string SampleId = Session["SampleId"].ToString();
+                int index = int.Parse(e.CommandArgument.ToString());
+                int CRFSampleId = int.Parse(gvResults.DataKeys[index]["CRFSampleId"].ToString());
+
+                int rowIndex = int.Parse(e.CommandArgument.ToString());
+                DropDownList ddlStatus = (DropDownList)gvResults.Rows[rowIndex].Cells[0].FindControl("ddlStatus");
+                TextBox txtComments = (TextBox)gvResults.Rows[rowIndex].FindControl("txtComments");
+
+                if (ddlStatus.SelectedIndex != 0)
+                {
+                    if (txtComments.Text == "") { txtComments.BorderColor = Color.Red; }
+                    else
+                    {
+                        _cm.CRFSampleId = CRFSampleId;
+                        txtComments.BorderColor = Color.Empty;
+                        _cm.comments = txtComments.Text;
+                        _cm.UpdateCRFSampleDetailsComments(_cm);
+
+                        _cm.sampleStatusID = Convert.ToInt32(ddlStatus.SelectedValue);
+
+                        _cm.UpdateCRFSampleDetailsStatus(_cm);
+
+
+                        DataTable dtResultStatus = _cm.GetCRFListForTestResults(SampleId);
+                        if (dtResultStatus.Rows.Count == 1)
+                        {
+                            if (dtResultStatus.Rows[0]["SampleStatus"].ToString() == "1006")
+                            {
+                                btnSubmit.Visible = true;
+                                btnSave.Visible = false;
+                            }
+                            else
+                            {
+                                btnSave.Visible = true;
+                                btnSubmit.Visible = false;
+                            }
+                        }
+                        else
+                        {
+                            btnSave.Visible = true;
+                            btnSubmit.Visible = false;
+                        }
+                        gvResults.EditIndex = -1;
+                        this.BindResults(SampleId);
+                    }
+                }
+
+                else
+                {
+                    txtComments.BorderColor = Color.Empty;
+                    _cm.sampleStatusID = Convert.ToInt32(ddlStatus.SelectedValue);
+                    _cm.CRFSampleId = CRFSampleId;
+                    _cm.UpdateCRFSampleDetailsStatus(_cm);
+
+                    DataTable dtResultStatus = _cm.GetCRFListForTestResults(SampleId);
+                    if (dtResultStatus.Rows.Count == 1)
+                    {
+                        if (dtResultStatus.Rows[0]["SampleStatus"].ToString() == "1006")
+                        {
+                            btnSubmit.Visible = true;
+                        }
+                        else
+                        {
+                            btnSave.Visible = true;
+                        }
+                    }
+                    else
+                    {
+                        btnSave.Visible = true;
+                    }
+                    gvResults.EditIndex = -1;
+                    this.BindResults(SampleId);
+                }
+            }
+
+        }
+
+        protected void gvResults_RowCancelingEdit(object sender, GridViewCancelEditEventArgs e)
+        {
+            gvResults.EditIndex = -1;
+            string SampleId = Session["SampleId"].ToString();
+            this.BindResults(SampleId);
+        }
+
+        protected void btnSave_Click(object sender, EventArgs e)
+        {
+            string SampleId = Session["SampleId"].ToString();
+            DataTable dtClone = _cm.getCloneCRFIDFromSampleID(SampleId);
+            if (dtClone.Rows.Count > 0)
+            {
+                int CloneCRFSampleID = Convert.ToInt32(dtClone.Rows[0]["CloneCRFSampleID"].ToString());
+                //change CloneCRF status to 'Allocated'
+                _cm.CRFStatusID = 19;
+                _cm.CloneCRFSampleID = CloneCRFSampleID;
+                _cm.UpdateCRFStatus(_cm);
+
+                _cm.sampleStatusID = 19;//Allocated
+                _cm.sampleId = Convert.ToInt32(SampleId);
+                _cm.updateSampleStatus(_cm);
+            }
+            Response.Redirect("SampleList.aspx");
         }
 
         protected void btnSubmit_Click(object sender, EventArgs e)
@@ -259,183 +377,183 @@ namespace LIMS
                 string SampleId = Session["ID"].ToString();
                 int RoleID = Convert.ToInt32(Session["RoleID"].ToString());
 
-            if (RoleID == 1 || RoleID == 2)
-            {
-                if (txtTestReportNo.Text == "")
+                if (RoleID == 1 || RoleID == 2)
                 {
-                    txtTestReportNo.BorderColor = System.Drawing.Color.Red;
-                    flag = 1;
-                }
-                else
-                {
-                    txtTestReportNo.BorderColor = System.Drawing.Color.Empty;
-                }
-                if (txtAnalysisStartingDate.Text == "")
-                {
-                    txtAnalysisStartingDate.BorderColor = System.Drawing.Color.Red;
-                    flag = 1;
-                }
-                else
-                {
-                    txtAnalysisStartingDate.BorderColor = System.Drawing.Color.Empty;
-                }
-                if (txtAnalysisCompleteDate.Text == "")
-                {
-                    txtAnalysisCompleteDate.BorderColor = System.Drawing.Color.Red;
-                    flag = 1;
-                }
-                else
-                {
-                    txtAnalysisCompleteDate.BorderColor = System.Drawing.Color.Empty;
-                }
-
-                if (txtNameOfProduct.Text == "")
-                {
-                    txtNameOfProduct.BorderColor = System.Drawing.Color.Red;
-                    flag = 1;
-                }
-                else
-                {
-                    txtNameOfProduct.BorderColor = System.Drawing.Color.Empty;
-                }
-                if (txtTestRequired.Text == "")
-                {
-                    txtTestRequired.BorderColor = System.Drawing.Color.Red;
-                    flag = 1;
-                }
-                else
-                {
-                    txtTestRequired.BorderColor = System.Drawing.Color.Empty;
-                }
-
-                if (flag == 0)
-                {
-                    if (Session["OrganizationID"] != null)
+                    if (txtTestReportNo.Text == "")
                     {
-                        _cm.OrganizationID = Convert.ToInt32(Session["OrganizationID"].ToString());
-                        string TestReportNo = txtTestReportNo.Text;
-                        //check TestReportNo exists
-                        bool TestReportNoExists = false;
-                        {
-                            TestReportNoExists = _cm.checkTestReportNoExists(TestReportNo);
-                            string sampleID = ViewState["SampleID"].ToString();
-                            TestReportNo = _cm.generateReportNo(sampleID);
-                            txtTestReportNo.Text = TestReportNo;
-                        }
-                        _cm.sampleId = Convert.ToInt32(SampleId.ToString());
-                        _cm.ulrNo = "";
-                        _cm.reportNo = txtTestReportNo.Text.ToString();
-                        _cm.issueDate = DateTime.ParseExact(DateTime.Now.AddHours(12.5).ToString("dd/MM/yyyy"), "dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture);
-                        _cm.analysisStartingDate = DateTime.ParseExact(txtAnalysisStartingDate.Text, "dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture);
-                        _cm.analysisCompleteDate = DateTime.ParseExact(txtAnalysisCompleteDate.Text, "dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture);
-                        _cm.nameOfProduct = txtNameOfProduct.Text.ToString();
-                        _cm.dateOfMfg = txtDateOfMfg.Text.ToString();
-                        _cm.dateOfExp = txtDateOfExp.Text.ToString();
-                        _cm.sampleQuality = txtSampleQuality.Text.ToString();
-                        _cm.sampleCondition = txtSampleCondition.Text.ToString();
-                        _cm.testRequired = txtTestRequired.Text.ToString();
+                        txtTestReportNo.BorderColor = System.Drawing.Color.Red;
+                        flag = 1;
+                    }
+                    else
+                    {
+                        txtTestReportNo.BorderColor = System.Drawing.Color.Empty;
+                    }
+                    if (txtAnalysisStartingDate.Text == "")
+                    {
+                        txtAnalysisStartingDate.BorderColor = System.Drawing.Color.Red;
+                        flag = 1;
+                    }
+                    else
+                    {
+                        txtAnalysisStartingDate.BorderColor = System.Drawing.Color.Empty;
+                    }
+                    if (txtAnalysisCompleteDate.Text == "")
+                    {
+                        txtAnalysisCompleteDate.BorderColor = System.Drawing.Color.Red;
+                        flag = 1;
+                    }
+                    else
+                    {
+                        txtAnalysisCompleteDate.BorderColor = System.Drawing.Color.Empty;
+                    }
 
-                        DataTable dt2 = _cm.checkTestResultDetailsExist(_cm.sampleId);
-                        if (dt2.Rows.Count > 0)
+                    if (txtNameOfProduct.Text == "")
+                    {
+                        txtNameOfProduct.BorderColor = System.Drawing.Color.Red;
+                        flag = 1;
+                    }
+                    else
+                    {
+                        txtNameOfProduct.BorderColor = System.Drawing.Color.Empty;
+                    }
+                    if (txtTestRequired.Text == "")
+                    {
+                        txtTestRequired.BorderColor = System.Drawing.Color.Red;
+                        flag = 1;
+                    }
+                    else
+                    {
+                        txtTestRequired.BorderColor = System.Drawing.Color.Empty;
+                    }
+
+                    if (flag == 0)
+                    {
+                        if (Session["OrganizationID"] != null)
                         {
-                            TestResultId = Convert.ToInt32(dt2.Rows[0]["TestResultID"].ToString());
-                            _cm.ulrNo = txtUlrNo.Text;
-                            _cm.TestReportNo = txtTestReportNo.Text;
-                            _cm.UpdateTestResultDetailsChemical(_cm);
-                            //_cm.UpdateTestResultDetails(_cm);
-                            Session["TestResultId"] = dt2.Rows[0]["TestResultId"].ToString();
+                            _cm.OrganizationID = Convert.ToInt32(Session["OrganizationID"].ToString());
+                            string TestReportNo = txtTestReportNo.Text;
+                            //check TestReportNo exists
+                            bool TestReportNoExists = false;
+                            {
+                                TestReportNoExists = _cm.checkTestReportNoExists(TestReportNo);
+                                string sampleID = ViewState["SampleID"].ToString();
+                                TestReportNo = _cm.generateReportNo(sampleID);
+                                txtTestReportNo.Text = TestReportNo;
+                            }
+                            _cm.sampleId = Convert.ToInt32(SampleId.ToString());
+                            _cm.ulrNo = "";
+                            _cm.reportNo = txtTestReportNo.Text.ToString();
+                            _cm.issueDate = DateTime.ParseExact(DateTime.Now.AddHours(12.5).ToString("dd/MM/yyyy"), "dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture);
+                            _cm.analysisStartingDate = DateTime.ParseExact(txtAnalysisStartingDate.Text, "dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture);
+                            _cm.analysisCompleteDate = DateTime.ParseExact(txtAnalysisCompleteDate.Text, "dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture);
+                            _cm.nameOfProduct = txtNameOfProduct.Text.ToString();
+                            _cm.dateOfMfg = txtDateOfMfg.Text.ToString();
+                            _cm.dateOfExp = txtDateOfExp.Text.ToString();
+                            _cm.sampleQuality = txtSampleQuality.Text.ToString();
+                            _cm.sampleCondition = txtSampleCondition.Text.ToString();
+                            _cm.testRequired = txtTestRequired.Text.ToString();
+
+                            DataTable dt2 = _cm.checkTestResultDetailsExist(_cm.sampleId);
+                            if (dt2.Rows.Count > 0)
+                            {
+                                TestResultId = Convert.ToInt32(dt2.Rows[0]["TestResultID"].ToString());
+                                _cm.ulrNo = txtUlrNo.Text;
+                                _cm.TestReportNo = txtTestReportNo.Text;
+                                _cm.UpdateTestResultDetailsChemical(_cm);
+                                //_cm.UpdateTestResultDetails(_cm);
+                                Session["TestResultId"] = dt2.Rows[0]["TestResultId"].ToString();
+                            }
+                            else
+                            {
+                                TestResultId = _cm.AddTestResultDetailsLED(_cm);
+                                Session["TestResultId"] = TestResultId;
+                            }
+
+                            DataTable dtClone = _cm.getCloneCRFIDFromSampleID(SampleId);
+                            if (dtClone.Rows.Count > 0)
+                            {
+                                int CloneCRFSampleID = Convert.ToInt32(dtClone.Rows[0]["CloneCRFSampleID"].ToString());
+                                //change CloneCRF status to 'Ready to Print'
+                                _cm.CRFStatusID = 29;
+                                _cm.CloneCRFSampleID = CloneCRFSampleID;
+                                _cm.UpdateCRFStatus(_cm);
+
+                                _cm.sampleStatusID = 29;//Ready to Print
+                                _cm.sampleId = Convert.ToInt32(SampleId);
+                                _cm.updateSampleStatus(_cm);
+                                Response.Redirect("GenerateReport.aspx");
+                            }
+
                         }
                         else
                         {
-                            TestResultId = _cm.AddTestResultDetailsLED(_cm);
-                            Session["TestResultId"] = TestResultId;
+                            ScriptManager.RegisterClientScriptBlock(this, this.GetType(), "Notify", "alert('Fill highlighted fields');", true);
                         }
+                    }
+                }
+                else if (RoleID == 5)
+                {
+                    if (txtUlrNo.Text == "")
+                    {
+                        txtUlrNo.BorderColor = System.Drawing.Color.Red;
+                        flag = 1;
+                    }
+                    else
+                    {
+                        txtUlrNo.BorderColor = System.Drawing.Color.Empty;
+                    }
+                    if (txtIssueDate.Text == "")
+                    {
+                        txtIssueDate.BorderColor = System.Drawing.Color.Red;
+                        flag = 1;
+                    }
+                    else
+                    {
+                        txtIssueDate.BorderColor = System.Drawing.Color.Empty;
+                    }
+                    if (ddlSignatory.SelectedIndex == 0)
+                    {
+                        flag = 1;
+                        ddlSignatory.BorderColor = System.Drawing.Color.Red;
+                    }
+                    else
+                    {
+                        ddlSignatory.BorderColor = System.Drawing.Color.Empty;
+                    }
+                    SampleId = Session["SampleId"].ToString();
+                    if (flag == 0)
+                    {
+                        TestResultId = Convert.ToInt32(Session["TestResultID"].ToString());
+                        _cm.TestResultID = TestResultId;
+                        _cm.ulrNo = txtUlrNo.Text.ToString();
+                        _cm.ReportType = ddlReportType.SelectedItem.ToString();
+                        _cm.issueDate = DateTime.ParseExact(txtIssueDate.Text, "dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture);
+                        _cm.AuthorizedSignatoryID = Convert.ToInt32(ddlSignatory.SelectedValue);
+                        _cm.remarks = txtRemarks.Text;
+                        int status = _cm.UpdateTestResultDetailsMicro(_cm);
 
-                        DataTable dtClone = _cm.getCloneCRFIDFromSampleID(SampleId);
-                        if (dtClone.Rows.Count > 0)
+                        Session["SampleId"] = SampleId;
+                        Session["TestResultId"] = TestResultId;
+                        DataTable dtReport = _cm.GetReportFormat(Session["SampleId"].ToString());
+                        string ReportName = dtReport.Rows[0]["ReportName"].ToString();
+                        string ReportType = dtReport.Rows[0]["ReportType"].ToString();
+                        int ReportFormatID = Convert.ToInt32(dtReport.Rows[0]["ReportFormat"].ToString());
+                        if ((ReportType == "NABL") || (ReportType == "NABL_Cert_PDP") || (ReportType == "Non NABL") || (ReportType == "Pesticides"))
                         {
-                            int CloneCRFSampleID = Convert.ToInt32(dtClone.Rows[0]["CloneCRFSampleID"].ToString());
-                            //change CloneCRF status to 'Ready to Print'
-                            _cm.CRFStatusID = 29;
-                            _cm.CloneCRFSampleID = CloneCRFSampleID;
-                            _cm.UpdateCRFStatus(_cm);
-
-                            _cm.sampleStatusID = 29;//Ready to Print
-                            _cm.sampleId = Convert.ToInt32(SampleId);
-                            _cm.updateSampleStatus(_cm);
-                            Response.Redirect("GenerateReport.aspx");
+                            Response.Redirect("GenerateReport.aspx?ID=" + SampleId + "&TestResultID=" + TestResultId);
                         }
-
-                    }
-                    else
-                    {
-                        ScriptManager.RegisterClientScriptBlock(this, this.GetType(), "Notify", "alert('Fill highlighted fields');", true);
-                    }
-                }
-            }
-            else if (RoleID == 5)
-            {
-                if (txtUlrNo.Text == "")
-                {
-                    txtUlrNo.BorderColor = System.Drawing.Color.Red;
-                    flag = 1;
-                }
-                else
-                {
-                    txtUlrNo.BorderColor = System.Drawing.Color.Empty;
-                }
-                if (txtIssueDate.Text == "")
-                {
-                    txtIssueDate.BorderColor = System.Drawing.Color.Red;
-                    flag = 1;
-                }
-                else
-                {
-                    txtIssueDate.BorderColor = System.Drawing.Color.Empty;
-                }
-                if (ddlSignatory.SelectedIndex == 0)
-                {
-                    flag = 1;
-                    ddlSignatory.BorderColor = System.Drawing.Color.Red;
-                }
-                else
-                {
-                    ddlSignatory.BorderColor = System.Drawing.Color.Empty;
-                }
-                SampleId = Session["SampleId"].ToString();
-                if (flag == 0)
-                {
-                    TestResultId = Convert.ToInt32(Session["TestResultID"].ToString());
-                    _cm.TestResultID = TestResultId;
-                    _cm.ulrNo = txtUlrNo.Text.ToString();
-                    _cm.ReportType = ddlReportType.SelectedItem.ToString();
-                    _cm.issueDate = DateTime.ParseExact(txtIssueDate.Text, "dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture);
-                    _cm.AuthorizedSignatoryID = Convert.ToInt32(ddlSignatory.SelectedValue);
-                    _cm.remarks = txtRemarks.Text;
-                    int status = _cm.UpdateTestResultDetailsMicro(_cm);
-
-                    Session["SampleId"] = SampleId;
-                    Session["TestResultId"] = TestResultId;
-                    DataTable dtReport = _cm.GetReportFormat(Session["SampleId"].ToString());
-                    string ReportName = dtReport.Rows[0]["ReportName"].ToString();
-                    string ReportType = dtReport.Rows[0]["ReportType"].ToString();
-                    int ReportFormatID = Convert.ToInt32(dtReport.Rows[0]["ReportFormat"].ToString());
-                    if ((ReportType == "NABL") || (ReportType == "NABL_Cert_PDP") || (ReportType == "Non NABL") || (ReportType == "Pesticides"))
-                    {
-                        Response.Redirect("GenerateReport.aspx?ID=" + SampleId + "&TestResultID=" + TestResultId);
-                    }
-                    else if (ReportType == "Electrical Accessories")
-                    {
-                        Response.Redirect("CreateReportFromTemplate_EA.aspx?s=" + SampleId);
-                    }
-                    else
-                    {
-                        Page.ClientScript.RegisterStartupScript(this.GetType(), "Scripts", "<script> alert('Report Name Not Found!');</script>");
-                        ScriptManager.RegisterClientScriptBlock(this, this.GetType(), "Notify", "alert('Report Name Not Found!');", true);
+                        else if (ReportType == "Electrical Accessories")
+                        {
+                            Response.Redirect("CreateReportFromTemplate_EA.aspx?s=" + SampleId);
+                        }
+                        else
+                        {
+                            Page.ClientScript.RegisterStartupScript(this.GetType(), "Scripts", "<script> alert('Report Name Not Found!');</script>");
+                            ScriptManager.RegisterClientScriptBlock(this, this.GetType(), "Notify", "alert('Report Name Not Found!');", true);
+                        }
                     }
                 }
             }
-        }
             catch (Exception ex)
             {
                 string errorMessage = ex.Message.Replace("'", "\\'");
@@ -446,6 +564,7 @@ namespace LIMS
                 Page.ClientScript.RegisterStartupScript(this.GetType(), "Scripts", "<script> alert('Error : ' + '" + ex.Message.Replace("'", "\\'") + "'); </script>");
             }
         }
+
 
 
     }

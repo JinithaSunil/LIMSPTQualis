@@ -16,6 +16,7 @@
             margin-left: 0px;
             margin-right: 120px;
         }
+        .rblService input[type="radio"] { margin-right: 40px; }
     </style>
     <style type="text/css">
         .table th {
@@ -330,23 +331,24 @@
                                                 <div class="row clearfix">
                                                     <div class="col-sm-2">
                                                         <div class="form-group">
-                                                            <div class="form-line">
-                                                                Service Required:
-                                                            </div>
+                                                            <div class="form-line">Service Required:</div>
                                                         </div>
                                                     </div>
                                                     <div class="col-sm-4">
                                                         <div class="form-group">
                                                             <div class="form-line">
-                                                              <asp:RadioButtonList ID="radServiceRequired" runat="server" RepeatDirection="Horizontal" CssClass="rbl1"></asp:RadioButtonList>
+                                                                <asp:RadioButtonList ID="radServiceRequired" runat="server" RepeatDirection="Horizontal"
+                                                                    CssClass="rbl1 rblService" AutoPostBack="true"
+                                                                    OnSelectedIndexChanged="ddlservicerequired_SelectedIndexChanged">
+                                                                </asp:RadioButtonList>
                                                             </div>
                                                         </div>
                                                     </div>
+                                           <%--     </div>
+                                                <div class="row clearfix">--%>
                                                     <div class="col-sm-2">
                                                         <div class="form-group">
-                                                            <div class="form-line">
-                                                                Service Delivered By: 
-                                                            </div>
+                                                            <div class="form-line">Service Delivered By:</div>
                                                         </div>
                                                     </div>
                                                     <div class="col-sm-4">
@@ -357,7 +359,6 @@
                                                         </div>
                                                     </div>
                                                 </div>
-
                                                 <div class="row clearfix">
                                                     <div class="col-sm-2">
                                                         <div class="form-group">
@@ -751,7 +752,7 @@
                                                             <div class="form-line">
 
                                                                 <asp:Button ID="btnUploadImage" runat="server" Text="Upload" class="btn btn-primary" OnClick="btnUploadImage_Click" />
-                                                                
+
 
                                                             </div>
                                                         </div>
@@ -836,19 +837,19 @@
                                                             <asp:TemplateField HeaderText="Part" ItemStyle-Width="15%" ItemStyle-HorizontalAlign="Center">
                                                                 <HeaderStyle HorizontalAlign="Center" CssClass="text-center" />
                                                                 <ItemTemplate>
-                                                                    <asp:TextBox ID="txtPart" runat="server" Text='<%#Eval("Part") %>'  Style="text-align: center;"></asp:TextBox>
+                                                                    <asp:TextBox ID="txtPart" runat="server" Text='<%#Eval("Part") %>' Style="text-align: center;"></asp:TextBox>
                                                                 </ItemTemplate>
                                                             </asp:TemplateField>
                                                             <asp:TemplateField HeaderText="Requirement" ItemStyle-Width="15%" ItemStyle-HorizontalAlign="Center">
                                                                 <HeaderStyle HorizontalAlign="Center" CssClass="text-center" />
                                                                 <ItemTemplate>
-                                                                    <asp:TextBox ID="txtRequirement" runat="server" Text='<%#Eval("Requirement") %>'  Style="text-align: center;"></asp:TextBox>
+                                                                    <asp:TextBox ID="txtRequirement" runat="server" Text='<%#Eval("Requirement") %>' Style="text-align: center;"></asp:TextBox>
                                                                 </ItemTemplate>
                                                             </asp:TemplateField>
                                                             <asp:TemplateField HeaderText="Remarks" ItemStyle-Width="15%" ItemStyle-HorizontalAlign="Center">
                                                                 <HeaderStyle HorizontalAlign="Center" CssClass="text-center" />
                                                                 <ItemTemplate>
-                                                                    <asp:TextBox ID="txtRemarks" runat="server"  Text='<%#Eval("Remarks") %>' Style="text-align: center;"></asp:TextBox>
+                                                                    <asp:TextBox ID="txtRemarks" runat="server" Text='<%#Eval("Remarks") %>' Style="text-align: center;"></asp:TextBox>
                                                                 </ItemTemplate>
                                                             </asp:TemplateField>
 

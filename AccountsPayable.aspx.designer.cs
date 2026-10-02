@@ -177,6 +177,24 @@ namespace LIMS
         protected global::System.Web.UI.WebControls.HiddenField hdTotal;
 
         /// <summary>
+        /// hdPercentage control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.HiddenField hdPercentage;
+
+        /// <summary>
+        /// hdTotalVAT control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.HiddenField hdTotalVAT;
+
+        /// <summary>
         /// radFilter control.
         /// </summary>
         /// <remarks>

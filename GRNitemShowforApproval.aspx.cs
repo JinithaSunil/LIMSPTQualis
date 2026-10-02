@@ -27,6 +27,12 @@ namespace LIMS
         private int Year;
         DataAccessLayer dal = new DataAccessLayer();
         DAL.CM _cm = new DAL.CM();
+        private decimal grnSubTotal = 0;
+        private decimal grnPPN = 0;
+        private decimal grnTotal = 0;
+
+        // Get this from your PO
+        private decimal poPPNPercentage = 11;
         protected void Page_Load(object sender, EventArgs e)
         {
             Response.Cache.SetCacheability(HttpCacheability.NoCache);
@@ -58,6 +64,9 @@ namespace LIMS
                             byte[] decodedBytes2 = Convert.FromBase64String(Request.QueryString["PageData1"]);
                             string decodedEventListId2 = Encoding.UTF8.GetString(decodedBytes2);
 
+                            byte[] decodedBytes3 = Convert.FromBase64String(Request.QueryString["PageData2"]);
+                            string decodedEventListId3 = Encoding.UTF8.GetString(decodedBytes3);
+
                             lblPageID.Text = decodedEventListId;
                             lblPageID.Visible = false;
 
@@ -75,22 +84,32 @@ namespace LIMS
 
                             if (roleId == "1" || roleId == "7" || roleId == "15")
                             {
-                                List<GRNMasterData> response1 = dal.GRNDetailsShowNew();
-                                List<GRNMasterData> filteredData2 = response1.Where(item => item.GRN_NUMBER == lblPageData.Text).ToList();
-
-                                if (filteredData2.Count > 0)
+                                DataTable dt = dal.GRNDetailsShowNew(decodedEventListId3);
+                               
+                                if (dt.Rows.Count > 0)
                                 {
-                                    GRNMasterData selectedItem = filteredData2[0];
+                                    //GRNMasterData selectedItem = filteredData2[0];
 
-                                    lblVendorName.Text = selectedItem.VendorName?.ToString();
-                                    lblVendorCompany.Text = selectedItem.VendorCompanyName?.ToString();
-                                    lblPoNo.Text = selectedItem.GRN_PoNumber?.ToString();
-                                    lblGRNDate.Text = selectedItem.GRN_CreatedDateTime?.ToString();
-                                    lblPODate.Text = selectedItem.PO_CreatedDateTime.ToString();
-                                    gdPoId = selectedItem.GDITId;
+                                    lblVendorName.Text = dt.Rows[0]["VendorName"].ToString();
+                                    hdVendorID.Value = dt.Rows[0]["VendorID"].ToString();
+                                    lblVendorCompany.Text = "";// dt.Rows[0]["VendorCompanyName"].ToString();
+                                    lblPoNo.Text = dt.Rows[0]["GRN_PoNumber"].ToString();
+                                    lblGRNDate.Text = dt.Rows[0]["GRN_CreatedDateTime"].ToString();
+                                    lblPODate.Text = dt.Rows[0]["PO_CreatedDateTime"].ToString();
+                                    gdPoId = Convert.ToInt32(dt.Rows[0]["GDITId"]);
 
+                                    string poCurrency = "";
 
-                                    GridView1.DataSource = filteredData2;
+                                    DataTable dtPO = _cm.GetPODetails(gdPoId.ToString(),hdVendorID.Value);
+
+                                    if (dtPO.Rows.Count > 0)
+                                    {
+                                        poCurrency = dtPO.Rows[0]["Currency"].ToString().Trim().ToUpper();
+
+                                        ViewState["POCurrency"] = poCurrency;
+                                    }
+
+                                    GridView1.DataSource = dt;
                                     GridView1.DataBind();
                                 }
                                 else
@@ -531,6 +550,49 @@ namespace LIMS
             Response.Redirect("GRNShowforApproved.aspx");
         }
 
+        protected void GridView1_RowDataBound(object sender, GridViewRowEventArgs e)
+        {
+            if (e.Row.RowType == DataControlRowType.DataRow)
+            {
+                decimal totalAmount = 0;
 
+                object value = DataBinder.Eval(e.Row.DataItem, "TotalAmount");
+
+                if (value != DBNull.Value && value != null)
+                {
+                    decimal.TryParse(value.ToString(), out totalAmount);
+                }
+
+                grnSubTotal += totalAmount;
+            }
+
+            if (e.Row.RowType == DataControlRowType.Footer)
+            {
+                grnPPN = grnSubTotal * poPPNPercentage / 100;
+                grnTotal = grnSubTotal + grnPPN;
+
+                // Merge the first 8 cells
+                e.Row.Cells[0].ColumnSpan = 8;
+
+                for (int i = 1; i < 8; i++)
+                {
+                    e.Row.Cells[i].Visible = false;
+                }
+
+                e.Row.Cells[0].HorizontalAlign = HorizontalAlign.Right;
+
+                e.Row.Cells[0].Text =
+                    "<strong>Sub Total</strong><br/>" +
+                    "<strong>PPN (" + poPPNPercentage.ToString("0.##") + "%)</strong><br/>" +
+                    "<strong>Total</strong>";
+
+                e.Row.Cells[8].HorizontalAlign = HorizontalAlign.Right;
+
+                e.Row.Cells[8].Text =
+                    grnSubTotal.ToString("N2") + "<br/>" +
+                    grnPPN.ToString("N2") + "<br/>" +
+                    "<strong>" + grnTotal.ToString("N2") + "</strong>";
+            }
+        }
     }
 }

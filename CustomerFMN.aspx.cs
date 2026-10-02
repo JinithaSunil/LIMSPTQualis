@@ -30,8 +30,13 @@ namespace LIMS
                         if (inquiryStatus == 5)
                         {
                             int DepartmentID = Convert.ToInt32(dtInquiryStatus.Rows[0]["DepartmentID"].ToString());
-
-                            if (DepartmentID == 4)
+                            if (DepartmentID == 2)
+                            {
+                                string url = "CustomerFMN_Battery.aspx?ID=" + InquiryId;
+                                Response.Redirect(url);
+                            }
+                            else
+                                if (DepartmentID == 4)
                             {
                                 string url = "CustomerFMN_Chemical.aspx?ID=" + InquiryId;
                                 Response.Redirect(url);
@@ -759,6 +764,15 @@ namespace LIMS
         protected int checkFields()
         {
             int flag = 0;
+            if (txtSampleCount.Text == "")
+            {
+                txtSampleCount.BackColor = System.Drawing.Color.LightPink;
+                flag = 1;
+            }
+            else
+            {
+                txtSampleCount.BackColor = System.Drawing.Color.Empty;
+            }
             if (txtDateOfRequest.Text == "")
             {
                 txtDateOfRequest.BackColor = System.Drawing.Color.LightPink;
@@ -949,6 +963,7 @@ namespace LIMS
                     _cm.OrganizationID = Convert.ToInt32(Session["OrganizationID"].ToString());
                     if (ddlContactPerson.SelectedIndex != 0)
                     {
+                        _cm.SampleCount = Convert.ToInt32(txtSampleCount.Text);
                         _cm.ReportID = ddlReportFormat.SelectedValue;
                         _cm.inquiryId = Convert.ToInt32(hdInquiryId.Value);
                         _cm.UpdateReportType(_cm);
@@ -1035,6 +1050,7 @@ namespace LIMS
                         //change customer inquiry Status to CRF Received
                         _cm.inquiryStatusId = 6;
                         _cm.UpdateInquiryStatus(_cm);
+                        _cm.UpdateSampleCount(_cm);
 
 
                         ClearAll();

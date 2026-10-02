@@ -6,6 +6,15 @@
 <head runat="server">
     <title></title>
       <style>
+          
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            background: white;
+            font-family: Arial, sans-serif;
+            font-size: 12px;
+        }
       @font-face {
           font-family: 'SignatureFont';
           src: url('assets/fonts/GreatVibes-Regular.ttf') format('truetype');

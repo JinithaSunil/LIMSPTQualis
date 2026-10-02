@@ -28,23 +28,29 @@
                             <b>Reference</b>
                             <asp:TextBox ID="txtReference" runat="server" CssClass="form-control" Placeholder="Reference"></asp:TextBox>
                             <asp:HiddenField ID="hdPOID" runat="server" />
-                            <asp:HiddenField ID="hdInvoiceID" runat="server" />
+                            <asp:HiddenField ID="hdID" runat="server" />
+                            <asp:HiddenField ID="hdPaymentType" runat="server" />
                         </div>
                     </div>
                     <br />
                     <div class="row">
                         <div class="col-sm-3">
                             <b>Paid From:</b>
-                            <asp:DropDownList ID="ddlAccount" runat="server" CssClass="form-control"></asp:DropDownList>
+                            <asp:DropDownList ID="ddlCrAccount" runat="server" CssClass="form-control" OnSelectedIndexChanged="ddlCrAccount_SelectedIndexChanged" AutoPostBack="true"></asp:DropDownList>
+                            <asp:HiddenField ID="hdCOAAccountIDCr" runat="server" />
+                            <asp:HiddenField ID="hdCOAAccountCodeCr" runat="server" />
+                            <asp:HiddenField ID="hdCOAAccountNameCr" runat="server" />
                             <asp:HiddenField ID="hdPaymentMode" runat="server" />
                             <asp:HiddenField ID="hdAccountCode" runat="server" />
                             <asp:HiddenField ID="hdAccountID" runat="server" />
                         </div>
                         <div class="col-sm-3">
                             <b>Account</b>
-                            <asp:DropDownList ID="ddlCOAAccount" runat="server" CssClass="form-control" OnSelectedIndexChanged="ddlCOAAccount_SelectedIndexChanged" AutoPostBack="true"></asp:DropDownList>
+                            <asp:DropDownList ID="ddlDrAccount" runat="server" CssClass="form-control" OnSelectedIndexChanged="ddlDrAccount_SelectedIndexChanged" AutoPostBack="true"></asp:DropDownList>
                             <asp:DropDownList ID="ddlCOA" runat="server" CssClass="form-control" Visible="false"></asp:DropDownList>
-                            <asp:HiddenField ID="hdCOAAccountID" runat="server" />
+                            <asp:HiddenField ID="hdCOAAccountIDDr" runat="server" />
+                            <asp:HiddenField ID="hdCOAAccountCodeDr" runat="server" />
+                            <asp:HiddenField ID="hdCOAAccountNameDr" runat="server" />
                             <asp:HiddenField ID="hdAccountCategoryID" runat="server" />
                         </div>
                         <div class="col-sm-3">
@@ -101,12 +107,12 @@
                                         <b>Bank / Account#</b>
                                         <asp:TextBox ID="txtBankAccount" runat="server" CssClass="form-control"></asp:TextBox>
                                     </td>
-                               
+
                                     <td>
                                         <b>Cheque#</b>
                                         <asp:TextBox ID="txtChequeNo" runat="server" CssClass="form-control"></asp:TextBox>
                                     </td>
-                               
+
                                     <td>
                                         <b>Cheque Dt.</b><asp:TextBox ID="txtChequeDate" runat="server" TextMode="Date" CssClass="form-control"></asp:TextBox>
                                     </td>
@@ -130,7 +136,7 @@
                             <br />
 
                         </div>
-                      
+
                         <div class="col-sm-6">
                             <b>Notes</b>
                             <asp:TextBox ID="txtNotes" runat="server" CssClass="form-control" TextMode="MultiLine" Rows="4"></asp:TextBox>
@@ -151,10 +157,10 @@
                         </asp:TemplateField>
                         <asp:BoundField DataField="PaymentDate" HeaderText="Date" DataFormatString="{0:dd.MM.yyyy}" />
                         <asp:BoundField DataField="PayeeType" HeaderText="Payee Type" />
-                        <asp:BoundField DataField="AccountName" HeaderText="Paid From" />
+                        <asp:BoundField DataField="COAAccountNameCr" HeaderText="Paid From" />
                         <asp:BoundField DataField="ReferenceNo" HeaderText="Description" />
                         <asp:BoundField DataField="PayeeName" HeaderText="Payee" />
-                        <asp:BoundField DataField="PaymentAmount" HeaderText="Amount" />
+                        <asp:BoundField DataField="Amount" HeaderText="Amount" />
 
                     </Columns>
                 </asp:GridView>

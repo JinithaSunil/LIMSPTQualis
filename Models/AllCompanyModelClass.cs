@@ -903,6 +903,7 @@ namespace LIMS.Models
     {
         public int GRN_ID { get; set; }
         public string GRN_PoNumber { get; set; }
+        public string GRN_POID { get; set; }
         public int GRN_MasterCompanyId { get; set; }
         public int GRN_EmployeeID { get; set; }
         public int GRN_CompanyUnitId { get; set; }

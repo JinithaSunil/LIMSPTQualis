@@ -289,7 +289,7 @@
                         <div class="col-lg-12 col-md-12 col-12 padding-0">
                             <div class="table-container">
                                 <asp:GridView ID="gvPO" runat="server" class="table table-th table-bordered table-striped table-hover"
-                                    AutoGenerateColumns="false" OnRowDataBound="gvPO_RowDataBound" ShowFooter="true">
+                                    AutoGenerateColumns="false" OnRowDataBound="gvPO_RowDataBound" ShowFooter="true" OnPreRender="gvPO_PreRender">
                                     <Columns>
                                         <asp:TemplateField HeaderText="Sl#">
                                             <ItemTemplate>
@@ -316,7 +316,7 @@
                                                 <asp:TextBox ID="txtDeliveryDate" Visible="false" runat="server" CssClass="form-control" Text='<%#Eval("DeliveryDate", "{0:dd/MMM/yyyy}") %>' AutoComplete="false" Font-Size="11px"></asp:TextBox>
                                                 <ajaxToolkit:CalendarExtender ID="CalendarExtender2" runat="server" TargetControlID="txtDeliveryDate" Format="dd/MMM/yyyy"></ajaxToolkit:CalendarExtender>
                                                 <asp:Label ID="lblAdditionalChargeDescription" Text='<%# Eval("AdditionalChargeDescription").ToString().ToUpper() %>' runat="server" Visible="false" />
-                                                <asp:Label ID="lblAdditionalChargesValue" Text='<%# Eval("AdditionalCharges").ToString().ToUpper() %>' runat="server" Visible="false"/>
+                                                <asp:Label ID="lblAdditionalChargesValue" Text='<%# Eval("AdditionalCharges").ToString().ToUpper() %>' runat="server" Visible="false" />
                                             </ItemTemplate>
                                             <ItemStyle Width="6%"></ItemStyle>
                                         </asp:TemplateField>
@@ -346,25 +346,26 @@
                                             </ItemTemplate>
                                             <ItemStyle Width="5%"></ItemStyle>
                                         </asp:TemplateField>
-                                        <asp:TemplateField HeaderText="Amount">
+                                        <asp:TemplateField HeaderText="Amount" FooterStyle-HorizontalAlign="Right">
                                             <ItemTemplate>
                                                 <asp:Label ID="lblAmount" runat="server" />
                                             </ItemTemplate>
+                                            <FooterTemplate>
+                                                <asp:Label ID="lblSubTotal1" runat="server" Text="SUB-TOTAL" Font-Bold="true"></asp:Label><br />
+                                                <asp:Label ID="lblAdditionalCharges1" runat="server" Text="ADDITIONAL CHARGES" Font-Bold="true"></asp:Label><br />
+                                                <asp:Panel ID="pnlVATFooter" runat="server" Visible="false">
+                                                    <asp:Label ID="lblVATPercentText" runat="server" Text="VAT %" Font-Bold="true"></asp:Label><br />
+                                                    <asp:Label ID="lblVATText" runat="server" Text="VAT AMT." Font-Bold="true"></asp:Label><br />
+                                                </asp:Panel>
+                                                <asp:Label ID="lblTotal1" runat="server" Text="GRAND TOTAL" Font-Bold="true"></asp:Label>
+                                            </FooterTemplate>
                                             <ItemStyle Width="5%"></ItemStyle>
                                         </asp:TemplateField>
                                         <asp:TemplateField HeaderText="Dis.%">
                                             <ItemTemplate>
                                                 <asp:Label ID="lbldiscount" runat="server" Font-Bold="true" />
                                             </ItemTemplate>
-                                            <FooterTemplate>
-                                                <asp:Label ID="lblSubTotal1" runat="server" Text="SUB-TOTAL" Font-Bold="true"></asp:Label><br />
-                                                <asp:Label ID="lblAdditionalCharges1" runat="server" Font-Bold="true"></asp:Label><br />
-                                                <asp:Panel ID="pnlVATFooter" runat="server" Visible="false">
-                                                    <asp:Label ID="lblVATPercentText" runat="server" Text="VAT %" Font-Bold="true"></asp:Label><br />
-                                                    <asp:Label ID="lblVATText" runat="server" Text="VAT" Font-Bold="true"></asp:Label><br />
-                                                </asp:Panel>
-                                                <asp:Label ID="lblTotal1" runat="server" Text="GRAND TOTAL" Font-Bold="true"></asp:Label>
-                                            </FooterTemplate>
+
                                             <ItemStyle Width="2%"></ItemStyle>
                                         </asp:TemplateField>
                                         <asp:TemplateField HeaderText="Dis. (Amt.)">
@@ -378,7 +379,7 @@
                                             <ItemStyle Width="5%"></ItemStyle>
                                         </asp:TemplateField>
 
-                                        <asp:TemplateField HeaderText="Amount">
+                                        <asp:TemplateField HeaderText="Line Total" FooterStyle-HorizontalAlign="Right">
                                             <ItemTemplate>
                                                 <asp:Label ID="lblTotalAmount" runat="server" />
                                             </ItemTemplate>
@@ -391,8 +392,7 @@
                                                 </asp:Panel>
                                                 <asp:Label ID="lblGrandTotal" runat="server" Font-Bold="true"></asp:Label>
                                             </FooterTemplate>
-
-                                            <ItemStyle Width="7%"></ItemStyle>
+                                            <ItemStyle Width="7%" HorizontalAlign="Right"></ItemStyle>
                                         </asp:TemplateField>
                                     </Columns>
                                 </asp:GridView>

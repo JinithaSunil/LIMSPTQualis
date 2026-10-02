@@ -194,7 +194,7 @@ namespace LIMS
                 strGrandtotal = _cm.ToAnyCurrency(CurrencyCode,Grandtotal);
                 strBalanceDue = _cm.ToAnyCurrency(CurrencyCode,(Grandtotal - Discount)).ToString();
                 
-                strDiscountPercent = Math.Round(((Discount / SubTotal) * 100),0).ToString() + "%";
+                strDiscountPercent = Math.Round(((Discount / SubTotal) * 100),2).ToString() + "%";
                 // Prepare the email body with the dynamic table
                 string body = objEmail.PrepareMailBodyWith("Quotation.html",
                     "{Date}", Date,

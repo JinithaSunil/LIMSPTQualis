@@ -97,14 +97,15 @@ namespace LIMS
         }
         protected void BindSampleIdSeries()
         {
+            ddlsampleseries.Items.Clear();
+
             if (ddlYear.SelectedIndex > 0 && ddlMonth.SelectedIndex > 0)
             {
                 int year = Convert.ToInt32(ddlYear.SelectedValue);
                 int month = Convert.ToInt32(ddlMonth.SelectedValue);
+                string orgId = Session["OrganizationID"].ToString();
 
-                DataTable dt = new DataTable();
                 DataTable dt2 = _cm.getRoleDetails(EmployeeID);
-
                 if (dt2.Rows.Count > 0)
                 {
                     roleID = Convert.ToInt32(dt2.Rows[0]["roleID"].ToString());
@@ -113,57 +114,47 @@ namespace LIMS
                     switch (roleID)
                     {
                         case 2: // Manager
-                            query = @"SELECT DISTINCT sd.sampleidseries 
-                            FROM SampleDetails sd
-                            INNER JOIN crfclonelist c ON c.sampleid = sd.id 
-                            INNER JOIN CustomerInquiry ci ON ci.InquiryId = c.EnquiryID
-                            INNER JOIN InquiryStatus st ON st.InquiryStatusId = c.CRFStatusID 
-                            INNER JOIN CRFSampleDetails cs ON cs.CloneCRFSampleID = c.CloneCRFSampleID 
-                            INNER JOIN supervisor s ON cs.EmployeeId = s.employeeid 
-                            WHERE sd.OrganizationID = '" + HttpContext.Current.Session["OrganizationID"].ToString() +
-                                    "' AND cs.supervisorid = " + EmployeeID +
-                                    " AND sd.samplestatus IN (29,25,15,14,13,17,16,20,26,12,27,18,19)" +
-                                    " AND YEAR(sd.created) = " + year +
-                                    " AND MONTH(sd.created) = " + month;
+                            query = @"SELECT DISTINCT sd.sampleidseries
+                              FROM SampleDetails sd
+                              INNER JOIN CRFCloneList c ON c.sampleID = sd.ID
+                              INNER JOIN CustomerInquiry ci ON ci.InquiryId = c.EnquiryID
+                              INNER JOIN InquiryStatus st ON st.InquiryStatusId = c.CRFStatusID
+                              INNER JOIN CRFSampleDetails cs ON cs.CloneCRFSampleID = c.CloneCRFSampleID
+                              INNER JOIN ReportList r ON r.ReportID = cs.ReportID
+                              INNER JOIN Supervisor s ON cs.EmployeeId = s.EmployeeId
+                              WHERE sd.OrganizationID = '" + orgId + @"'
+                                AND cs.supervisorid = " + EmployeeID + @"
+                                AND sd.samplestatus IN (29,25,15,14,13,17,16,20,26,12,27,18,19)
+                                AND YEAR(sd.created) = " + year + @"
+                                AND MONTH(sd.created) = " + month;
                             break;
 
                         case 3: // Lab Tech
-                            query = @"SELECT AllocatedEmployeeID FROM Employees WHERE ID = " + EmployeeID;
-                            DataTable empDt = _cm.GetDataUsingQuery(query);
-
-                            if (empDt.Rows.Count > 0)
-                            {
-                                query = @"SELECT DISTINCT sd.sampleidseries
-                                FROM SampleDetails sd
-                                INNER JOIN crfclonelist c ON c.sampleid = sd.id 
-                                INNER JOIN CustomerInquiry ci ON ci.sampleID = sd.ID                                    
-                                INNER JOIN CRFSampleDetails cs ON cs.InquiryId = ci.InquiryId
-                                INNER JOIN Allocation a ON a.SampleId = sd.id
-                                INNER JOIN ReportList r ON r.ReportID = a.ReportID
-                                INNER JOIN InquiryStatus st ON st.InquiryStatusId = a.StatusID 
-                                WHERE a.StatusID IN (19)" +
-                                        " AND sd.OrganizationID = '" + HttpContext.Current.Session["OrganizationID"].ToString() + "'" +
-                                        " AND YEAR(sd.created) = " + year +
-                                        " AND MONTH(sd.created) = " + month +
-                                        " AND a.EmployeeID = " + empDt.Rows[0]["AllocatedEmployeeID"].ToString();
-                            }
-                            break;
-
-                        default:
+                            query = @"SELECT DISTINCT sd.sampleidseries
+                              FROM SampleDetails sd
+                              INNER JOIN CRFCloneList cl ON cl.sampleID = sd.ID
+                              INNER JOIN CRFSampleDetails csd ON csd.CloneCRFSampleID = cl.CloneCRFSampleID
+                              INNER JOIN ReportList r ON r.ReportID = csd.ReportID
+                              WHERE csd.SampleStatus IN (19,1005)
+                                AND sd.OrganizationID = '" + orgId + @"'
+                                AND YEAR(sd.created) = " + year + @"
+                                AND MONTH(sd.created) = " + month + @"
+                                AND csd.EmployeeID = " + EmployeeID;
                             break;
                     }
 
                     if (!string.IsNullOrEmpty(query))
                     {
-                        dt = _cm.GetDataUsingQuery(query);
+                        DataTable dt = _cm.GetDataUsingQuery(query);
                         ddlsampleseries.DataSource = dt;
                         ddlsampleseries.DataTextField = "sampleidseries";
                         ddlsampleseries.DataValueField = "sampleidseries";
                         ddlsampleseries.DataBind();
-                        ddlsampleseries.Items.Insert(0, new ListItem("Select Sample Series", "0"));
                     }
                 }
             }
+
+            ddlsampleseries.Items.Insert(0, new ListItem("Select Sample Series", "0"));
         }
         private void BindWorkList()
         {
@@ -200,60 +191,6 @@ namespace LIMS
             }
         }
 
-        //protected void gvWorkList_RowDataBound(object sender, GridViewRowEventArgs e)
-        //{
-        //    if (e.Row.RowType == DataControlRowType.DataRow)
-        //    {
-        //        int index = e.Row.RowIndex; int sampleUID = 0;
-        //        int sampleid = int.Parse(gvWorkList.DataKeys[index]["ID"].ToString());
-
-        //        HyperLink hlAllocation = (e.Row.FindControl("hlAllocation") as HyperLink);
-        //        Button btnTestResult = (e.Row.FindControl("btnTestResult") as Button);
-
-
-        //        DataTable dt1 = new DataTable();
-        //        DataTable dt2 = _cm.getRoleDetails(EmployeeID);
-
-        //        Label lblStatusName = (e.Row.FindControl("lblStatusName") as Label);
-
-        //        roleID = Convert.ToInt32(dt2.Rows[0]["roleID"].ToString());
-
-        //        switch (lblStatusName.Text)
-        //        {
-        //            case "Allocated For Testing":
-
-        //                dt1 = _cm.getSampleUID(sampleid);
-        //                if (dt1.Rows.Count > 0)
-        //                {
-        //                    sampleUID = Convert.ToInt32(dt1.Rows[0]["sampleID"].ToString());
-        //                }
-        //                Session["SampleId"] = sampleUID.ToString();
-        //                hlAllocation.NavigateUrl = string.Format("~/TestAllocation/Allocation-" + sampleUID + ".htm");
-        //                switch (roleID)
-        //                {
-        //                    case 1: // QC
-        //                        //btnTestResult.Visible = false;
-        //                        break;
-        //                    case 2: // Manager
-        //                        //btnTestResult.Visible = false;
-        //                        break;
-        //                    case 3: // Lab Tech
-        //                        //btnTestResult.Visible = true;
-        //                        break;
-        //                    default: // Admin
-        //                        //btnTestResult.Visible = false;
-        //                        break;
-        //                }
-        //                break;
-        //            case "Test Report Submitted for Review":
-        //                break;
-        //            default:
-        //                hlAllocation.Visible = false;
-        //                break;
-        //        }
-        //    }
-        //}
-
         protected void gvWorkList_RowDataBound(object sender, GridViewRowEventArgs e)
         {
             if (e.Row.RowType == DataControlRowType.DataRow)
@@ -263,7 +200,7 @@ namespace LIMS
                 int ReportID = int.Parse(gvWorkList.DataKeys[index]["ReportID"].ToString());
                 // Set the ReportName
                 Label lblReportName = (e.Row.FindControl("lblReportName") as Label);
-                
+
                 if (lblReportName != null)
                 {
                     // Try to get ReportName from the bound data
@@ -389,54 +326,9 @@ namespace LIMS
 
                 Session["sampleID"] = sampleID;
                 Session["CloneCRFSampleID"] = CloneCRFSampleID;
-                url = lblCodefile.Text + "?s="+sampleID+"&r="+ReportId;
-                // Map the report name to the appropriate URL
-            //switch (ReportName)
-            //{
-            //    case "STRIPPABILITY TEST FOR INSULATION SCREEN":
-            //        url = $"StrippabilityTestForInsulationScreen.aspx?s={sampleID}&r={ReportId}";
-            //        break;
-            //    case "PARTIAL DISCHARGE":
-            //        url = $"PartialDischarge.aspx?s={sampleID}&r={ReportId}";
-            //        break;
-            //    case "DIMENSION TYPE TESTMEDIUM - HIGH VOLTAGE":
-            //        url = $"DimensionTypeTestMediumHighVoltage.aspx?s={sampleID}&r={ReportId}";
-            //        break;
-            //    case "HEATING CYCLE":
-            //        url = $"HeatingCycle.aspx?s={sampleID}&r={ReportId}";
-            //        break;
-            //    case "IMPULSE TEST":
-            //        url = $"ImpulseTest2.aspx?s={sampleID}&r={ReportId}";
-            //        break;
-            //    case "VOLTAGE TEST AFTER IMPULSE":
-            //        url = $"VoltageTestAfterImpulse.aspx?s={sampleID}&r={ReportId}";
-            //        break;
-            //    case "BENDING TEST":
-            //        url = $"Bendingtest.aspx?s={sampleID}&r={ReportId}";
-            //        break;
-            //    case "CONDUCTOR RESISTANCE":
-            //        url = $"ConductorResistance.aspx?s={sampleID}&r={ReportId}";
-            //        break;
-            //    case "VOLTAGE 4 HOURS":
-            //        url = $"Voltagefourhours.aspx?s={sampleID}&r={ReportId}";
-            //        break;
-            //    case "GRAVIMETRIC WATER ABSORPTION":
-            //        url = $"Gravimetricwaterabsorption.aspx?s={sampleID}&r={ReportId}";
-            //        break;
-            //    case "RESISTIVITY OF SEMI-CONDUCTING SCREEN":
-            //        url = $"ResistivityOfSemiConductingScreen.aspx?s={sampleID}&r={ReportId}";
-            //        break;
-            //    case "SHRINKAGE":
-            //        url = $"Shrinkage.aspx?s={sampleID}&r={ReportId}";
-            //        break;
-            //    case "PRESSURE TEST AT HIGH TEMPERATURE":
-            //        url = $"Pressuretestathightemprature.aspx?s={sampleID}&r={ReportId}";
-            //        break;
 
-            //    default:
-            //        url = $"TestResults.aspx?s={sampleID}&r={ReportId}";
-            //        break;
-            //}
+                url = "ElectricalFOCableRecordsUpload.aspx?s=" + sampleID + "&r=" + ReportId;
+
                 StringBuilder sb = new StringBuilder();
                 sb.Append("<script type = 'text/javascript'>");
                 sb.Append("window.open('");
@@ -496,6 +388,7 @@ namespace LIMS
             }
             else
             {
+                BindSampleIdSeries();
                 BindWorkList();
             }
 

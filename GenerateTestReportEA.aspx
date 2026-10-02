@@ -1,6 +1,8 @@
 ﻿<%@ Page Title="" Language="C#" MasterPageFile="~/PTQualisMaster.Master" AutoEventWireup="true" CodeBehind="GenerateTestReportEA.aspx.cs" Inherits="LIMS.GenerateTestReportEA" %>
+
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
 </asp:Content>
+
 <asp:Content ID="Content2" ContentPlaceHolderID="ContentPlaceHolderBody" runat="server">
     <asp:ScriptManager ID="ScriptManager1" runat="server"></asp:ScriptManager>
     <asp:UpdatePanel ID="UpdatePanel1" runat="server">
@@ -190,7 +192,7 @@
                                         <td><b>Test Required:</b></td>
                                         <td style="padding-left: 70px; padding-top: 25px;">
                                             <div class="form-group">
-                                                <asp:TextBox ID="txtTestRequired" AutoComplete="off" Text="As per TAF" placeholder="Test Required" runat="server" BorderColor="YellowGreen"></asp:TextBox>
+                                                <asp:TextBox ID="txtTestRequired" AutoComplete="off" Text="As per CRF" placeholder="Test Required" runat="server" BorderColor="YellowGreen"></asp:TextBox>
                                             </div>
                                         </td>
                                         <td><b>Sample Condition:</b></td>
@@ -219,7 +221,10 @@
                                 <br />
 
                                 <asp:GridView ID="gvResults" runat="server" AutoGenerateColumns="False" CssClass="table table-bordered"
-                                    >
+                                    OnRowEditing="gvResults_RowEditing" OnRowUpdating="gvResults_RowUpdating"
+                                    OnRowCancelingEdit="gvResults_RowCancelingEdit" DataKeyNames="CRFSampleId"
+                                    OnRowCommand="gvResults_RowCommand">
+
                                     <Columns>
                                         <asp:TemplateField HeaderText="#" ItemStyle-HorizontalAlign="Center">
                                             <ItemTemplate>
@@ -238,7 +243,7 @@
                                                     CssClass="report-link" />
                                             </ItemTemplate>
                                         </asp:TemplateField>
-                                        
+
                                         <asp:TemplateField HeaderText="Status" ItemStyle-Width="20%">
                                             <ItemTemplate>
                                                 <asp:Label ID="lblStatusName" Text='<%# Eval("StatusName") %>' runat="server"></asp:Label>
@@ -253,18 +258,20 @@
                                                 </asp:DropDownList>
                                                 <asp:TextBox ID="txtComments" runat="server" placeholder="Comments"></asp:TextBox>
                                                 <asp:ImageButton ID="BtnUpdate" runat="server" CommandName="Update" Text="Update"
-                                                    ImageUrl="~/assets/img/accept1.png" Width="30px" />
+                                                    ImageUrl="~/assets/img/accept1.png" Width="30px" CommandArgument='<%# DataBinder.Eval(Container, "RowIndex") %>' />
                                                 <asp:ImageButton ID="BtnCancel" runat="server" CommandName="Cancel" Text="Cancel"
                                                     ImageUrl="~/assets/img/cross.png" Width="30px" />
                                             </EditItemTemplate>
+
                                         </asp:TemplateField>
                                     </Columns>
                                 </asp:GridView>
-                                
+
                                 <br />
                                 <table width="100%">
                                     <tr>
                                         <td align="center">
+                                            <asp:Button ID="btnSave" runat="server" class="btn bg-yellow m-t-15 waves-effect" Text="Re-Test" OnClick="btnSave_Click" Visible="false" />
                                             <asp:Button ID="btnSubmit" runat="server" class="btn bg-teal m-t-15 waves-effect" Text="Save" OnClick="btnSubmit_Click" />
                                         </td>
                                     </tr>

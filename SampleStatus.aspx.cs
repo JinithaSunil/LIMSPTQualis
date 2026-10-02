@@ -1,4 +1,4 @@
-﻿using Microsoft.Office.Interop.Excel;
+﻿//using Microsoft.Office.Interop.Excel;
 using Syncfusion.DocIO;
 using Syncfusion.DocIO.DLS;
 using Syncfusion.DocIORenderer;
@@ -43,9 +43,12 @@ namespace LIMS
 
         //private bool _pastFirstPage;
         private bool _pastFirstPage = false;
+        int departmentID = 0;
 
         protected void Page_Load(object sender, EventArgs e)
         {
+            string licenseKey = "Ngo9BigBOggjGyl/VkV+XU9AclRDX3xKf0x/TGpQb19xflBPallYVBYiSV9jS3hTc0RnWX5cd3FcTmBdV091XA==";
+            Syncfusion.Licensing.SyncfusionLicenseProvider.RegisterLicense(licenseKey);
 
             if (Session["Usertype"] != null)
             {
@@ -68,6 +71,15 @@ namespace LIMS
                         string CRFID = Request.QueryString["ID"].ToString();
                         if (CRFID != null)
                         {
+                            DataTable dtSID = _cm.GetDepartmentID(CRFID);
+                            if (dtSID != null || dtSID.Rows.Count > 0)
+                            {
+                                DataRow row = dtSID.Rows[0];
+                                departmentID = row["DepartmentID"] == DBNull.Value ? 0 : Convert.ToInt32(row["DepartmentID"].ToString());
+                                ViewState["DepartmentID"] = departmentID;
+                                //SampleIDSeries = row["sampleIDSeries"].ToString();
+                            }
+
                             Session["CRFID"] = CRFID;
                             BindStatus(CRFID);
                             BindSampleImages();
@@ -169,6 +181,7 @@ namespace LIMS
                 {
                     sampleID = Convert.ToInt32(dr["sampleID"].ToString());
                     Session["sampleID"] = sampleID;
+                    ViewState["sampleID"] = sampleID;
                     dt6 = _cm.getSampleUID(sampleID);
                     if (dt6.Rows.Count > 0)
                     {
@@ -185,6 +198,7 @@ namespace LIMS
                     }
                 }
 
+                ViewState["sampleUID"] = sampleUID;
                 DataTable dt4 = _cm.getTestDetailsForEnquiryStatus(sampleUID);
                 if (dt4.Rows.Count > 0)
                 {
@@ -1967,6 +1981,54 @@ namespace LIMS
                     img.ImageUrl = imageUrl;
                 }
             }
+        }
+        private System.Drawing.Bitmap TrimQrWhitespace(System.Drawing.Bitmap source, int quietZonePx = 4)
+        {
+            if (source == null) return null;
+
+            int left = source.Width;
+            int right = -1;
+            int top = source.Height;
+            int bottom = -1;
+
+            for (int y = 0; y < source.Height; y++)
+            {
+                for (int x = 0; x < source.Width; x++)
+                {
+                    System.Drawing.Color pixel = source.GetPixel(x, y);
+                    bool isDark = pixel.R < 200 || pixel.G < 200 || pixel.B < 200;
+                    if (isDark)
+                    {
+                        if (x < left) left = x;
+                        if (x > right) right = x;
+                        if (y < top) top = y;
+                        if (y > bottom) bottom = y;
+                    }
+                }
+            }
+
+            if (right < 0 || bottom < 0)
+            {
+                // No dark pixels found (shouldn't happen for a real QR) — return as-is
+                return source;
+            }
+
+            left = Math.Max(0, left - quietZonePx);
+            top = Math.Max(0, top - quietZonePx);
+            right = Math.Min(source.Width - 1, right + quietZonePx);
+            bottom = Math.Min(source.Height - 1, bottom + quietZonePx);
+
+            int width = right - left + 1;
+            int height = bottom - top + 1;
+
+            System.Drawing.Rectangle cropRect = new System.Drawing.Rectangle(left, top, width, height);
+            System.Drawing.Bitmap cropped = new System.Drawing.Bitmap(width, height);
+            using (System.Drawing.Graphics g = System.Drawing.Graphics.FromImage(cropped))
+            {
+                g.DrawImage(source, new System.Drawing.Rectangle(0, 0, width, height), cropRect, System.Drawing.GraphicsUnit.Pixel);
+            }
+            source.Dispose();
+            return cropped;
         }
     }
 }

@@ -135,7 +135,7 @@
                                 <div class="col-sm-2">
                                     <br />
                                     <asp:Button ID="btnAdd" runat="server" Text="+" OnClick="btnAdd_Click" CssClass="btn btn-primary" />
-                                    <asp:Button ID="btnAddAll" runat="server" Text="+ All" OnClick="btnAddAll_Click" CssClass="btn btn-primary" />
+                                    <asp:Button ID="btnAddAll" runat="server" Text="+ All" OnClick="btnAddAll_Click" CssClass="btn btn-primary" Enabled="false" />
                                     <asp:Button ID="btnClear" runat="server" Text="X" OnClick="btnClear_Click" CssClass="btn btn-primary" />
                                 </div>
                             </div>
@@ -147,6 +147,7 @@
                                 <div class="col-sm-2">
                                     <b>Amount Paid</b>
                                     <asp:TextBox ID="txtAmountPaid" runat="server" CssClass="form-control" Enabled="false" Placeholder="Previous Paid"></asp:TextBox>
+                                    <asp:HiddenField ID="hdBalance" runat="server" />
                                 </div>
                                 <div class="col-sm-3">
                                     <b>Total Debit</b>
@@ -214,11 +215,15 @@
                                             </ItemTemplate>
 
                                         </asp:TemplateField>
-
-
-                                        <asp:BoundField
-                                            DataField="RequisitionNumber"
-                                            HeaderText="Requisition Number" />
+                                        <asp:TemplateField HeaderText="Requisition Number">
+                                            <ItemTemplate>
+                                                <asp:Label
+                                                    ID="lblRequisitionNumber"
+                                                    runat="server"
+                                                    CssClass="total-amount"
+                                                    Text='<%# Eval("RequisitionNumber") %>' />
+                                            </ItemTemplate>
+                                        </asp:TemplateField>
                                         <asp:TemplateField HeaderText="Total Amt.">
                                             <ItemTemplate>
                                                 <asp:Label

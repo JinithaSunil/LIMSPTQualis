@@ -31,7 +31,7 @@ namespace LIMS
                 if (Session["prVariables"] != null)
                 {
                     //BindRequisition();
-                    LoadPayeeDetails();
+                    LoadPayeeDetails();                    
                     ToggleSaveButton();
                 }
                 else
@@ -75,7 +75,15 @@ namespace LIMS
         {
             _ap.prVar = (APModule.PRVariables)Session["PRVariables"];
             hdPaymentRequisitionID.Value = _ap.prVar.PaymentRequisitionID;
-            txtReference.Text = "Accounts Payable — " + _ap.prVar.PayeeName + " - " + _ap.prVar.PaymentRequisitionNumber + " — " + _ap.prVar.RequisitionDate.ToString("yyyy-MM-dd");
+            LoadPaymentInformation(Convert.ToInt32(hdPaymentRequisitionID.Value));
+            if (radOption.SelectedItem.ToString() == "Single")
+            {
+                txtReference.Text = "Accounts Payable — " + _ap.prVar.PayeeName + " - " + _ap.prVar.PaymentRequisitionNumber + " — " + _ap.prVar.RequisitionDate.ToString("yyyy-MM-dd");
+            }
+            else
+            {
+                txtReference.Text = "Accounts Payable — " + _ap.prVar.PayeeName + " - " + _ap.prVar.RequisitionDate.ToString("yyyy-MM-dd");
+            }
             ddlPayeeType.SelectedValue = "Employee";
             BindPayee();
             ddlPayee.ClearSelection();
@@ -260,53 +268,36 @@ namespace LIMS
 
             //LoadPaymentRequisitionItems(paymentRequisitionID);
         }
-        //    private void LoadPaymentInformation(int paymentRequisitionID)
-        //    {
-        //        string sql = @"
-        //SELECT
-        //    prm.PaymentRequisitionID,
-        //    prm.PaymentRequisitionNo,
-        //    prm.PayeeType,
-        //    prm.PayeeID,
-        //    p.PayeeName,
-        //    prm.TotalAmount,
-        //    ISNULL(prm.AmountPaid,0) AS AmountPaid,
-        //    (prm.TotalAmount - ISNULL(prm.AmountPaid,0)) AS BalanceAmount,
-        //    prm.ReferenceNo,
-        //    prm.Notes
-        //FROM PaymentRequisitionMaster prm
-        //INNER JOIN PayeeMaster p
-        //    ON prm.PayeeID = p.PayeeID
-        //WHERE prm.PaymentRequisitionID=@PaymentRequisitionID";
+        private void LoadPaymentInformation(int paymentRequisitionID)
+        {
+            DataTable dt = _cm.GetPaymentRequisition(paymentRequisitionID);
 
-        //        DataTable dt = 
+                if (dt.Rows.Count == 0)
+                return;
 
-        //        if (dt.Rows.Count == 0)
-        //            return;
+            DataRow dr = dt.Rows[0];
 
-        //        DataRow dr = dt.Rows[0];
+            ddlPayeeType.SelectedValue = dr["PayeeType"].ToString();
 
-        //        ddlPayeeType.SelectedValue = dr["PayeeType"].ToString();
+            hdPayeeID.Value = dr["PayeeID"].ToString();
 
-        //        hdPayeeID.Value = dr["PayeeID"].ToString();
+            ddlPayee.SelectedValue = dr["PayeeID"].ToString();
 
-        //        ddlPayee.SelectedValue = dr["PayeeID"].ToString();
+            txtReference.Text = dr["ReferenceNo"].ToString();
 
-        //        txtReference.Text = dr["ReferenceNo"].ToString();
+            txtTotalAmount.Text = Convert.ToDecimal(dr["TotalAmount"]).ToString("N2");
 
-        //        txtTotalAmount.Text = Convert.ToDecimal(dr["TotalAmount"]).ToString("N2");
+            txtAmountPaid.Text = Convert.ToDecimal(dr["AmountPaid"]).ToString("N2");
 
-        //        txtAmountPaid.Text = Convert.ToDecimal(dr["AmountPaid"]).ToString("N2");
+            hdBalance.Value = Convert.ToDecimal(dr["BalanceAmount"]).ToString("N2");
 
-        //        txtBalance.Text = Convert.ToDecimal(dr["BalanceAmount"]).ToString("N2");
+            // Default payment amount = remaining balance
+            txtTotalDebit.Text = hdBalance.Value;
 
-        //        // Default payment amount = remaining balance
-        //        txtPayAmount.Text = txtBalance.Text;
+            txtTotalCredit.Text = "0.00";
 
-        //        txtDifference.Text = "0.00";
-
-        //        txtNotes.Text = dr["Notes"].ToString();
-        //    }
+            //txtNotes.Text = dr["Notes"].ToString();
+        }
         //private void LoadPaymentRequisitionItems(int paymentRequisitionID)
         //{
         //    DataTable dt = _cm.GetPaymentRequisitionDetails(paymentRequisitionID);
@@ -942,9 +933,12 @@ namespace LIMS
         {
             DataTable dt = new DataTable();
 
-            dt.Columns.Add("COAAccountCode", typeof(string));
-            dt.Columns.Add("COAAccountIDDr", typeof(long));
+            dt.Columns.Add("PaymentDescription", typeof(string));
+            dt.Columns.Add("ID", typeof(string));
             dt.Columns.Add("BankAccountCode", typeof(string));
+
+            dt.Columns.Add("COAAccountCode", typeof(string));
+            dt.Columns.Add("COAAccountIDDr", typeof(long));            
             dt.Columns.Add("COAAccountNameDr", typeof(string));
             dt.Columns.Add("AmountDr", typeof(decimal));
 
@@ -977,6 +971,10 @@ namespace LIMS
                         // -------------------------------------------------
                         // Get controls
                         // -------------------------------------------------
+
+                        Label lblRequisitionNumber =
+                            row.FindControl("lblRequisitionNumber")
+                            as Label;
 
                         TextBox txtDebitPayAmount =
                             row.FindControl("txtDebitPayAmount")
@@ -1127,17 +1125,23 @@ namespace LIMS
                         DataRow dr =
                             dtPaymentJournal.NewRow();
 
+                        dr["PaymentDescription"] =
+                            "Accounts Payable — " + _ap.prVar.PayeeName + " - " + lblRequisitionNumber.Text + " — " + _ap.prVar.RequisitionDate.ToString("yyyy-MM-dd"); ;
+
+                        dr["ID"] =
+                          hfPRID.Value;
+
+                        dr["BankAccountCode"] =
+                            bankAccountCode;
+
                         dr["COAAccountCode"] =
                             coaAccountCodeDr;
 
                         dr["COAAccountIDDr"] =
                             coaAccountIDDr;
 
-                        dr["BankAccountCode"] =
-                            bankAccountCode;
-
                         dr["COAAccountNameDr"] =
-                            coaAccountNameDr;
+                           coaAccountNameDr;
 
                         dr["AmountDr"] =
                             amountDr;
@@ -1176,10 +1180,11 @@ namespace LIMS
                 {
                     _ap.PayeeId = Convert.ToInt32(ddlPayee.SelectedValue);
                     _ap.PaymentDate = Convert.ToDateTime(txtDate.Text);
-                    _ap.PaymentAmount = Convert.ToDecimal(txtTotalAmount.Text);
+                    _ap.PaymentAmount = Convert.ToDecimal(txtTotalDebit.Text);                    
                     _ap.PrevPaymentAmount = Convert.ToDecimal(txtAmountPaid.Text);
                     _ap.TotalAmount = Convert.ToDecimal(txtTotalAmount.Text);
-                    _ap.PaymentMethod = "";
+                    _ap.BalanceAmount = _ap.TotalAmount - _ap.PaymentAmount;
+                    _ap.PaymentMethod = "Bank";
                     _ap.ReferenceNo = txtReference.Text;
                     _ap.Notes = "";
                     _ap.JournalId = 0;// JournalID;
@@ -1205,22 +1210,24 @@ namespace LIMS
 
 
                     int paymentID = _ap.AddPayment(_ap, dtPaymentJournal);
-                    if (txtAmountPaid.Text != "")
-                    {
-                        //Update amount paid in Invoices and InvoiceAR tables
-                        _ap.prVar.AmountPaid = Convert.ToDecimal(txtAmountPaid.Text) + Convert.ToDecimal(txtTotalAmount.Text);
-                        _ap.UpdatePRAmountPaid(_ap);
+                    //if (txtAmountPaid.Text != "")
+                    //{
+                    //    //Update amount paid in Invoices and InvoiceAR tables
+                    //    _ap.prVar.AmountPaid = Convert.ToDecimal(txtAmountPaid.Text) + Convert.ToDecimal(txtTotalAmount.Text);
+                    //    _ap.UpdatePRAmountPaid(_ap);
 
-                        Response.Redirect("generateVoucher.aspx?o=2&x=" + paymentID.ToString());
-                    }
+                    //    Response.Redirect("generateVoucher.aspx?o=2&x=" + paymentID.ToString());
+                    //}
+                    Response.Redirect("generateVoucher.aspx?o=2&x=" + paymentID.ToString());
                 }
             }
         }
 
         protected void radOption_SelectedIndexChanged(object sender, EventArgs e)
         {
-            if (radOption.SelectedItem.ToString() == "Single") { ddlPaymentRequisition.Enabled = false; }
-            if (radOption.SelectedItem.ToString() == "Multiple") { ddlPaymentRequisition.Enabled = true; }
+            if (radOption.SelectedItem.ToString() == "Single") { ddlPaymentRequisition.Enabled = false;btnAddAll.Enabled = false; }
+            if (radOption.SelectedItem.ToString() == "Multiple") { ddlPaymentRequisition.Enabled = true; btnAddAll.Enabled = true; }
+            LoadPayeeDetails();
         }
 
         protected void btnAdd_Click(object sender, EventArgs e)
@@ -1342,6 +1349,7 @@ namespace LIMS
             // Only validate when the user is CHECKING the row
             if (chkPR.Checked)
             {
+                
                 TextBox txtDebitPayAmount1 =
                     row1.FindControl("txtDebitPayAmount") as TextBox;
 
@@ -1644,6 +1652,7 @@ namespace LIMS
      object sender,
      EventArgs e)
         {
+
             TextBox txtDebit =
                 sender as TextBox;
 
@@ -1656,8 +1665,14 @@ namespace LIMS
             if (row == null)
                 return;
 
-            // Get the original Total Amount and Amount Paid
-            DataKey key =
+            CheckBox chkPR = row.FindControl("chkPR") as CheckBox;
+
+            if (chkPR != null)
+            {
+                chkPR.Checked = false;
+            }
+                // Get the original Total Amount and Amount Paid
+                DataKey key =
                 gvPaymentRequisitions.DataKeys[row.RowIndex];
 
             decimal totalAmount = 0;

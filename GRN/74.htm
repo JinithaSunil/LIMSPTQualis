@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>LPB</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+        @page {
+            size: A5 landscape;
+            margin: 4mm;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            background: white;
+            font-family: Arial, sans-serif;
+            font-size: 10px;
+        }
+
+        .a5-page {
+            width: 202mm;
+            height: 140mm;
+            margin: 0 auto;
+            padding: 3mm 5mm;
+            background: white;
+            box-sizing: border-box;
+        }
+
+
+        @media print {
+
+            @page {
+                size: A5 landscape;
+                margin: 4mm;
+            }
+
+            html,
+            body {
+                width: auto !important;
+                height: auto !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: white !important;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            .a5-page {
+                width: 202mm !important;
+                height: 140mm !important;
+                min-height: 0 !important;
+                margin: 0 auto !important;
+                padding: 3mm 5mm !important;
+                box-shadow: none !important;
+                background: white !important;
+                overflow: hidden !important;
+            }
+
+            .page-container {
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+        }
+    </style>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0 auto;
+            padding: 15px;
+            font-size: 12px;
+            /*width: 21cm;  A4 paper width */
+            max-width: 100%;
+        }
+
+        .page-container {
+            width: 100%;
+            margin: 0;
+            padding: 0;
+        }
+
+        .header {
+            width: 100%;
+            padding: 0;
+            margin: 0 0 1mm 0;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+        }
+
+        .company-logo img {
+            height: 32px;
+            width: auto;
+        }
+
+        .company-name {
+            font-weight: bold;
+            font-size: 15px;
+            line-height: 1.1;
+        }
+
+        .company-address {
+            font-size: 10px;
+            line-height: 1.2;
+        }
+        .po-title {
+            text-align: center;
+            font-size: 10px;
+            font-weight: bold;
+            margin: 2mm 0 1.5mm 0;
+            text-decoration: underline;
+        }
+
+        .po-info {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 7.5px;
+            margin: 0 0 1mm 0;
+            table-layout: fixed;
+        }
+
+            .po-info td {
+                padding: 0.8mm 1mm;
+                vertical-align: top;
+                border: none;
+                line-height: 1.15;
+                word-wrap: break-word;
+            }
+
+
+            .po-info tr:not(:last-child) td {
+                padding-bottom: 6px;
+            }
+
+        .contact-info {
+            margin: 10px 0;
+            font-size: 12px;
+        }
+
+        .greeting {
+            margin: 10px 0;
+            font-size: 12px;
+            line-height: 1.4;
+            padding: 5px;
+        }
+
+        .terms-section {
+            margin-top: 15px;
+            font-size: 12px;
+        }
+
+        .terms-table {
+            width: 70%;
+            font-size: 12px;
+            margin-bottom: 10px;
+        }
+
+            .terms-table td {
+                padding: 4px;
+                vertical-align: top;
+            }
+
+        .signature-section {
+            width: 100%;
+            margin-top: 5mm;
+            font-size: 10px;
+        }
+
+            .signature-section table {
+                width: 100%;
+                border-collapse: collapse;
+            }
+
+            .signature-section td {
+                width: 50%;
+                padding: 0;
+                vertical-align: top;
+                text-align: center;
+            }
+
+            /* Important if signatures contain images */
+            .signature-section img {
+                max-height: 15mm !important;
+                max-width: 35mm !important;
+                width: auto;
+            }
+
+        .items-table {
+            width: 100% !important;
+            border-collapse: collapse;
+            margin: 1mm 0;
+            font-size: 10px;
+            table-layout: fixed;
+        }
+
+            .items-table th {
+                border: 1px solid #999;
+                padding: 0.8mm 1mm;
+                text-align: center;
+                line-height: 1.1;
+            }
+
+            .items-table td {
+                border: 1px solid #999;
+                padding: 0.7mm 1mm;
+                line-height: 1.1;
+            }
+
+
+        .text-right {
+            text-align: right;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .note {
+            margin-top: 10px;
+            font-size: 11px;
+            font-style: italic;
+        }
+
+        @media print {
+            body {
+                font-size: 11px;
+                padding: 0;
+                margin: 0;
+            }
+
+            .page-container {
+                padding: 1cm;
+            }
+        }
+    </style>
+</head>
+<body>
+        <div class="no-print">
+            <button onclick="window.print()">Print</button>
+        </div>
+        <center>
+            <div class='a5-page'>
+                <div class="page-container">
+                    <div class="header">
+                        <div class="header-content">
+                            <div>
+                                <div class="company-name">
+                                    PT QUALIS INDONESIA
+                                </div>
+                                <div class="company-address">
+                                    JL. Pajajaran No. 17, Desa Gandasari,<br />
+                                    Kecamatan Jatiuwung, Tangerang 15137
+                                </div>
+                            </div>
+                            <div class="company-logo">
+                                <img src=".\assets\img\logo.png" alt="Company Logo">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="po-title">
+                        Laporan Penerimaan Barang
+                    </div>
+
+                    <table class="po-info">
+                        <tr>
+                            <td style="width:20% !important">Laporan penerimaan barang </td>
+                            <td style="width:40% !important"><strong>:GRN/2026/0074</strong></td>
+                            <td style="width:15% !important">Tgl.</td>
+                            <td style="width:20% !important"><strong>:06-10-2026</strong></td>
+                        </tr>
+                        <tr>
+                            <td style="width:20% !important">Penjual </td>
+                            <td style="width:40% !important"><strong>:Karunia Gemilang Mandiri. PT </strong></td>
+                            <td style="width:15% !important">PO No./Tgl.</td>
+                            <td style="width:20% !important"><strong>:0142-10-2026/PQI-PO-HCG/01-10-2026</strong></td>
+                        </tr>
+                        <tr>
+                            <td>Alamat</td>
+                            <td>
+                                :Pergudangan Central Cakung Blok I No 25 RT 001 / RW 010 Rorotan,<br>
+                                <br>
+                            </td>
+                            <td>No. PR/PP No.</td>
+                            <td><strong>:PP-1016/09/2026/HCG,</strong></td>
+                        </tr>
+                        <tr>
+                            <td>No. Surat Jalan</td>
+                            <td colspan="3">
+                                :
+                                        <div>
+                                            <a href='UploadedFiles/GRNDocs/74_592e897e.pdf' target='_blank'>
+                                                📎 DO-KGM/2610/11455
+                                            </a>
+                                        </div><br>
+                            </td>
+                        </tr>
+
+                    </table>
+
+
+                    
+                    <table>
+                        <tr>
+                            <td style='border-top:1px solid !important;border-bottom:1px solid !important;width: 30%; text-align: center;'>DESCRIPTION</td>
+                            <td style='border-top:1px solid !important;border-bottom:1px solid !important;width: 10%; text-align: center;'>ORDER QTY</td>
+                            <td style='border-top:1px solid !important;border-bottom:1px solid !important;width: 10%; text-align: center;'>RECEIVED QTY</td>
+                            <td style='border-top:1px solid !important;border-bottom:1px solid !important;width: 15%; text-align: center;'>PR REQUESTED BY</td>
+                        </tr>
+                        <tr><td>BATERAI AAA</td><td style='text-align:center'>15</td><td style='text-align:center'>15</td><td style='text-align:center'>Rayinka</td></tr>
+                        <tr><td>BATERAI AA</td><td style='text-align:center'>25</td><td style='text-align:center'>25</td><td style='text-align:center'>Rayinka</td></tr><tr><td colspan='4'><hr/></td></tr><tr><td colspan='4'>&nbsp;</td></tr><tr><td colspan='4'>&nbsp;</td></tr><tr><td colspan='4'>&nbsp;</td></tr><tr><td colspan='4'>&nbsp;</td></tr><tr><td colspan='4'>&nbsp;</td></tr><tr><td colspan='4'>&nbsp;</td></tr><tr><td colspan='4'>&nbsp;</td></tr><tr><td colspan='4'>&nbsp;</td></tr></table>
+
+
+                    <div class="signature-section">
+                        <table width="100%">
+                            <tr>
+                                <td style="width: 50%;">
+                                    <div style='width:auto;text-align:center;font-family:Times New Roman;'><div style='font-family:SignatureFont,cursive;font-size:20px;line-height:40px;height:40px;font-weight:bold'>Soma</div><div style='position:relative;display:inline-block;'><img src='assets/img/Signature/ValidSign.png' width='auto' height='100'><div style='top:85px; font-size:10px; font-weight:bold;'> Date/Time: 06-10-2026</div></div><br/>Receptionist</div><br />
+                                    <br />
+                                </td>
+                                <td style="width: 50%;">
+                                    <div style='width:auto;text-align:center;font-family:Times New Roman;'><div style='font-family:SignatureFont,cursive;font-size:20px;line-height:40px;height:40px;font-weight:bold'>Rayinka</div><div style='position:relative;display:inline-block;'><img src='assets/img/Signature/ValidSign.png' width='auto' height='100'><br/>Requested By</div></div><br />
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+
+                </div>
+            </div>
+        </center>
+    </body>
+</html>

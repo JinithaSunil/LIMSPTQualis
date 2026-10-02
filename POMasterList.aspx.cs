@@ -180,7 +180,7 @@ namespace LIMS
                         }
                         if (ddlRevertType.SelectedValue == "2")
                         {
-                            _cm.StatusID = 4;//Rejected - Back to Float Enquiry
+                            _cm.StatusID = 1013;//Rejected - Back to Float Enquiry
                             _cm.UpdatePORejectPRToEnquiry(_cm); //Remove PO#,EnquiryID from PR   
                                                                 // _cm.UpdatePORejectPRToQuoteAnalysis(_cm);//Remove PO# from PR                            
                             _cm.UpdatePurchaseOrderStatus(_cm);//PO Status to Rejected

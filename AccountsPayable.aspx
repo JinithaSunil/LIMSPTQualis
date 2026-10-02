@@ -27,11 +27,11 @@
                         <ContentTemplate>
                             <fieldset>
                                 <div class="row">
-                                     <div class="col-sm-4">
+                                    <div class="col-sm-4">
                                         <div class="form-group">
                                             <b>Vendors</b>
                                             <div class="form-line">
-                                                <asp:DropDownList ID="ddlVendors" runat="server" CssClass="form-control" OnSelectedIndexChanged="ddlVendors_SelectedIndexChanged" AutoPostBack="true" ></asp:DropDownList>
+                                                <asp:DropDownList ID="ddlVendors" runat="server" CssClass="form-control" OnSelectedIndexChanged="ddlVendors_SelectedIndexChanged" AutoPostBack="true"></asp:DropDownList>
                                             </div>
                                         </div>
                                     </div>
@@ -121,7 +121,7 @@
                                     </div>
                                 </div>
                                 <div class="row">
-                                    <asp:GridView ID="gvGRN" runat="server" DataKeyNames="InwardID" CssClass="table"
+                                    <asp:GridView ID="gvGRN" runat="server" DataKeyNames="InwardID,VAT,Percentage" CssClass="table"
                                         AutoGenerateColumns="false" ShowFooter="True" OnRowDataBound="gvGRN_RowDataBound">
                                         <Columns>
                                             <asp:BoundField DataField="ReceivedDate" HeaderText="GR Dt." DataFormatString="{0:dd-MM-yyyy}" />
@@ -150,6 +150,8 @@
                                         </Columns>
                                     </asp:GridView>
                                     <asp:HiddenField ID="hdTotal" runat="server" />
+                                    <asp:HiddenField ID="hdPercentage" runat="server" />
+                                    <asp:HiddenField ID="hdTotalVAT" runat="server" />
                                 </div>
                             </fieldset>
                         </ContentTemplate>
@@ -163,7 +165,7 @@
                     <asp:ListItem Value="3">UnInvoiced</asp:ListItem>
                 </asp:RadioButtonList>
                 <asp:GridView ID="gvInvoices" runat="server" AutoGenerateColumns="false" OnRowDataBound="gvInvoices_RowDataBound"
-                    DataKeyNames="PurchaseOrderID" OnRowCommand="gvInvoices_RowCommand" AllowSorting="true" OnSorting="gvInvoices_Sorting" class="table table-bordered table-striped table-hover js-basic-example dataTable">
+                    DataKeyNames="PurchaseOrderID,InvoiceID" OnRowCommand="gvInvoices_RowCommand" AllowSorting="true" OnSorting="gvInvoices_Sorting" class="table table-bordered table-striped table-hover js-basic-example dataTable">
                     <Columns>
                         <asp:TemplateField HeaderText="Sl.No" ItemStyle-Width="70">
                             <ItemTemplate>
@@ -179,7 +181,12 @@
                         <asp:BoundField DataField="PODate" HeaderText="PO Date" SortExpression="PODate" ItemStyle-Width="10%" DataFormatString="{0:dd MMM yyyy}" />
                         <asp:BoundField DataField="PONumber" HeaderText="PO#" SortExpression="PONumber" ItemStyle-Width="20%" />
                         <asp:BoundField DataField="VendorName" HeaderText="Supplier" SortExpression="VendorName" ItemStyle-Width="20%" />
-                        <asp:BoundField DataField="GrandTotal" HeaderText="Amount" SortExpression="GrandTotal" ItemStyle-Width="15%" />
+                        <asp:TemplateField HeaderText="Amount">
+                            <ItemTemplate>
+                                <asp:HyperLink ID="hypGRNReceipt" runat="server" Text='<%#Eval("GrandTotal") %>' Target="_blank"></asp:HyperLink>
+                            </ItemTemplate>
+                        </asp:TemplateField>
+
                         <asp:TemplateField HeaderText="Status" ItemStyle-HorizontalAlign="Center" SortExpression="Status">
                             <ItemTemplate>
                                 <asp:LinkButton ID="lnkStatus" runat="server" CssClass="badge bg-primary"

@@ -22,7 +22,7 @@ namespace LIMS
         {
             if (Request.QueryString["ID"] != null)
             {
-                
+
                 InwardID = Request.QueryString["ID"].ToString();
                 //string encodedEventID = Convert.ToBase64String(Encoding.UTF8.GetBytes(InwardID));
                 //InwardID = _cm.Decode(encodedEventID);
@@ -38,20 +38,28 @@ namespace LIMS
                 string PurchaseOrderID = "";
                 string PONumber = "";
                 string PODate = "";
-                string SignatureReception = "";
-                string SignaturePRRequestedBy = "";
+                string RequestBy = "";
+                string Receptionist = "";
+                int ReceptionistID = 0;
                 string PRList = "";
-
+                StringBuilder sbReception = new StringBuilder();
+                StringBuilder sbRequestBy = new StringBuilder();
                 // Get the quotation details
                 DataTable dtQD = _cm.GetGRNDetails(Convert.ToInt32(InwardID));
                 if (dtQD.Rows.Count > 0)
-                {                                
+                {
+                    Receptionist = dtQD.Rows[0]["Receptionist"].ToString();
+                    if (dtQD.Rows[0]["ReceptionistID"].ToString() != "")
+                    {
+                        ReceptionistID = Convert.ToInt32(dtQD.Rows[0]["ReceptionistID"].ToString());
+                    }
+                    RequestBy = dtQD.Rows[0]["EmployeeName"].ToString();
                     InwardDate = Convert.ToDateTime(dtQD.Rows[0]["ReceivedDate"]).ToString("dd-MM-yyyy");
                     GRNNumber = dtQD.Rows[0]["GRNNumber"].ToString();
                     PurchaseOrderID = dtQD.Rows[0]["PurchaseOrderID"].ToString();
                     PONumber = dtQD.Rows[0]["PONumber"].ToString();
                     PODate = Convert.ToDateTime(dtQD.Rows[0]["PODate"]).ToString("dd-MM-yyyy");
-                    vendorID = dtQD.Rows[0]["VendorID"].ToString();                   
+                    vendorID = dtQD.Rows[0]["VendorID"].ToString();
 
                     DataTable dt = _cm.GetVendorDetails(vendorID);
                     if (dt.Rows.Count > 0)
@@ -64,15 +72,14 @@ namespace LIMS
                         }
                     }
                     DataTable dtPRList = _cm.GetPRList(PurchaseOrderID);
-                    if(dtPRList.Rows.Count > 0)
+                    if (dtPRList.Rows.Count > 0)
                     {
-                        foreach(DataRow dr in dtPRList.Rows)
+                        foreach (DataRow dr in dtPRList.Rows)
                         {
-                            PRList += "PR-" + dr["PRNumber"].ToString() + ",";
+                            PRList += "PP-" + dr["PRNumber"].ToString() + ",";
                         }
                     }
                     StringBuilder sbAttachments = new StringBuilder();
-                    string DeliveryOrder = "", GRNFileName="";
                     DataTable dtGRN = _cm.GetGRNDO(Convert.ToInt32(InwardID));
 
                     if (dtGRN.Rows.Count > 0)
@@ -91,34 +98,56 @@ namespace LIMS
                         }
                     }
                     string tableHtml = @"
-                    <table>
+                    <table class='po-info'>
                         <tr>
-                            <td style='border-top:1px solid !important;border-bottom:1px solid !important;width: 30%; text-align: center;'>DESCRIPTION</td>
+                            <td style='border-top:1px solid !important;border-bottom:1px solid !important;width: 5%; text-align: center;'>NO.</td>
+                            <td style='border-top:1px solid !important;border-bottom:1px solid !important;width: 25%; text-align: center;'>DESCRIPTION</td>
                             <td style='border-top:1px solid !important;border-bottom:1px solid !important;width: 10%; text-align: center;'>ORDER QTY</td>
                             <td style='border-top:1px solid !important;border-bottom:1px solid !important;width: 10%; text-align: center;'>RECEIVED QTY</td>
+                            <td style='border-top:1px solid !important;border-bottom:1px solid !important;width: 10%; text-align: center;'>UoM</td>
                             <td style='border-top:1px solid !important;border-bottom:1px solid !important;width: 15%; text-align: center;'>PR REQUESTED BY</td>
                         </tr>";
-
+                    int count = 0;
                     // Loop through the DataTable rows and dynamically create table rows
                     foreach (DataRow row in dtQD.Rows)
                     {
-                         // Add each row to the table
+                        count = count + 1;
+                        // Add each row to the table
                         tableHtml += $@"
-                        <tr><td>" + row["ItemName"].ToString() + "</td>" +
+                        <tr><td style='text-align:center'>" + count.ToString()  + "</td><td>" + row["ItemName"].ToString() + "</td>" +
                               @"<td style='text-align:center'>" + Convert.ToInt32(row["PO_OrderedQty"]).ToString() + "</td>" +
                               @"<td style='text-align:center'>" + Convert.ToInt32(row["ReceivedQty"]).ToString() + "</td>" +
+                              @"<td style='text-align:center'>" + row["UOMName"].ToString() + "</td>" +
                               @"<td style='text-align:center'>" + row["EmployeeName"].ToString() + "</td></tr>";
                     }
-                    tableHtml += $@"<tr><td colspan='4'><hr/></td></tr>";
+                    tableHtml += $@"<tr><td colspan='6'><hr/></td></tr>";
                     if (dtQD.Rows.Count < 10)
                     {
-                        for (int i = dtQD.Rows.Count; i < 10; i++)
+                        for (int i = dtQD.Rows.Count; i < 3; i++)
                         {
                             tableHtml += $@"<tr><td colspan='4'>&nbsp;</td></tr>";
                         }
                     }
                     // Close the table tag
                     tableHtml += "</table>";
+
+                        sbReception.Append("<div style='width:auto;text-align:center;font-family:Times New Roman;'>");
+                        // sbReception.Append("<div> <img src='assets/img/Signature/" + dtReception.Rows[0]["ID"].ToString() + ".png' width='auto' height='40'></div>");
+                        sbReception.Append("<div style='font-family:SignatureFont,cursive;font-size:20px;line-height:40px;height:40px;font-weight:bold'>");
+                        sbReception.Append(Receptionist);
+                        sbReception.Append("</div>");
+                       // sbReception.Append("<div style='position:relative;display:inline-block;'><img src='assets/img/Signature/ValidSign.png' width='auto' height='100'>");
+                        //sbReception.Append("<div style='top:85px; font-size:10px; font-weight:bold;'> Date/Time: " + InwardDate + "</div>");
+                        sbReception.Append("</div>Diterima oleh</div>");
+
+                    sbRequestBy.Append("<div style='width:auto;text-align:center;font-family:Times New Roman;'>");
+                    // sbRequestBy.Append("<div> <img src='assets/img/Signature/" + dtReception.Rows[0]["ID"].ToString() + ".png' width='auto' height='40'></div>");
+                    sbRequestBy.Append("<div style='font-family:SignatureFont,cursive;font-size:20px;line-height:40px;height:40px;font-weight:bold'>");
+                    sbRequestBy.Append(RequestBy);
+                    sbRequestBy.Append("</div>");
+                    //sbRequestBy.Append("<div style='position:relative;display:inline-block;'><img src='assets/img/Signature/ValidSign.png' width='auto' height='100'><br/>Requested By</div>");
+                    sbRequestBy.Append("</div>Request By");
+
 
                     // Prepare the email body with the dynamic table
                     string body = objEmail.PrepareMailBodyWith("GRN.html",
@@ -130,8 +159,8 @@ namespace LIMS
                         "{PONumber}", PONumber,
                         "{PODate}", PODate,
                         "{PRList}", PRList,
-                        "{SignatureReception}", SignatureReception,
-                        "{SignaturePRRequestedBy}", SignaturePRRequestedBy,
+                        "{SignatureReception}", sbReception.ToString(),
+                        "{SignaturePRRequestedBy}", sbRequestBy.ToString(),
                         "{GRN}", tableHtml,
                         "{Documents}", sbAttachments.ToString()
                     );

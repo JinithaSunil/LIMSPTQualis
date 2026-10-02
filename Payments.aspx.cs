@@ -23,25 +23,26 @@ namespace LIMS
         {
             if (!IsPostBack)
             {
-                LoadAccounts();
-                LoadCOA();
+                LoadDrAccounts();
+                LoadCrAccounts();
+                LoadPayments();
+                BindPayee();
                 if (Session["APVariables"] != null)
                 {
                     LoadPayeeDetails();
                 }
-                LoadPayments();
-                BindPayee();
+               
             }
         }
 
-        private void LoadAccounts()
+        private void LoadCrAccounts()
         {
             DataTable dt = _gl.GetCOA("Bank");
-            ddlAccount.DataSource = dt;
-            ddlAccount.DataTextField = "AccCode";
-            ddlAccount.DataValueField = "AccountCode";
-            ddlAccount.DataBind();
-            foreach (ListItem item in ddlAccount.Items)
+            ddlCrAccount.DataSource = dt;
+            ddlCrAccount.DataTextField = "AccCode";
+            ddlCrAccount.DataValueField = "AccountCode";
+            ddlCrAccount.DataBind();
+            foreach (ListItem item in ddlCrAccount.Items)
             {
                 DataRow row = dt.AsEnumerable()
                                 .FirstOrDefault(r => r.Field<string>("AccountCode") == item.Value);
@@ -49,34 +50,40 @@ namespace LIMS
                 if (row != null)
                 {
                     item.Attributes["AccountID"] = row["AccountID"].ToString();
+                    item.Attributes["AccountCode"] = row["AccountCode"].ToString();
+                    item.Attributes["AccountName"] = row["AccountName"].ToString();
                 }
             }
             dt = _gl.GetLinkedAccounts("Purchase");
             if (dt.Rows.Count > 0)
             {
-                ddlAccount.Items.FindByText(dt.Rows[0]["BankAccountID"].ToString()).Selected = true;
-                hdAccountCode.Value = ddlAccount.SelectedValue;
+                ddlCrAccount.Items.FindByText(dt.Rows[0]["BankAccountID"].ToString()).Selected = true;
+                hdAccountCode.Value = ddlCrAccount.SelectedValue;
+                hdCOAAccountIDCr.Value = ddlCrAccount.SelectedItem.Attributes["AccountID"];
+                hdCOAAccountCodeCr.Value = ddlCrAccount.SelectedItem.Attributes["AccountCode"];
+                hdCOAAccountNameCr.Value = ddlCrAccount.SelectedItem.Attributes["AccountName"];
+
                 DataTable dtBank = _ap.GetBankFromCode(hdAccountCode.Value);
                 if(dtBank.Rows.Count > 0)
                 {
                     hdAccountID.Value = dtBank.Rows[0]["BankAccountID"].ToString();
                 }
             }
-			ddlAccount.Items.Insert(0, "Select Sales Bank A/C");
+            ddlCrAccount.Items.Insert(0, "Select Sales Bank A/C");
         }
         private void LoadPayments()
         {
             gvPayments.DataSource = _ap.GetPayments(ddlPayeeType.SelectedItem.Text);
             gvPayments.DataBind();
         }
-        private void LoadCOA()
+        private void LoadDrAccounts()
         {
             DataTable dt = _gl.GetCOA("Accounts Payable");
-            ddlCOAAccount.DataSource = dt;
-            ddlCOAAccount.DataTextField = "AccCode";
-            ddlCOAAccount.DataValueField = "AccountCode";
-            ddlCOAAccount.DataBind();
-            foreach (ListItem item in ddlCOAAccount.Items)
+            ddlDrAccount.DataSource = dt;
+            ddlDrAccount.DataTextField = "AccCode";
+            ddlDrAccount.DataValueField = "AccountCode";
+            ddlDrAccount.DataBind();
+            foreach (ListItem item in ddlDrAccount.Items)
             {
                 DataRow row = dt.AsEnumerable()
                                 .FirstOrDefault(r => r.Field<string>("AccountCode") == item.Value);
@@ -84,14 +91,19 @@ namespace LIMS
                 if (row != null)
                 {
                     item.Attributes["AccountID"] = row["AccountID"].ToString();
+                    item.Attributes["AccountCode"] = row["AccountCode"].ToString();
+                    item.Attributes["AccountName"] = row["AccountName"].ToString();
                 }                
             }           
             dt = _gl.GetLinkedAccounts("Purchase");
             if (dt.Rows.Count > 0)
             {
-                ddlCOAAccount.Items.FindByText(dt.Rows[0]["PayableAccountID"].ToString()).Selected = true;
-                hdCOAAccountID.Value = ddlCOAAccount.SelectedItem.Attributes["AccountID"]; 
+                ddlDrAccount.Items.FindByText(dt.Rows[0]["PayableAccountID"].ToString()).Selected = true;
+                hdCOAAccountIDDr.Value = ddlDrAccount.SelectedItem.Attributes["AccountID"];
+                hdCOAAccountCodeDr.Value = ddlDrAccount.SelectedItem.Attributes["AccountCode"];
+                hdCOAAccountNameDr.Value = ddlDrAccount.SelectedItem.Attributes["AccountName"];
             }
+            ddlDrAccount.Items.Insert(0, "Select Account");
 
             ddlCOA.DataSource = _gl.GetCOA();
             ddlCOA.DataTextField = "AccountName1";
@@ -104,6 +116,8 @@ namespace LIMS
         {
             _ap.apVar = (APModule.APVariables)Session["APVariables"];
             hdPOID.Value = _ap.apVar.PurchaseOrderID;
+            hdPaymentType.Value = _ap.apVar.PaymentType;
+            hdID.Value = _ap.apVar.purchaseInvoiceID;
             txtReference.Text = "Accounts Payable — " + _ap.apVar.PayeeName + " - " + _ap.apVar.PONumber + " — " + _ap.apVar.PODate.ToString("yyyy-MM-dd");
             ddlPayeeType.SelectedValue = "Vendor";
             BindPayee();
@@ -122,7 +136,8 @@ namespace LIMS
 
         protected void Clear()
         {
-            ddlAccount.ClearSelection();
+            ddlCrAccount.ClearSelection();
+            ddlDrAccount.ClearSelection();
             ddlCOA.ClearSelection();
             ddlPayee.ClearSelection();
             ddlPayeeType.ClearSelection();
@@ -138,18 +153,28 @@ namespace LIMS
         protected void btnAdd_Click(object sender, EventArgs e)
         {
             int flag = 0;
-            if (ddlAccount.SelectedIndex == 0) { ddlAccount.BackColor = Color.LightPink; flag = 1; } else { ddlAccount.BackColor = Color.Empty; }
+            if (ddlCrAccount.SelectedIndex == 0) { ddlCrAccount.BackColor = Color.LightPink; flag = 1; } else { ddlCrAccount.BackColor = Color.Empty; }
+            if (ddlDrAccount.SelectedIndex == 0) { ddlDrAccount.BackColor = Color.LightPink; flag = 1; } else { ddlDrAccount.BackColor = Color.Empty; }
             if (txtDate.Text == "") { txtDate.BackColor = Color.LightPink; flag = 1; } else { txtDate.BackColor = Color.Empty; }
             if (txtAmount.Text == "") { txtAmount.BackColor = Color.LightPink; flag = 1; } else { txtAmount.BackColor = Color.Empty; }
             if (txtReference.Text == "") { txtReference.BackColor = Color.LightPink; flag = 1; } else { txtReference.BackColor = Color.Empty; }
             if (ddlPayeeType.SelectedIndex == 0) { ddlPayeeType.BackColor = Color.LightPink; flag = 1; } else { ddlPayeeType.BackColor = Color.Empty; }
             if (ddlPayee.SelectedIndex == 0) { ddlPayee.BackColor = Color.LightPink; flag = 1; } else { ddlPayee.BackColor = Color.Empty; }
             if (ddlPayee.SelectedIndex == 0) { ddlPayee.BackColor = Color.LightPink; flag = 1; } else { ddlPayee.BackColor = Color.Empty; }
-            if (radPaymentMode.SelectedItem.ToString() == "CHEQUE")
+            if (radPaymentMode.SelectedItem != null)
             {
-                if (txtChequeNo.Text == "") { txtChequeNo.BorderColor = Color.Red; flag = 1; } else { txtChequeNo.BorderColor = Color.Empty; }
-                if (txtChequeDate.Text == "") { txtChequeDate.BorderColor = Color.Red; flag = 1; } else { txtChequeDate.BorderColor = Color.Empty; }
+                if (radPaymentMode.SelectedItem.ToString() == "CHEQUE")
+                {
+                    if (txtChequeNo.Text == "") { txtChequeNo.BorderColor = Color.Red; flag = 1; } else { txtChequeNo.BorderColor = Color.Empty; }
+                    if (txtChequeDate.Text == "") { txtChequeDate.BorderColor = Color.Red; flag = 1; } else { txtChequeDate.BorderColor = Color.Empty; }
+                }
             }
+            else
+            {
+                radPaymentMode.BackColor = Color.LightPink;
+                flag = 1;
+            }
+            
             if (flag == 0)
             {  //Payment Entry
                 //--------------
@@ -160,7 +185,7 @@ namespace LIMS
                 _ap.PaymentAmount = Convert.ToDecimal(txtAmount.Text);
                 _ap.PrevPaymentAmount = Convert.ToDecimal(txtAmountPaid.Text);
                 _ap.BalanceAmount = Convert.ToDecimal(txtBalance.Text);
-                _ap.PaymentMethod = hdPaymentMode.Value;
+                _ap.PaymentMethod = radPaymentMode.SelectedValue;
                 _ap.ReferenceNo = txtReference.Text;
                 _ap.Notes = txtNotes.Text;
                 _ap.CreatedOn = DateTime.Now;
@@ -181,16 +206,31 @@ namespace LIMS
                 _ap.Number = _ap.Counter.ToString("D4") + "-" + _ap.PaymentDate.ToString("MM") + "-" + _ap.Year + "/" + _ap.Number;
 
                 DataTable dt = new DataTable();
-                dt.Columns.Add("COAAccountCode", typeof(string));
+                dt.Columns.Add("ID", typeof(int));
                 dt.Columns.Add("BankAccountCode", typeof(string));
-                dt.Columns.Add("Amount", typeof(decimal));
-                dt.Columns.Add("PaymentRequisitionDetailsID", typeof(int));
+                dt.Columns.Add("PaymentDescription", typeof(string));
+                dt.Columns.Add("COAAccountIDDr", typeof(string));
+                dt.Columns.Add("COAAccountCode", typeof(string));
+                dt.Columns.Add("COAAccountNameDr", typeof(string));
+                dt.Columns.Add("AmountDr", typeof(decimal));
+                dt.Columns.Add("COAAccountIDCr", typeof(string));
+                dt.Columns.Add("COAAccountCodeCr", typeof(string));
+                dt.Columns.Add("COAAccountNameCr", typeof(string));
+                dt.Columns.Add("AmountCr", typeof(decimal));
 
                 DataRow dr = dt.NewRow();
-                dr["COAAccountCode"] = ddlCOA.SelectedItem;
-                dr["BankAccountCode"] = ddlAccount.SelectedItem;
-                dr["Amount"] = _ap.PaymentAmount;
-                dr["PaymentRequisitionDetailsID"] = 0;
+                dr["ID"] = hdID.Value;
+                dr["BankAccountCode"] = ddlCrAccount.SelectedItem;
+                dr["PaymentDescription"] = txtReference.Text;
+                dr["COAAccountIDDr"] = hdCOAAccountIDDr.Value;
+                dr["COAAccountNameDr"] = hdCOAAccountNameDr.Value;
+                dr["COAAccountCode"] = hdCOAAccountCodeDr.Value;
+                dr["AmountDr"] = _ap.PaymentAmount;
+                dr["COAAccountIDCr"] = hdCOAAccountIDCr.Value;
+                dr["COAAccountCodeCr"] = hdCOAAccountNameCr.Value;
+                dr["COAAccountNameCr"] = hdCOAAccountCodeCr.Value;
+                dr["AmountCr"] = _ap.PaymentAmount;
+
                 dt.Rows.Add(dr);
 
                 _ap.PaymentID = _ap.AddPayment(_ap, dt);
@@ -207,7 +247,7 @@ namespace LIMS
 
                 //Journal Entry
                 //--------------
-                _jl.AccountID = hdCOAAccountID.Value; //ddlCOA.SelectedValue;
+                _jl.AccountID = hdCOAAccountIDDr.Value; //ddlCOA.SelectedValue;
                 _jl.JournalDate = Convert.ToDateTime(txtDate.Text);
                 _jl.ReferenceNo = txtReference.Text;
                 _jl.Transaction = "Payment";
@@ -246,13 +286,13 @@ namespace LIMS
                 }
                 //Bank Statement Entry
                 //--------------
-                DataTable dtBank = _gl.GetBankAndCashAccounts(ddlAccount.SelectedValue);
+                DataTable dtBank = _gl.GetBankAndCashAccounts(hdCOAAccountIDCr.Value);
                 if (dtBank != null)
                 {
                     if (dtBank.Rows[0]["AccountType"].ToString() == "Bank")
                     {
                         hdPaymentMode.Value = "Bank";
-                        _ap.Number = "PQI-BK/" + ddlAccount.SelectedItem.ToString();
+                        _ap.Number = "PQI-BK/" + ddlCrAccount.SelectedItem.ToString();
                         _bk.BankAccountId = hdAccountID.Value;// ddlAccount.SelectedValue;
                         _bk.StatementDate = Convert.ToDateTime(txtDate.Text);
 
@@ -308,11 +348,11 @@ namespace LIMS
                         voucher.FinancialYear = Convert.ToDateTime(dtPayment.Rows[0]["PaymentDate"]).ToString("yyyy");
                         voucher.CreatedBy = Convert.ToInt32(Session["UserID"].ToString());
                         voucher.CreatedOn = DateTime.Now;
-                        voucher.AccountId = Convert.ToInt32(ddlCOA.SelectedValue);
-                        voucher.AccountCode = ddlCOA.SelectedItem.ToString();
+                        voucher.AccountId = Convert.ToInt32(hdCOAAccountIDCr.Value);
+                        voucher.AccountCode = hdCOAAccountCodeCr.Value;
                         voucher.Debit = Convert.ToDecimal(dtPayment.Rows[0]["PaymentAmount"].ToString());
                         voucher.Credit = Convert.ToDecimal(dtPayment.Rows[0]["PaymentAmount"].ToString());
-                        voucher.BankClearingAccountID = Convert.ToInt32(ddlAccount.SelectedValue);
+                        voucher.BankClearingAccountID = Convert.ToInt32(hdCOAAccountIDCr.Value);
                         voucher.PaymentMode = radPaymentMode.SelectedItem.ToString();
                         int VoucherID = _gl.SaveVoucher(voucher);
                         _ap.VoucherID = VoucherID;
@@ -329,26 +369,29 @@ namespace LIMS
                         log.Amount = Convert.ToDecimal(dtPayment.Rows[0]["PaymentAmount"].ToString());
                         _gl.LogAccountActivity(log);
 
-                        DAL.GLModule.Cheque chq = new DAL.GLModule.Cheque();
-                        chq.VoucherId = VoucherID;
-                        chq.PartyName = ddlPayee.SelectedItem.ToString();
-                        chq.ChequeNo = txtChequeNo.Text;
-                        chq.ChequeDate = Convert.ToDateTime(txtChequeDate.Text);
-                        chq.BankAccountID = txtBankAccount.Text;
-                        chq.Amount = Convert.ToDecimal(txtAmount.Text);
-                        chq.Status = "Issued";
-                        int ChequeID = _gl.AddChequeDetails(chq);
+                        if (radPaymentMode.SelectedValue == "CHEQUE")
+                        {
+                            DAL.GLModule.Cheque chq = new DAL.GLModule.Cheque();
+                            chq.VoucherId = VoucherID;
+                            chq.PartyName = ddlPayee.SelectedItem.ToString();
+                            chq.ChequeNo = txtChequeNo.Text;
+                            chq.ChequeDate = Convert.ToDateTime(txtChequeDate.Text);
+                            chq.BankAccountID = txtBankAccount.Text;
+                            chq.Amount = Convert.ToDecimal(txtAmount.Text);
+                            chq.Status = "Issued";
+                            int ChequeID = _gl.AddChequeDetails(chq);
 
-                        log = new GLModule.AccountActivityLog();
-                        log.UserId = Convert.ToInt32(Session["UserID"].ToString());
-                        log.UserName = Session["UserName"].ToString();
-                        log.ActivityType = "Create";
-                        log.ModuleName = "Cheque Outward";
-                        log.ReferenceId = ChequeID;
-                        log.ReferenceNo = txtChequeNo.Text + " | " + ddlPayee.SelectedItem.ToString();
-                        log.AccountId = txtBankAccount.Text;
-                        log.Amount = Convert.ToDecimal(chq.Amount);
-                        _gl.LogAccountActivity(log);
+                            log = new GLModule.AccountActivityLog();
+                            log.UserId = Convert.ToInt32(Session["UserID"].ToString());
+                            log.UserName = Session["UserName"].ToString();
+                            log.ActivityType = "Create";
+                            log.ModuleName = "Cheque Outward";
+                            log.ReferenceId = ChequeID;
+                            log.ReferenceNo = txtChequeNo.Text + " | " + ddlPayee.SelectedItem.ToString();
+                            log.AccountId = txtBankAccount.Text;
+                            log.Amount = Convert.ToDecimal(chq.Amount);
+                            _gl.LogAccountActivity(log);
+                        }
                     }
                     string url = "generateVoucher.aspx?o=1&x=" + _ap.PaymentID.ToString();
                     Response.Write("<script> window.open( '" + url + "','_blank' ); </script>");
@@ -394,12 +437,13 @@ namespace LIMS
             }
         }
 
-        protected void ddlCOAAccount_SelectedIndexChanged(object sender, EventArgs e)
+        protected void ddlDrAccount_SelectedIndexChanged(object sender, EventArgs e)
         {
-            if (ddlCOAAccount.SelectedIndex != 0)
+            if (ddlDrAccount.SelectedIndex != 0)
             {
-                ddlCOA.ClearSelection();
-                ddlCOA.Items.FindByValue(ddlCOAAccount.SelectedValue).Selected = true;
+                hdCOAAccountIDDr.Value = ddlDrAccount.SelectedItem.Attributes["AccountID"];
+                hdCOAAccountCodeDr.Value = ddlDrAccount.SelectedItem.Attributes["AccountCode"];
+                hdCOAAccountNameDr.Value = ddlDrAccount.SelectedItem.Attributes["AccountName"];
             }
         }
 
@@ -415,6 +459,16 @@ namespace LIMS
                 {
                     tblCheque.Visible = false;
                 }
+            }
+        }
+
+        protected void ddlCrAccount_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            if (ddlCrAccount.SelectedIndex != 0)
+            {
+                hdCOAAccountIDCr.Value = ddlCrAccount.SelectedItem.Attributes["AccountID"];
+                hdCOAAccountCodeCr.Value = ddlCrAccount.SelectedItem.Attributes["AccountCode"];
+                hdCOAAccountNameCr.Value = ddlCrAccount.SelectedItem.Attributes["AccountName"];
             }
         }
     }

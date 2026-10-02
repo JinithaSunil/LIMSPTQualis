@@ -107,6 +107,7 @@ namespace LIMS
                     case "3006":
                         dt = _cm.GetDepartmentSampleDetails(DepartmentID, year, month);
                         break;
+
                     case "4006":
                     case "4007":
                     case "4008":
@@ -623,6 +624,10 @@ namespace LIMS
                     if (departmentID == "4007")
                     {
                         Response.Redirect("AllocateMultiple_mechanical.aspx?ID=" + SampleId);
+                    }
+                    if (departmentID == "2")
+                    {
+                        Response.Redirect("AllocateMultiple_Battery.aspx?ID=" + SampleId);
                     }
                     else if (departmentID == "4009")
                     {

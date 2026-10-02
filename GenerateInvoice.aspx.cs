@@ -128,7 +128,7 @@ namespace LIMS
                             Grandtotal = 0;
                         }
                         Totalbeforetax = Grandtotal - VAT;
-                        DPP = Totalbeforetax * (11 / 12);
+                        DPP = Totalbeforetax * (11m/12m);
                         if (dtQM.Rows[0]["SubTotal"].ToString() != "")
                         {
                             SubTotal = Convert.ToDecimal(dtQM.Rows[0]["SubTotal"].ToString());
@@ -200,8 +200,9 @@ namespace LIMS
 
                     // Close the table tag
                     tableHtml += "</table>";
-                    string strSubTotal = "", strDownPayment = "", strTotalbeforetax = "", strDPP="", strVAT = "", strGrandtotal = "", strBalanceDue = "";
+                    string strSubTotal = "", strDiscount = "", strDownPayment = "", strTotalbeforetax = "", strDPP="", strVAT = "", strGrandtotal = "", strBalanceDue = "";
                     strSubTotal = _cm.ToAnyCurrency(CurrencyCode,SubTotal);
+                    strDiscount = _cm.ToAnyCurrency(CurrencyCode, Discount);
                     strDownPayment = _cm.ToAnyCurrency(CurrencyCode,DownPayment);
                     strTotalbeforetax = _cm.ToAnyCurrency(CurrencyCode,Totalbeforetax);
                     strDPP = _cm.ToAnyCurrency(CurrencyCode,DPP);
@@ -232,7 +233,7 @@ namespace LIMS
                         "{SubTotal}", strSubTotal,
                         "{DownPayment}", strDownPayment,
                         "{BalanceDue}", strBalanceDue,
-                        "{Discount}", Discount.ToString(),
+                        "{Discount}", strDiscount.ToString(),
                         "{Totalbeforetax}", strTotalbeforetax,
                         "{DPP}", strDPP,
                         "{VAT}", strVAT,

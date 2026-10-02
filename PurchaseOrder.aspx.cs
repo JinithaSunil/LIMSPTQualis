@@ -388,7 +388,7 @@ namespace LIMS
                     {
                         if (lbldiscount != null) lbldiscount.Text = _cm.FormatCurrency(0, currencyCode) +"%";//"0.00%";
                         if (lbldiscountamount != null) lbldiscountamount.Text = _cm.FormatCurrency(0, currencyCode); //"0.00";
-                        if (lblTotalAmount != null) lblTotalAmount.Text = _cm.FormatCurrency(0, currencyCode); //amount.ToString("0.00");
+                        if (lblTotalAmount != null) lblTotalAmount.Text = _cm.FormatCurrency(amount, currencyCode); //amount.ToString("0.00");
                     }
                 }
             }
@@ -478,22 +478,29 @@ namespace LIMS
                         lblVAT.Text = _cm.FormatCurrency(vatTotal, txtcurrency.Text);// vatTotal.ToString("0.00");
                     }
                 }
-                lblAdditionalCharges1.Text = additionalChargeDescription;
+                if (additionalChargeDescription != "")
+                {
+                    lblAdditionalCharges1.Text = additionalChargeDescription;
+                }
+                else
+                {
+                    lblAdditionalCharges1.Text = "ADDITIONAL CHARGES";
+                }
                 lblAdditionalCharges.Text = _cm.FormatCurrency(additionalCharges, txtcurrency.Text);
                 if (lblGrandTotal != null) lblGrandTotal.Text = _cm.FormatCurrency(grandTotal, txtcurrency.Text);// grandTotal.ToString("0.00");
-                if (txtcurrency.Text.Trim().Equals("IDR", StringComparison.OrdinalIgnoreCase))
-                {
-                    decimal formattedTotal = _cm.ToAnyCurrencyToDecimal(
-                        lblGrandTotal.Text,
-                        txtcurrency.Text
-                    );
+                //if (txtcurrency.Text.Trim().Equals("IDR", StringComparison.OrdinalIgnoreCase))
+                //{
+                //    decimal formattedTotal = _cm.ToAnyCurrencyToDecimal(
+                //        lblGrandTotal.Text,
+                //        txtcurrency.Text
+                //    );
 
-                    lblGrandTotal.Text = Math.Round(
-                        formattedTotal,
-                        0,
-                        MidpointRounding.AwayFromZero
-                    ).ToString("#,##0");
-                }
+                //    lblGrandTotal.Text = Math.Round(
+                //        formattedTotal,
+                //        0,
+                //        MidpointRounding.AwayFromZero
+                //    ).ToString("#,##0");
+                //}
 
                 DateTime Today = DateTime.Now.AddHours(1.5);
                 txtDate.Text = Today.ToString("dd/MMM/yyyy");
@@ -1145,6 +1152,21 @@ namespace LIMS
             _cm.UpdatePOApproval(_cm);
             Session["PurchaseOrderID"] = _cm.PurchaseOrderID;
             Response.Redirect("GeneratePO.aspx");
+        }
+
+        protected void gvPO_PreRender(object sender, EventArgs e)
+        {
+            GridViewRow footer = gvPO.FooterRow;
+
+            if (footer == null)
+                return;
+
+            // Merge columns 7, 8 and 9
+            footer.Cells[7].ColumnSpan = 3;
+
+            // Hide/remove the cells that are being merged
+            footer.Cells[9].Visible = false;
+            footer.Cells[8].Visible = false;
         }
     }
 }

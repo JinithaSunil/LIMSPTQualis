@@ -1,18 +1,10 @@
 ﻿using System;
-using System.Collections.Generic;
 using System.Data;
 using System.IO;
 using System.Linq;
 using System.Text;
 using System.Web;
-using System.Web.UI;
-using System.Web.UI.WebControls;
-using AjaxControlToolkit.HtmlEditor.ToolbarButtons;
-using DocumentFormat.OpenXml.Office2016.Drawing.ChartDrawing;
-using iTextSharp.tool.xml.html;
 using LIMS.DAL;
-using Org.BouncyCastle.Asn1.Ocsp;
-using static LIMS.DAL.GLModule;
 
 namespace LIMS
 {
@@ -36,9 +28,10 @@ namespace LIMS
             DataTable dtGRN = new DataTable();
             StringBuilder sb = new StringBuilder();
             StringBuilder sb2 = new StringBuilder();
-            string DeliveryOrder = "", VendorInvoiceNumber="";
+            string DeliveryOrder = "", VendorInvoiceNumber="", VendorTaxInvoiceNumber = "";
             decimal Rate = 0, Amount = 0;
             string strPrice = "", strAmount = "", TIN="", CreatedBy="", DesignationName="";
+            int VAT = 0; decimal Percentage = 0; decimal TotalVAT = 0;
 
             if (Request.QueryString["i"] != null)//Purchase InvoiceID
             {
@@ -49,10 +42,11 @@ namespace LIMS
                 dt = _cm.GetPIHeader(PIInvoiceID);
                 if (dt.Rows.Count > 0)
                 {
-                    CreatedBy = dt.Rows[0]["EmployeeName"].ToString();
+                    CreatedBy = dt.Rows[0]["EmployeeName"].ToString(); 
                     DesignationName = dt.Rows[0]["DesignationName"].ToString();
                     PurchaseOrderID = dt.Rows[0]["PurchaseOrderID"].ToString();
                     VendorInvoiceNumber = dt.Rows[0]["InvoiceNumber"].ToString();
+                    VendorTaxInvoiceNumber = dt.Rows[0]["VendorTaxInvoiceNumber"].ToString();
                     TIN = dt.Rows[0]["PANNumber"].ToString();
                     DataTable dtPR = _cm.GetPOPR(PurchaseOrderID);
                     if (dtPR.Rows.Count > 0)
@@ -73,6 +67,9 @@ namespace LIMS
                     {
                         if (dtDetails.Rows[0]["InwardID"].ToString() != "")
                         {
+                            VAT = Convert.ToInt32(dtDetails.Rows[0]["VAT"].ToString());
+                            TotalVAT = Convert.ToDecimal(dtDetails.Rows[0]["TotalVAT"].ToString());
+                            Percentage = Convert.ToDecimal(Convert.ToInt32(dtDetails.Rows[0]["Percentage"].ToString()));
                             dtGRN = _cm.GetGRNDO(Convert.ToInt32(dtDetails.Rows[0]["InwardID"].ToString()));
                             if (dtGRN.Rows.Count > 0)
                             {
@@ -96,7 +93,7 @@ namespace LIMS
 
                             int counter = 0;
 
-                            decimal subTotal = 0; decimal ppnRate = 0.11m;
+                            decimal subTotal = 0;
                             foreach (DataRow dr in dtDetails.Rows)
                             {
                                 Rate = Convert.ToDecimal(dr["Rate"].ToString());
@@ -123,8 +120,11 @@ namespace LIMS
                                 sb.Append("<td style='text-align:center'>" + CurrencyCode + "</td>");
                                 sb.Append("</tr>");
                             }
-                            
+                            /* 2Oct26 - Consider TotalAmount and TotalVAT from Table
                             decimal ppn = Math.Round(subTotal * ppnRate, 2);
+                            decimal total = subTotal + ppn;*/
+
+                            decimal ppn = Math.Round(subTotal * (Percentage/100), 2);
                             decimal total = subTotal + ppn;
 
                             string strsubTotal = "", strppn = "", strtotal = "";
@@ -146,23 +146,23 @@ namespace LIMS
 
                         Tier1 = CreatedBy;
                         Tier1Dept = DesignationName;
-                        SignTier1.Append("<div style='width:160px;text-align:center;font-family:Times New Roman;'>");
+                        SignTier1.Append("<div style='text-align:center;font-family:Times New Roman;'>");
                         // SignTier1.Append("<div> <img src='assets/img/Signature/" + dtApproval.Rows[0]["ID"].ToString() + ".png' width='auto' height='40'></div>");
                         SignTier1.Append("<div style='font-family:SignatureFont,cursive;font-size:20px;line-height:40px;height:40px;font-weight:bold'>");
                         SignTier1.Append(Tier1);
                         SignTier1.Append("</div>");
-                        SignTier1.Append("<div style='position:relative;display:inline-block;'><img src='assets/img/Signature/ValidSign.png' width='auto' height='100'>");
-                        SignTier1.Append("<div style='position:absolute; top:85px; font-size:10px; font-weight:bold;'> Date/Time: " + Convert.ToDateTime(dt.Rows[0]["InvoiceDate"]).ToString("dd-MM-yyyy") + "</div>");
+                        SignTier1.Append("<div style='position:relative;display:inline-block;'>");
+                        SignTier1.Append("<div style='top:20px; font-size:10px; font-weight:bold;'> Date/Time: " + Convert.ToDateTime(dt.Rows[0]["InvoiceDate"]).ToString("dd-MM-yyyy") + "</div>");
                         SignTier1.Append("</div></div>");
 
-                        sbApproval.Append(@"<table class='tab1' width='100%' style='font-size:10px;'>
+                        sbApproval.Append(@"<table width='100%' style='font-size:10px;'>
                     <tr>
                     <td style='width:25%; text-align:center'>Dibuat Oleh</td>
                     <td style='width:25%; text-align:center'>Mengetahui</td>
                     <td style='width:25%; text-align:center'>Disetujui Oleh</td>
                     <td style='width:25%; text-align:center'>Disetujui Oleh</td>
                     </tr>
-                    <tr><td height='100px'>" + SignTier1.ToString() + "</td><td>" + SignTier2.ToString() + "</td><td>" + SignTier3.ToString() + "</td><td>" + SignTier4.ToString() + "</td></tr><tr>" +
+                    <tr><td height='60px'>" + SignTier1.ToString() + "</td><td>" + SignTier2.ToString() + "</td><td>" + SignTier3.ToString() + "</td><td>" + SignTier4.ToString() + "</td></tr><tr>" +
 
                        @"<td style='width:25%; text-align:center'><b>" + Tier1 + "</b> / " + Tier1Dept + "</td>" +
                        @"<td style='width:25%; text-align:center'><b>" + Tier2 + "</b> / " + Tier2Dept + "</td> " +
@@ -173,7 +173,7 @@ namespace LIMS
                         string body = objEmail.PrepareMailBodyWith("PurchaseInvoice.html",
                             "{pgNo}", "1",
                             "{VendorName}", dt.Rows[0]["VendorName"].ToString(),
-                            "{TIN}", TIN,
+                            "{VendorTaxInvoiceNumber}", VendorTaxInvoiceNumber,
                             "{PINo}", dt.Rows[0]["PINumber"].ToString(),
                             "{VendorInvoiceNumber}", VendorInvoiceNumber,
                             "{PONo}", dt.Rows[0]["PONumber"].ToString(),

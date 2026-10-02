@@ -108,8 +108,7 @@ namespace LIMS
                         dt = _cm.getSampleDetailsForReportGeneration_transport(DepartmentID, SampleStatus, year, month);
                         break;
                     case "2":
-                        DepartmentID = DepartmentID + ",4";
-                        dt = _cm.getSampleDetailsForReportGeneration(DepartmentID, SampleStatus, year, month);
+                        dt = _cm.getSampleDetailsForReportGeneration_battery(DepartmentID, SampleStatus, year, month);
                         break;
                     case "3":
                         dt = _cm.getSampleDetailsForReportGeneration(DepartmentID, SampleStatus, year, month);
@@ -132,7 +131,10 @@ namespace LIMS
                     case "5020":
                         dt = _cm.getSampleDetailsForReportGeneration_Flatware(DepartmentID, SampleStatus, year, month);
                         break;
-
+                    case "4008":
+                        DepartmentID = DepartmentID + ",4008";
+                        dt = _cm.getSampleDetailsForReportGenerationfordepartment_HA(DepartmentID, SampleStatus, year, month);
+                        break;
                     default:
                         dt = _cm.getSampleDetailsForReportGeneration(DepartmentID, SampleStatus, year, month);
                         break;
@@ -253,7 +255,7 @@ namespace LIMS
                                 ReportLink = "GenerateTestReportMechanical.aspx";
                                 break;
                             case 2:
-                                ReportLink = "GenerateTestReportPTI.aspx";
+                                ReportLink = "GenerateTestReportBattery.aspx";
                                 break;
                             case 3:
                                 ReportLink = "GenerateTestReport_ToyAndBabyWear.aspx";
@@ -284,6 +286,9 @@ namespace LIMS
                             case 4006:
                                 ReportLink = "GenerateTestReportPV.aspx";
                                 break;
+                            case 4008:
+                                ReportLink = "GenerateTestReportHomeAppliances.aspx";
+                                break;
                             default: break;
                         }
 
@@ -310,7 +315,7 @@ namespace LIMS
                                     break;
 
                                 case 2:
-                                    ReportLink = "GenerateTestReportPTI.aspx";
+                                    ReportLink = "GenerateTestReportBattery.aspx";
                                     break;
                                 case 3:
                                     ReportLink = "GenerateTestReport_ToyAndBabyWear.aspx";
@@ -318,6 +323,9 @@ namespace LIMS
 
                                 case 4006:
                                     ReportLink = "GenerateTestReportPV.aspx";
+                                    break;
+                                case 4008:
+                                    ReportLink = "GenerateTestReportHomeAppliances.aspx";
                                     break;
                                 case 5:
                                     ReportLink = "GenerateTestReportMicro.aspx";

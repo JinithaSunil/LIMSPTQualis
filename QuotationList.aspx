@@ -48,7 +48,9 @@
                                 DataKeyNames="QuotationMasterID,RevisionCount"
                                 OnPageIndexChanging="gvQuotation_PageIndexChanging"
                                 OnRowCommand="gvQuotation_RowCommand"
-                                OnRowDataBound="gvQuotation_RowDataBound">
+                                OnRowDataBound="gvQuotation_RowDataBound"
+                                AllowSorting="true"
+                                OnSorting="gvQuotation_Sorting">
 
                                 <Columns>
                                     <asp:TemplateField HeaderText="Request No." SortExpression="RequestNo">
@@ -98,15 +100,33 @@
                                         <ItemStyle Width="15%"></ItemStyle>
                                     </asp:TemplateField>
 
-                                    <asp:TemplateField HeaderText="Date" SortExpression="FormattedDate">
+
+                                    <asp:TemplateField SortExpression="FormattedDate">
                                         <HeaderTemplate>
-                                            Date<br />
-                                            <asp:TextBox ID="txtDate" runat="server" TextMode="Date" OnTextChanged="txtDate_TextChanged" AutoPostBack="true" />
+                                            <asp:LinkButton
+                                                ID="lnkSortDate"
+                                                runat="server"
+                                                Text="Date &#8597;"
+                                                CommandName="Sort"
+                                                CommandArgument="FormattedDate"
+                                                CausesValidation="false"
+                                                ForeColor="#b34788"
+                                                Font-Bold="true" />
+
+                                            <br />
+
+                                            <asp:TextBox ID="txtDate" runat="server"
+                                                TextMode="Date"
+                                                AutoPostBack="true"
+                                                OnTextChanged="txtDate_TextChanged" />
                                         </HeaderTemplate>
+
                                         <ItemTemplate>
-                                            <asp:Label ID="lblformattedDate" runat="server" Text='<%# Eval("FormattedDate").ToString()  %>'></asp:Label>
+                                            <asp:Label ID="lblformattedDate" runat="server"
+                                                Text='<%# Eval("FormattedDate") %>' />
                                         </ItemTemplate>
-                                        <ItemStyle Width="10%"></ItemStyle>
+
+                                        <ItemStyle Width="10%" />
                                     </asp:TemplateField>
 
                                     <asp:TemplateField HeaderText="Status" SortExpression="QuotationStatus">
@@ -169,7 +189,8 @@
                                             <asp:Button ID="btnUploadRow" runat="server" Text="Upload PO"
                                                 CommandName="POReceived"
                                                 CommandArgument='<%# Eval("QuotationMasterID") %>'
-                                                CssClass="btn btn-success btn-sm" /><br /><br />
+                                                CssClass="btn btn-success btn-sm" /><br />
+                                            <br />
                                             <!-- PO Controls End -->
 
                                             <asp:LinkButton ID="lnkSOgenerate" runat="server" CommandName="SalesOrderGenerate" CommandArgument='<%# Eval("QuotationMasterID") %>'

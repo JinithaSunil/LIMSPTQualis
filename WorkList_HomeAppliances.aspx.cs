@@ -112,7 +112,7 @@ namespace LIMS
                             break;
 
                         case 3: // Lab Tech
-                            query = @"SELECT AllocatedEmployeeID FROM Employees WHERE ID = " + EmployeeID;
+                            query = @"SELECT * FROM Employees WHERE ID = " + EmployeeID;
                             DataTable empDt = _cm.GetDataUsingQuery(query);
 
                             if (empDt.Rows.Count > 0)
@@ -121,7 +121,7 @@ namespace LIMS
                                             INNER JOIN CRFCloneList cl ON cl.sampleID = sd.ID
                                             INNER JOIN CRFSampleDetails csd ON csd.CloneCRFSampleID = cl.CloneCRFSampleID
                                             INNER JOIN ReportList r ON r.ReportID = csd.ReportID
-                                            WHERE csd.SampleStatus IN (19) AND sd.OrganizationID = 1 AND 
+                                            WHERE csd.SampleStatus IN (19,1005) AND sd.OrganizationID = 1 AND 
                                             YEAR(sd.created) = '" + year + "' AND MONTH(sd.created) = '" + month + "' AND " +
                                             "csd.EmployeeID = '" + empDt.Rows[0]["AllocatedEmployeeID"].ToString() + "' ";
 
@@ -162,12 +162,12 @@ namespace LIMS
                         case 1://QC
                             break;
                         case 2://Manager
-                            dt = _cm.GetAllocation_LED(EmployeeID, roleID, year, month, sampleSeries);
+                            dt = _cm.GetAllocation_HA(EmployeeID, roleID, year, month, sampleSeries);
                             gvWorkList.DataSource = dt;
                             gvWorkList.DataBind();
                             break;
                         case 3://Lab Tech
-                            dt = _cm.GetAllocation_LED(EmployeeID, roleID, year, month, sampleSeries);
+                            dt = _cm.GetAllocation_HA(EmployeeID, roleID, year, month, sampleSeries);
                             gvWorkList.DataSource = dt;
                             gvWorkList.DataBind();
                             break;
@@ -261,7 +261,7 @@ namespace LIMS
             }
         }
         protected void gvWorkList_RowCommand(object sender, GridViewCommandEventArgs e)
-            {
+        {
             int rowIndex = 0; int sampleID = 0;
             if (e.CommandName == "Chat")
             {
@@ -316,7 +316,9 @@ namespace LIMS
 
                 Session["sampleID"] = sampleID;
                 Session["CloneCRFSampleID"] = CloneCRFSampleID;
-                url = lblCodefile.Text + "?s=" + sampleID + "&r=" + ReportId;
+                //url = lblCodefile.Text + "?s=" + sampleID + "&r=" + ReportId;
+                url = "HomeAppliancesUpload.aspx" + "?s=" + sampleID + "&r=" + ReportId;
+
 
                 StringBuilder sb = new StringBuilder();
                 sb.Append("<script type = 'text/javascript'>");

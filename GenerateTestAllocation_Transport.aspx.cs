@@ -105,11 +105,26 @@ namespace LIMS
                      });
 
                     dt6 = _cm.Getgeneratetestallocation_Transport(CloneCRFSampleID.ToString());
-                    BatchNo = dt6.Rows[0]["BatchNo"].ToString();
-                    sampleIDSeries = dt6.Rows[0]["sampleIDSeries"].ToString();
-                    TestsRequested = dt6.Rows[0]["TestsRequested"].ToString();
-                    TestMethod = dt6.Rows[0]["TestMethod"].ToString();
-                    freqCounter = dt6.Rows.Count;
+                    if (dt6 != null && dt6.Rows.Count > 0)
+                    {
+                        BatchNo = dt6.Rows[0]["BatchNo"].ToString();
+                        sampleIDSeries = dt6.Rows[0]["sampleIDSeries"].ToString();
+                        TestsRequested = dt6.Rows[0]["TestsRequested"].ToString();
+                        TestMethod = dt6.Rows[0]["TestMethod"].ToString();
+                        freqCounter = dt6.Rows.Count;
+                    }
+                    else
+                    {
+                        // Handle the "no data" case
+                        BatchNo = string.Empty;
+                        sampleIDSeries = string.Empty;
+                        TestsRequested = string.Empty;
+                        TestMethod = string.Empty;
+                        freqCounter = 0;
+
+                        // Optionally: log or show a message
+                        // MessageBox.Show("No test allocation found for SampleID: " + CloneCRFSampleID);
+                    }
 
                     //Table start.
                     sb.Append("<table class='tab1' style='border-left: none !important; border-right: none !important;border-bottom: none !important;margin-top:10px;  border-spacing:0px; width:100%' cellpadding='5'>");
@@ -183,6 +198,9 @@ namespace LIMS
                     html = File.ReadAllText(HttpContext.Current.Server.MapPath("//TestAllocation/Allocation-" + Id + ".htm"));
                     divAllocation.InnerHtml = html;
                     GC.Collect();
+
+                    string url = "SampleList.aspx";
+                    Response.Write("<script> window.open( '" + url + "','_blank' ); </script>");
                 }
             }
             else

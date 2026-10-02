@@ -62,7 +62,7 @@ namespace LIMS
                         string Remarks = "";
                         string ContactPerson = "";
                         string PR = "";
-                        string AmountinWords = "";
+                        string UOMName = "";
                         string QuotationDate = "";
                         string PRNumber = "";
                         string FarmsonUnit = "";
@@ -136,6 +136,7 @@ namespace LIMS
                             ContactPerson = dt.Rows[0]["ContactPersonName"].ToString();
                             VendorQuotationID = dt.Rows[0]["VendorQuotationID"].ToString();
                             VendorQuotation = dt.Rows[0]["QuoteNo"].ToString();
+                            if (VendorQuotation == "") { VendorQuotation = "VendorQuotation"; }
                             EnquiryDetailsID = Convert.ToInt32(dt.Rows[0]["EnquiryDetailsID"].ToString());
                             //sbVendorQuotation.Append("<a href='./VendorQuotation/" + VendorQuotation + ".html' target='_blank'>" + VendorQuotation + "</a>");
                             sbVendorQuotation.Append("<a href='GenerateVendorQuotation.aspx?ID=" + VendorID + "&type="+ VendorQuotationID + "' target='_blank'>" + VendorQuotation + "</a>");
@@ -167,6 +168,7 @@ namespace LIMS
                             {
                                 sb.Append("<th style='border:1px solid #ddd; padding:5px; text-align:center; width:45%;'>Keterangan</th>");
                                 sb.Append("<th style='border:1px solid #ddd; padding:5px; text-align:center; width:10%;'>kuantitas</th>");
+                                sb.Append("<th style='border:1px solid #ddd; padding:5px; text-align:center; width:10%;'>UoM</th>");
                                 sb.Append("<th style='border:1px solid #ddd; padding:5px; text-align:center; width:20%;'>Harga Sat (IDR)</th>");
                                 sb.Append("<th style='border:1px solid #ddd; padding:5px; text-align:center; width:10%;'>Disc. (%)</th>");
                                 sb.Append("<th style='border:1px solid #ddd; padding:5px; text-align:center; width:10%;'>Jumlah (IDR)</th>");
@@ -175,6 +177,7 @@ namespace LIMS
                             {
                                 sb.Append("<th style='border:1px solid #ddd; padding:5px; text-align:left; width:45%;'>Description</th>");
                                 sb.Append("<th style='border:1px solid #ddd; padding:5px; text-align:center; width:10%;'>Quantity</th>");
+                                sb.Append("<th style='border:1px solid #ddd; padding:5px; text-align:center; width:10%;'>UoM</th>");
                                 sb.Append($"<th style='border:1px solid #ddd; padding:5px; text-align:right; width:20%;'>Unit Price ({Currency})</th>");
                                 sb.Append("<th style='border:1px solid #ddd; padding:5px; text-align:right; width:10%;'>Disc (%)</th>");
                                 sb.Append($"<th style='border:1px solid #ddd; padding:5px; text-align:right; width:10%;'>Amount ({Currency})</th>");
@@ -200,18 +203,21 @@ namespace LIMS
 
                                 ItemDescription = row["ModelNo"].ToString() + " " + " " + row["ItemDescription"].ToString();
                                 ItemSpecification = row["ItemSpecification"].ToString();
-                                Quantity = (int)decimal.Parse(row["Quantity"].ToString(), CultureInfo.InvariantCulture); 
+                                Quantity = (int)decimal.Parse(row["Quantity"].ToString(), CultureInfo.InvariantCulture);
+                                UOMName = row["UOMName"].ToString();
 
                                 decimal price = Convert.ToDecimal(row["Rate"]);
-                                Amount = Convert.ToDecimal(row["TotalAmount"]);
+                                Amount = Convert.ToDecimal(row["Amount"]);
 
                                 string strPrice = "", strAmount = "", strDiscount="";
                                 strPrice = _cm.ToAnyCurrency(Currency, price);
-                                strAmount = _cm.ToAnyCurrency(Currency,Amount);
+                                
                                
                                 Discount = row["Discount"].ToString();
                                 DiscountAmount = row["DiscountAmount"].ToString();
                                 strDiscount = _cm.ToAnyCurrency(Currency,Convert.ToDecimal(Discount));
+                                Amount = Amount - Convert.ToDecimal(DiscountAmount);
+                                strAmount = _cm.ToAnyCurrency(Currency, Amount);
 
                                 TotalAmount = Convert.ToDecimal(row["GrandTotal"].ToString());
                                 additionalChargeDescription = row["additionalChargeDescription"].ToString();
@@ -252,6 +258,7 @@ namespace LIMS
                                 //sb.Append($"<td style='border:1px solid #ddd; padding:5px;'>{ItemDescription}<br/>{PRRemarks}</td>");2Sep'26 Nova requested for PR remarks removal. Anton confirmed
                                 sb.Append($"<td style='border:1px solid #ddd; padding:5px;'>{ItemDescription}<br/>{ItemSpecification}</td>");
                                 sb.Append($"<td style='border:1px solid #ddd; padding:5px; text-align:center;'>{Quantity}</td>");
+                                sb.Append($"<td style='border:1px solid #ddd; padding:5px; text-align:center;'>{UOMName}</td>");
 
 
                                 string currencySymbol = Currency == "IDR" ? "Rp " : "";
@@ -262,7 +269,7 @@ namespace LIMS
                             }
                             // Add subtotal row
                             sb.Append("<tr>");
-                            sb.Append("<td colspan='6' style='border:1px solid #ddd; padding:5px; text-align:right; font-weight:bold;'>Sub Total</td>");
+                            sb.Append("<td colspan='7' style='border:1px solid #ddd; padding:5px; text-align:right; font-weight:bold;'>Sub Total</td>");
 
                             sb.Append("<td colspan='1' style='border:1px solid #ddd; padding:5px; text-align:right;'>");
                             sb.Append(_cm.ToAnyCurrency(Currency, subtotal));
@@ -272,7 +279,7 @@ namespace LIMS
                             if (additionalChargeDescription != "")
                             {
                                 sb.Append("<tr>");
-                                sb.Append("<td colspan='6' style='border:1px solid #ddd; padding:5px; text-align:right; font-weight:bold;'>" + additionalChargeDescription + "</td>");
+                                sb.Append("<td colspan='7' style='border:1px solid #ddd; padding:5px; text-align:right; font-weight:bold;'>" + additionalChargeDescription + "</td>");
 
                                 sb.Append("<td colspan='1' style='border:1px solid #ddd; padding:5px; text-align:right;'>");
                                 sb.Append(_cm.ToAnyCurrency(Currency, additionalCharges));
@@ -285,7 +292,7 @@ namespace LIMS
                             if (Currency == "IDR")
                             {
                                 sb.Append("<tr>");
-                                sb.Append("<td colspan='6' style='border:1px solid #ddd; padding:5px; text-align:right; font-weight:bold;'>PPN</td>");
+                                sb.Append("<td colspan='7' style='border:1px solid #ddd; padding:5px; text-align:right; font-weight:bold;'>PPN</td>");
 
                                 sb.Append("<td colspan='1' style='border:1px solid #ddd; padding:5px; text-align:right;'>");
                                 sb.Append(_cm.ToAnyCurrency(Currency, taxAmount));
@@ -297,7 +304,7 @@ namespace LIMS
 
                             // Add grand total row
                             sb.Append("<tr>");
-                            sb.Append("<td colspan='6' style='border:1px solid #ddd; padding:5px; text-align:right; font-weight:bold;'>Total</td>");
+                            sb.Append("<td colspan='7' style='border:1px solid #ddd; padding:5px; text-align:right; font-weight:bold;'>Total</td>");
 
                             sb.Append("<td colspan='1' style='border:1px solid #ddd; padding:5px; text-align:right; font-weight:bold;'>");
                             if (Currency.Trim().Equals("IDR", StringComparison.OrdinalIgnoreCase))

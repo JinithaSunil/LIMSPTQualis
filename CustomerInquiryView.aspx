@@ -105,6 +105,7 @@
                                                     </ItemTemplate>
                                                     <ItemStyle Width="20%"></ItemStyle>
                                                 </asp:TemplateField>
+                                                <asp:BoundField DataField="SampleCount" HeaderText="Sample Count" />
                                                 <asp:TemplateField HeaderText="Action" ItemStyle-HorizontalAlign="Center">
                                                     <ItemTemplate>
                                                         <span>

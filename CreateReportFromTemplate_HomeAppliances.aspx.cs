@@ -19,7 +19,7 @@ using Table = Microsoft.Office.Interop.Word.Table;
 
 namespace LIMS
 {
-    public partial class CreateReportFromTemplate_HA : System.Web.UI.Page
+    public partial class CreateReportFromTemplate_HomeAppliances : System.Web.UI.Page
     {
         string connectionString = ConfigurationManager.ConnectionStrings["CM"].ConnectionString;
         LIMS.DAL.CM _cm = new LIMS.DAL.CM();

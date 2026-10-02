@@ -191,7 +191,7 @@
                                         <td><b>Test Required:</b></td>
                                         <td style="padding-left: 70px; padding-top: 25px;">
                                             <div class="form-group">
-                                                <asp:TextBox ID="txtTestRequired" AutoComplete="off" Text="As per TAF" placeholder="Test Required" runat="server" BorderColor="YellowGreen"></asp:TextBox>
+                                                <asp:TextBox ID="txtTestRequired" AutoComplete="off" Text="As per CRF" placeholder="Test Required" runat="server" BorderColor="YellowGreen"></asp:TextBox>
                                             </div>
                                         </td>
                                         <td><b>Sample Condition:</b></td>
@@ -219,31 +219,56 @@
                                 </table>
                                 <br />
 
-                                <asp:GridView ID="gvResults" runat="server" AutoGenerateColumns="False" CssClass="table table-bordered">
+                                <asp:GridView ID="gvResults" runat="server" AutoGenerateColumns="False" CssClass="table table-bordered"
+                                    OnRowEditing="gvResults_RowEditing" OnRowUpdating="gvResults_RowUpdating"
+                                    OnRowCancelingEdit="gvResults_RowCancelingEdit" DataKeyNames="CRFSampleId"
+                                    OnRowCommand="gvResults_RowCommand">
                                     <Columns>
                                         <asp:TemplateField HeaderText="#" ItemStyle-HorizontalAlign="Center">
                                             <ItemTemplate>
                                                 <%# Container.DataItemIndex + 1 %>
                                             </ItemTemplate>
                                         </asp:TemplateField>
+
                                         <asp:BoundField DataField="sampleidseries" HeaderText="Sample Series" />
-                                        <asp:BoundField DataField="ReportName" HeaderText="Report Name" />
-                                        <asp:TemplateField HeaderText="Report URL">
+
+                                        <asp:TemplateField HeaderText="Report Name">
                                             <ItemTemplate>
-                                                <asp:HyperLink ID="hypReport" runat="server"
-                                                    Text="Show File"
+                                                <asp:HyperLink ID="hypReportName" runat="server"
+                                                    Text='<%# Eval("ReportName") %>'
                                                     NavigateUrl='<%# "~/Reports/" + Eval("ReportURL") %>'
-                                                    CssClass="btn btn-primary btn-sm"
-                                                    Target="_blank" />
+                                                    Target="_blank"
+                                                    CssClass="report-link" />
                                             </ItemTemplate>
+                                        </asp:TemplateField>
+
+                                        <asp:TemplateField HeaderText="Status" ItemStyle-Width="20%">
+                                            <ItemTemplate>
+                                                <asp:Label ID="lblStatusName" Text='<%# Eval("StatusName") %>' runat="server"></asp:Label>
+                                                <asp:ImageButton ID="editButton" runat="server" CommandName="Edit" Text="Edit"
+                                                    ToolTip="Edit" ImageUrl="~/assets/img/edit.png" Width="30px" />
+                                            </ItemTemplate>
+
+                                            <EditItemTemplate>
+                                                <asp:DropDownList ID="ddlStatus" runat="server">
+                                                    <asp:ListItem Value="1006">Result Accepted</asp:ListItem>
+                                                    <asp:ListItem Value="1005">Re-Test</asp:ListItem>
+                                                </asp:DropDownList>
+                                                <asp:TextBox ID="txtComments" runat="server" placeholder="Comments"></asp:TextBox>
+                                                <asp:ImageButton ID="BtnUpdate" runat="server" CommandName="Update" Text="Update"  CommandArgument='<%# DataBinder.Eval(Container, "RowIndex") %>' 
+                                                    ImageUrl="~/assets/img/accept1.png" Width="30px" />
+                                                <asp:ImageButton ID="BtnCancel" runat="server" CommandName="Cancel" Text="Cancel"
+                                                    ImageUrl="~/assets/img/cross.png" Width="30px" />
+                                            </EditItemTemplate>
                                         </asp:TemplateField>
                                     </Columns>
                                 </asp:GridView>
-                               
+
                                 <br />
                                 <table width="100%">
                                     <tr>
                                         <td align="center">
+                                            <asp:Button ID="btnSave" runat="server" class="btn bg-yellow m-t-15 waves-effect" Text="Re-Test" OnClick="btnSave_Click" Visible="false" />
                                             <asp:Button ID="btnSubmit" runat="server" class="btn bg-teal m-t-15 waves-effect" Text="Save" OnClick="btnSubmit_Click" />
                                         </td>
                                     </tr>

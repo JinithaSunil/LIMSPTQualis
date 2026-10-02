@@ -1,4 +1,4 @@
-﻿<%@ Page Language="C#" AutoEventWireup="true" CodeBehind="CreateReportFromTemplate_HomeAppliances.aspx.cs" Inherits="LIMS.CreateReportFromTemplate_HA" %>
+﻿<%@ Page Language="C#" AutoEventWireup="true" CodeBehind="CreateReportFromTemplate_HomeAppliances.aspx.cs" Inherits="LIMS.CreateReportFromTemplate_HomeAppliances" %>
 
 <!DOCTYPE html>
 

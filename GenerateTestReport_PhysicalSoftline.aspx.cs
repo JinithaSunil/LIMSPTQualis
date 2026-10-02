@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Configuration;
 using System.Data;
 using System.Data.SqlClient;
+using System.Drawing;
 using System.Linq;
 using System.Web;
 using System.Web.UI;
@@ -240,16 +241,135 @@ namespace LIMS
             }
         }
 
-         private void BindSignatory()
-		 {
-			 int DepartmentID = Convert.ToInt32(Session["DeptID"].ToString());
-			 DataTable dt = _cm.GetAuthorizedSignatory(DepartmentID);
-			 ddlSignatory.DataSource = dt;
-			 ddlSignatory.DataTextField = "EmployeeName";
-			 ddlSignatory.DataValueField = "ID";
-			 ddlSignatory.DataBind();
-			 ddlSignatory.Items.Insert(0, new ListItem("Select Signatory", ""));
-		 }
+        private void BindSignatory()
+        {
+            int DepartmentID = Convert.ToInt32(Session["DeptID"].ToString());
+            DataTable dt = _cm.GetAuthorizedSignatory(DepartmentID);
+            ddlSignatory.DataSource = dt;
+            ddlSignatory.DataTextField = "EmployeeName";
+            ddlSignatory.DataValueField = "ID";
+            ddlSignatory.DataBind();
+            ddlSignatory.Items.Insert(0, new ListItem("Select Signatory", ""));
+        }
+        protected void gvResults_RowEditing(object sender, GridViewEditEventArgs e)
+        {
+            gvResults.EditIndex = e.NewEditIndex;
+            string SampleId = Session["SampleId"].ToString();
+            this.BindResults(SampleId);
+        }
+
+        protected void gvResults_RowUpdating(object sender, GridViewUpdateEventArgs e)
+        {
+
+        }
+
+        protected void gvResults_RowCommand(object sender, GridViewCommandEventArgs e)
+        {
+            if (e.CommandName == "Update")
+            {
+                string SampleId = Session["SampleId"].ToString();
+                int index = int.Parse(e.CommandArgument.ToString());
+                int CRFSampleId = int.Parse(gvResults.DataKeys[index]["CRFSampleId"].ToString());
+
+                int rowIndex = int.Parse(e.CommandArgument.ToString());
+                DropDownList ddlStatus = (DropDownList)gvResults.Rows[rowIndex].Cells[0].FindControl("ddlStatus");
+                TextBox txtComments = (TextBox)gvResults.Rows[rowIndex].FindControl("txtComments");
+
+                if (ddlStatus.SelectedIndex != 0)
+                {
+                    if (txtComments.Text == "") { txtComments.BorderColor = Color.Red; }
+                    else
+                    {
+                        _cm.CRFSampleId = CRFSampleId;
+                        txtComments.BorderColor = Color.Empty;
+                        _cm.comments = txtComments.Text;
+                        _cm.UpdateCRFSampleDetailsComments(_cm);
+
+                        _cm.sampleStatusID = Convert.ToInt32(ddlStatus.SelectedValue);
+
+                        _cm.UpdateCRFSampleDetailsStatus(_cm);
+
+
+                        DataTable dtResultStatus = _cm.GetCRFListForTestResults(SampleId);
+                        if (dtResultStatus.Rows.Count == 1)
+                        {
+                            if (dtResultStatus.Rows[0]["SampleStatus"].ToString() == "1006")
+                            {
+                                btnSubmit.Visible = true;
+                                btnSave.Visible = false;
+                            }
+                            else
+                            {
+                                btnSave.Visible = true;
+                                btnSubmit.Visible = false;
+                            }
+                        }
+                        else
+                        {
+                            btnSave.Visible = true;
+                            btnSubmit.Visible = false;
+                        }
+                        gvResults.EditIndex = -1;
+                        this.BindResults(SampleId);
+                    }
+                }
+
+                else
+                {
+                    txtComments.BorderColor = Color.Empty;
+                    _cm.sampleStatusID = Convert.ToInt32(ddlStatus.SelectedValue);
+                    _cm.CRFSampleId = CRFSampleId;
+                    _cm.UpdateCRFSampleDetailsStatus(_cm);
+
+                    DataTable dtResultStatus = _cm.GetCRFListForTestResults(SampleId);
+                    if (dtResultStatus.Rows.Count == 1)
+                    {
+                        if (dtResultStatus.Rows[0]["SampleStatus"].ToString() == "1006")
+                        {
+                            btnSubmit.Visible = true;
+                        }
+                        else
+                        {
+                            btnSave.Visible = true;
+                        }
+                    }
+                    else
+                    {
+                        btnSave.Visible = true;
+                    }
+                    gvResults.EditIndex = -1;
+                    this.BindResults(SampleId);
+                }
+            }
+
+        }
+
+        protected void gvResults_RowCancelingEdit(object sender, GridViewCancelEditEventArgs e)
+        {
+            gvResults.EditIndex = -1;
+            string SampleId = Session["SampleId"].ToString();
+            this.BindResults(SampleId);
+        }
+
+        protected void btnSave_Click(object sender, EventArgs e)
+        {
+            string SampleId = Session["SampleId"].ToString();
+            DataTable dtClone = _cm.getCloneCRFIDFromSampleID(SampleId);
+            if (dtClone.Rows.Count > 0)
+            {
+                int CloneCRFSampleID = Convert.ToInt32(dtClone.Rows[0]["CloneCRFSampleID"].ToString());
+                //change CloneCRF status to 'Allocated'
+                _cm.CRFStatusID = 19;
+                _cm.CloneCRFSampleID = CloneCRFSampleID;
+                _cm.UpdateCRFStatus(_cm);
+
+                _cm.sampleStatusID = 19;//Allocated
+                _cm.sampleId = Convert.ToInt32(SampleId);
+                _cm.updateSampleStatus(_cm);
+            }
+            Response.Redirect("SampleList.aspx");
+        }
+
 
         protected void btnSubmit_Click(object sender, EventArgs e)
         {
@@ -429,7 +549,8 @@ namespace LIMS
                     }
                     else if (ReportName == "Physical Softline")
                     {
-                        Response.Redirect("CreateReportFromTemplate_PhysicalSoftline.aspx?s=" + SampleId);
+                        Response.Redirect("CreateReportFromTemplate_PS.aspx?s=" + SampleId);
+                        //Response.Redirect("CreateReportFromTemplate_PhysicalSoftline.aspx?s=" + SampleId);
                         /*Response.Redirect("CreateReportFromTemplate_LED.aspx?s=" + SampleId + "&c=" + ReportFormatID);*/ /* Report ID SET */
                     }
                     else
@@ -442,6 +563,7 @@ namespace LIMS
             }
 
         }
+
 
     }
 }

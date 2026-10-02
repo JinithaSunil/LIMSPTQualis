@@ -132,9 +132,10 @@
                                                                 <td style="width: 20%" colspan="2">
                                                                     <asp:DropDownList ID="ddlBuyerType" runat="server" CssClass="form-control">
                                                                         <asp:ListItem>Select</asp:ListItem>
-                                                                        <asp:ListItem>NPWP</asp:ListItem>
-                                                                        <asp:ListItem>Paspor</asp:ListItem>
-                                                                        <asp:ListItem>Lainnya</asp:ListItem>
+                                                                        <asp:ListItem Selected="True">TIN</asp:ListItem>
+                                                                        <asp:ListItem>National ID</asp:ListItem>
+                                                                        <asp:ListItem>Passport</asp:ListItem>
+                                                                        <asp:ListItem>Other ID</asp:ListItem>
                                                                     </asp:DropDownList>
                                                                 </td>
                                                             </tr>
@@ -178,8 +179,11 @@
                                                                         <asp:HiddenField ID="hdquotationdetailID" runat="server" Value='<%#Eval("quotationdetailID") %>' />
                                                                     </ItemTemplate>
                                                                     <EditItemTemplate>
+                                                                        <asp:HiddenField ID="hdItemType" runat="server" Value='<%#Eval("ItemType") %>' />
+                                                                        <asp:HiddenField ID="hdDepartmentID" runat="server" Value='<%#Eval("DepartmentID") %>' />
+                                                                        <asp:HiddenField ID="hdquotationdetailID" runat="server" Value='<%#Eval("quotationdetailID") %>' />
                                                                         <asp:DropDownList ID="ddlCOA" runat="server" CssClass="form-control"></asp:DropDownList>
-                                                                        <asp:HiddenField ID="hdAccountCode" runat="server" Value='<%#Eval("AccountCode") %>' />
+                                                                        <asp:HiddenField ID="hdAccountCode" runat="server" />
                                                                     </EditItemTemplate>
                                                                 </asp:TemplateField>
                                                                 <asp:BoundField DataField="RequestNo" HeaderText="REQUEST NO." ReadOnly="true" />
@@ -216,10 +220,10 @@
                                                                                     <td>Discount:</td>
                                                                                 </tr>
                                                                                 <tr>
-                                                                                    <td>DPP(11/12):</td>
+                                                                                    <td>DPP:</td>
                                                                                 </tr>
                                                                                 <tr>
-                                                                                    <td>VAT (11%):</td>
+                                                                                    <td>VAT:</td>
                                                                                 </tr>
                                                                                 <tr>
                                                                                     <td>Grand Total:</td>
@@ -255,7 +259,7 @@
                                                                                         <asp:TextBox ID="txtDiscount" runat="server"
                                                                                             AutoPostBack="true"
                                                                                             OnTextChanged="txtDiscount_TextChanged"
-                                                                                            Width="80px" Style="text-align:right;"/></td>
+                                                                                            Width="80px" Style="text-align: right;" /></td>
                                                                                 </tr>
                                                                                 <tr>
                                                                                     <td>
@@ -271,11 +275,11 @@
                                                                                 </tr>
                                                                                 <tr>
                                                                                     <!-- 🔹 Down Payment -->
-                                                                                    <td style="text-align:right">
+                                                                                    <td style="text-align: right">
                                                                                         <asp:TextBox ID="txtDownPayment" runat="server"
                                                                                             AutoPostBack="true"
                                                                                             OnTextChanged="txtDownPayment_TextChanged"
-                                                                                            Width="80px" Style="text-align:right;" /></td>
+                                                                                            Width="80px" Style="text-align: right;" /></td>
                                                                                 </tr>
                                                                                 <tr>
                                                                                     <td>

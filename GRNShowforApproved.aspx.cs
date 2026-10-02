@@ -132,12 +132,14 @@ namespace LIMS
                 string GRN_ID = arguments[0];
                 string GRN_NUMBER = arguments[1];
                 string GRN_PoNumber = arguments[2];
+                string GRN_POID = arguments[3];
 
                 string encodedEventID = Convert.ToBase64String(Encoding.UTF8.GetBytes(GRN_ID));
                 string encodedEventID1 = Convert.ToBase64String(Encoding.UTF8.GetBytes(GRN_NUMBER));
                 string encodedEventID2 = Convert.ToBase64String(Encoding.UTF8.GetBytes(GRN_PoNumber));
+                string encodedEventID3 = Convert.ToBase64String(Encoding.UTF8.GetBytes(GRN_POID));
 
-                string url = $"GRNitemShowforApproval.aspx?PageID={encodedEventID}&PageData={encodedEventID1}&PageData1={encodedEventID2}";
+                string url = $"GRNitemShowforApproval.aspx?PageID={encodedEventID}&PageData={encodedEventID1}&PageData1={encodedEventID2}&PageData2={encodedEventID3}";
                 Response.Redirect(url);
             }
         }

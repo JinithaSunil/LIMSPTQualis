@@ -846,6 +846,7 @@ namespace LIMS.DAL
         string _MDL; public string MDL { get { return _MDL; } set { _MDL = value; } }
         string _CodeCombination; public string CodeCombination { get { return _CodeCombination; } set { _CodeCombination = value; } }
         string _personAccountType; public string personAccountType { get { return _personAccountType; } set { _personAccountType = value; } }
+        int _SampleCount; public int SampleCount { get { return _SampleCount; } set { _SampleCount = value; } }
         string _ReportID; public string ReportID { get { return _ReportID; } set { _ReportID = value; } }
         string _ReportName; public string ReportName { get { return _ReportName; } set { _ReportName = value; } }
         string _RequirementID; public string RequirementID { get { return _RequirementID; } set { _RequirementID = value; } }
@@ -4223,6 +4224,12 @@ namespace LIMS.DAL
             int modified = UpdateSQLQuery(sQuery);
             return modified;
         }
+        public int UpdateSampleCount(DAL.CM obj)
+        {
+            string sQuery = "Update CustomerInquiry set SampleCount=" + obj.SampleCount + " where InquiryId='" + obj.inquiryId + "'";
+            int modified = UpdateSQLQuery(sQuery);
+            return modified;
+        }
         public int UpdateInquiryQuotationStatus(DAL.CM obj)
         {
 
@@ -4826,7 +4833,7 @@ namespace LIMS.DAL
                         sQuery = @"select c.inquiryid, c.created,i.statusname, c.CustomerId,
                             c.InquiryDetail,cd.CustomerMasterId,cd.FirstName as customername,
                             EnquirySeries,ReportFormat,d.DepartmentID as EnquiryDept,d.EmployeeDepartmentName as DepartmentName, 
-                            RequestNo,QuotationStatus from CustomerInquiry c 
+                            RequestNo,QuotationStatus,SampleCount from CustomerInquiry c 
                            inner join EmployeeDepartment d on d.DepartmentID = c.DepartmentID
                             inner join inquirystatus i on c.inquiryStatusID = i.InquiryStatusId  
                             inner join CustomerDetails cd on cd.CustomerMasterId = c.CustomerMasterId 
@@ -4834,7 +4841,7 @@ namespace LIMS.DAL
                              @" select c.inquiryid,c.created,i.statusname,c.CustomerId,c.InquiryDetail,
                             cd.CustomerMasterId,cd.companyname as customername,
                             EnquirySeries,ReportFormat,d.DepartmentID as EnquiryDept,d.EmployeeDepartmentName as DepartmentName, 
-                            RequestNo,QuotationStatus from CustomerInquiry c 
+                            RequestNo,QuotationStatus,SampleCount from CustomerInquiry c 
                             inner join inquirystatus i on c.inquiryStatusID = i.InquiryStatusId  
                             inner join companydetails cd on cd.CustomerMasterId = c.CustomerMasterId 
                            inner join EmployeeDepartment d on d.DepartmentID = c.DepartmentID
@@ -4845,7 +4852,7 @@ namespace LIMS.DAL
                         sQuery = @"select c.inquiryid, c.created,i.statusname, c.CustomerId,
                             c.InquiryDetail,cd.CustomerMasterId,cd.FirstName as customername,
                             EnquirySeries,ReportFormat,d.DepartmentID as EnquiryDept,d.EmployeeDepartmentName as DepartmentName, 
-                            RequestNo,QuotationStatus from CustomerInquiry c 
+                            RequestNo,QuotationStatus,SampleCount from CustomerInquiry c 
                            inner join EmployeeDepartment d on d.DepartmentID = c.DepartmentID
                             inner join inquirystatus i on c.inquiryStatusID = i.InquiryStatusId  
                             inner join CustomerDetails cd on cd.CustomerMasterId = c.CustomerMasterId 
@@ -4853,7 +4860,7 @@ namespace LIMS.DAL
                             @" select c.inquiryid,c.created,i.statusname,c.CustomerId,c.InquiryDetail,
                             cd.CustomerMasterId,cd.companyname as customername,
                             EnquirySeries,ReportFormat,d.DepartmentID as EnquiryDept,d.EmployeeDepartmentName as DepartmentName, 
-                            RequestNo,QuotationStatus from CustomerInquiry c 
+                            RequestNo,QuotationStatus,SampleCount from CustomerInquiry c 
                             inner join inquirystatus i on c.inquiryStatusID = i.InquiryStatusId  
                             inner join companydetails cd on cd.CustomerMasterId = c.CustomerMasterId 
                            inner join EmployeeDepartment d on d.DepartmentID = c.DepartmentID
@@ -4867,7 +4874,7 @@ namespace LIMS.DAL
                         sQuery = @"select c.inquiryid, c.created,i.CalibrationStatus as statusname, c.CustomerId,
                             c.InquiryDetail,cd.CustomerMasterId,cd.FirstName as customername,
                               EnquirySeries,ReportFormat,d.DepartmentID as EnquiryDept,d.DepartmentName, 
-                              RequestNo,qm.QuotationMasterID,QuotationStatus from CustomerInquiry c 
+                              RequestNo,qm.QuotationMasterID,QuotationStatus,SampleCount from CustomerInquiry c 
                               inner join CalibrationStatus i on c.inquiryStatusID = i.CalibrationStatusID  
                               inner join CustomerDetails cd on cd.CustomerMasterId = c.CustomerMasterId 
                               inner join Department d on d.DepartmentID = c.DepartmentID
@@ -4876,7 +4883,7 @@ namespace LIMS.DAL
                               select c.inquiryid,c.created,i.CalibrationStatus as statusname,c.CustomerId,
                               c.InquiryDetail,cd.CustomerMasterId,cd.companyname as customername,
                               EnquirySeries,ReportFormat,d.DepartmentID as EnquiryDept,d.DepartmentName, 
-                              RequestNo,qm.QuotationMasterID,QuotationStatus from CustomerInquiry c 
+                              RequestNo,qm.QuotationMasterID,QuotationStatus,SampleCount from CustomerInquiry c 
                               inner join CalibrationStatus i on c.inquiryStatusID = i.CalibrationStatusID  
                               inner join companydetails cd on cd.CustomerMasterId = c.CustomerMasterId 
                             inner join Department d on d.DepartmentID = c.DepartmentID
@@ -4887,7 +4894,7 @@ namespace LIMS.DAL
                         sQuery = @"select c.inquiryid, c.created,i.CalibrationStatus as statusname, c.CustomerId,
                             c.InquiryDetail,cd.CustomerMasterId,cd.FirstName as customername,
                               EnquirySeries,ReportFormat,d.DepartmentID as EnquiryDept,d.DepartmentName, 
-                              RequestNo,qm.QuotationMasterID,QuotationStatus from CustomerInquiry c 
+                              RequestNo,qm.QuotationMasterID,QuotationStatus,SampleCount from CustomerInquiry c 
                               inner join CalibrationStatus i on c.inquiryStatusID = i.CalibrationStatusID  
                               inner join CustomerDetails cd on cd.CustomerMasterId = c.CustomerMasterId 
                               inner join Department d on d.DepartmentID = c.DepartmentID
@@ -4896,7 +4903,7 @@ namespace LIMS.DAL
                               select c.inquiryid,c.created,i.CalibrationStatus as statusname,c.CustomerId,
                               c.InquiryDetail,cd.CustomerMasterId,cd.companyname as customername,
                               EnquirySeries,ReportFormat,d.DepartmentID as EnquiryDept,d.DepartmentName, 
-                              RequestNo,qm.QuotationMasterID,QuotationStatus from CustomerInquiry c 
+                              RequestNo,qm.QuotationMasterID,QuotationStatus,SampleCount from CustomerInquiry c 
                               inner join CalibrationStatus i on c.inquiryStatusID = i.CalibrationStatusID  
                               inner join companydetails cd on cd.CustomerMasterId = c.CustomerMasterId 
                             inner join Department d on d.DepartmentID = c.DepartmentID
@@ -6069,9 +6076,13 @@ namespace LIMS.DAL
             DataTable dt = new DataTable();
             //string sQuery = @"Select * from orgtree o inner join employees e on o.id = e.employeeid 
             //                where o.PID=" + SupervisorID + " and e.OrganizationID =1";
-            string sQuery = @"Select * from orgtree o 
-                                inner join employees e on o.id = e.employeeid 							
-                                where o.PID=(select employeeID from employees where ID=" + SupervisorID + ") and DesignationID=3 order by employeename asc";
+            //string sQuery = @"Select * from orgtree o 
+            //                    inner join employees e on o.id = e.employeeid 							
+            //                    where o.PID=(select employeeID from employees where ID=" + SupervisorID + ") and DesignationID=3 order by employeename asc";
+            string sQuery = @"SELECT * FROM orgtree o 
+                  INNER JOIN Employees e on o.id = e.employeeid 
+                  INNER JOIN Users u on u.employeeID = e.ID
+                  WHERE u.RoleID=3 and o.PID=(select employeeID from employees where ID="+ SupervisorID + ") order by employeename asc";
             dt = GetDataUsingQuery(sQuery);
             return dt;
         }
@@ -6824,6 +6835,13 @@ namespace LIMS.DAL
             dt = GetDataUsingQuery(sQuery);
             return dt;
         }
+        public DataTable GetDepartments(int departmentID)
+        {
+            DataTable dt = new DataTable();
+            string sQuery = @"SELECT * FROM Department WHERE isActive = 1 AND DepartmentID = '" + departmentID + "' ";
+            dt = GetDataUsingQuery(sQuery);
+            return dt;
+        }
         public DataTable GetAllDepartments(string Module, int dummy)
         {
             DataTable dt = new DataTable();
@@ -7390,6 +7408,15 @@ CustomerUID,departmentname,firstname + ' ' + lastname as CustomerName,ReportName
             dt = GetDataUsingQuery(sQuery);
             return dt;
         }
+        //public DataTable GetAuthorizedSignatory_battery(int departmentid)
+        //{
+        //    DataTable dt = new DataTable();
+        //    string sQuery = "Select * from employees e " +
+        //        "inner join employeedepartment d on d.employeedepartmentid = e.departmentid" +
+        //        "where signatory=1 and d.departmentid ="+departmentID;
+        //    dt = GetDataUsingQuery(sQuery);
+        //    return dt;
+        //}
         public DataTable GetAuthorizedSignatory(int DepartmentID)
         {
             DataTable dt = new DataTable();
@@ -9720,43 +9747,55 @@ WHERE InquiryId = '" + InquiryID + "'" +
         {
             DataTable dt = new DataTable();
             string sQuery = "";
-            string sampleSeriesFilter = !string.IsNullOrEmpty(sampleSeries) ? " AND sd.sampleidseries = '" + sampleSeries + "'" : "";
+            string orgId = HttpContext.Current.Session["OrganizationID"].ToString();
+
+            // escape single quotes (a stopgap; see the note on parameterizing below)
+            string sampleSeriesFilter = !string.IsNullOrEmpty(sampleSeries)
+                ? " AND sd.sampleidseries = '" + sampleSeries.Replace("'", "''") + "'"
+                : "";
 
             switch (roleID)
             {
-                case 2:
-                    sQuery = @"select distinct c.CloneCRFSampleID,sd.ID,sd.SampleId,sd.sampleidseries,st.StatusName,sd.id, ci.InquiryID  
-             from SampleDetails sd
-             inner join crfclonelist c on c.sampleid = sd.id 
-             inner join CustomerInquiry ci on ci.InquiryId = c.EnquiryID
-             inner join InquiryStatus st on st.InquiryStatusId = c.CRFStatusID 
-             inner join CRFSampleDetails cs on cs.CloneCRFSampleID = c.CloneCRFSampleID 
-             inner join supervisor s on cs.EmployeeId = s.employeeid and sd.OrganizationID ='" + HttpContext.Current.Session["OrganizationID"].ToString() + "' and cs.supervisorid=" + EmployeeId +
-                           @" and sd.samplestatus in(29,25,15,14,13,17,16,20,26,12,27,18,19) and year(sd.created)=" + year +
-                           @" and month(sd.created)= " + month + sampleSeriesFilter;
-                    dt = GetDataUsingQuery(sQuery);
+                case 2: // Manager
+                    sQuery = @"SELECT DISTINCT sd.ID, sd.SampleId, sd.sampleidseries, ci.InquiryID,
+                              r.ReportName, r.codefilename, r.ReportID,
+                              st.StatusName, c.CloneCRFSampleID
+                       FROM SampleDetails sd
+                       INNER JOIN CRFCloneList c ON c.sampleID = sd.ID
+                       INNER JOIN CustomerInquiry ci ON ci.InquiryId = c.EnquiryID
+                       INNER JOIN InquiryStatus st ON st.InquiryStatusId = c.CRFStatusID
+                       INNER JOIN CRFSampleDetails cs ON cs.CloneCRFSampleID = c.CloneCRFSampleID
+                       INNER JOIN ReportList r ON r.ReportID = cs.ReportID
+                       INNER JOIN Supervisor s ON cs.EmployeeId = s.EmployeeId
+                       WHERE sd.OrganizationID = '" + orgId + @"'
+                         AND cs.supervisorid = " + EmployeeId + @"
+                         AND sd.samplestatus IN (29,25,15,14,13,17,16,20,26,12,27,18,19)
+                         AND YEAR(sd.created) = " + year + @"
+                         AND MONTH(sd.created) = " + month + sampleSeriesFilter + @"
+                       ORDER BY sd.ID";
                     break;
-                case 3:
-                    sQuery = @"select AllocatedEmployeeID from Employees where ID=" + EmployeeId;
-                    dt = GetDataUsingQuery(sQuery);
-                    if (dt.Rows.Count > 0)
-                    {
-                        sQuery = @"select distinct sd.ID,sd.SampleId,sd.sampleidseries, ci.InquiryID,r.ReportName,r.codefilename,a.ReportID ,st.StatusName,c.CloneCRFSampleID
-             from SampleDetails sd
-             inner join crfclonelist c on c.sampleid = sd.id 
-             inner join CustomerInquiry ci on ci.sampleID = sd.ID                                    
-             inner join CRFSampleDetails cs on cs.InquiryId = ci.InquiryId
-             inner join Allocation a on a.SampleId=sd.id
-             inner join ReportList r on r.ReportID = a.ReportID
-             inner join InquiryStatus st on st.InquiryStatusId = a.StatusID 
-             where a.StatusID in(19) and sd.OrganizationID ='" + HttpContext.Current.Session["OrganizationID"].ToString() + "'" +
-                               " and year(sd.created)=" + year + " and month(sd.created)=" + month +
-                               " and a.EmployeeID=" + dt.Rows[0]["AllocatedEmployeeID"].ToString() + sampleSeriesFilter;
-                    }
-                    dt = GetDataUsingQuery(sQuery);
+
+                case 3: // Lab Tech 
+                    sQuery = @"SELECT DISTINCT sd.ID, sd.SampleId, sd.sampleidseries, csd.InquiryID,
+                              r.ReportName, r.codefilename, r.ReportID,
+                              st.StatusName, cl.CloneCRFSampleID
+                       FROM SampleDetails sd
+                       INNER JOIN CRFCloneList cl ON cl.sampleID = sd.ID
+                       INNER JOIN CRFSampleDetails csd ON csd.CloneCRFSampleID = cl.CloneCRFSampleID
+                       INNER JOIN ReportList r ON r.ReportID = csd.ReportID
+                       INNER JOIN InquiryStatus st ON st.InquiryStatusId = csd.samplestatus
+                       WHERE csd.SampleStatus IN (19,1005)
+                         AND sd.OrganizationID = '" + orgId + @"'
+                         AND YEAR(sd.created) = " + year + @"
+                         AND MONTH(sd.created) = " + month + @"
+                         AND csd.EmployeeID = " + EmployeeId + sampleSeriesFilter + @"
+                       ORDER BY sd.ID";
                     break;
-                default: break;
             }
+
+            if (!string.IsNullOrEmpty(sQuery))
+                dt = GetDataUsingQuery(sQuery);
+
             return dt;
         }
         public int AddAllocationDetails_CRFmechanical(DAL.CM obj)
@@ -9949,7 +9988,8 @@ WHERE InquiryId = '" + InquiryID + "'" +
         public DataTable getVendorDetails(string vendorCode)
         {
             DataTable dt = new DataTable();
-            string sQuery = @"select vendorCode,VendorName,TypeOfBusiness,PANNumber from VendorDetails where VendorCode='" + vendorCode + "'";
+            string sQuery = @"select vendorCode,VendorName,TypeOfBusiness,PANNumber,VATCode from VendorDetails  v
+                                inner join vat vi on v.VAT = vi.VATID where VendorCode='" + vendorCode + "'";
             dt = GetDataUsingQuery(sQuery);
             return dt;
         }
@@ -11350,7 +11390,7 @@ inner join Verification v on v.Code=vn.VendorCode where vq.VendorQuotationID='" 
         public int UpdateVendorQuotationFilename(DAL.CM obj)
         {
 
-            string sQuery = "Update VendorQuotationDetails set ReportFileName='" + obj.ReportFileName + "' where VendorQuotationID='" + obj.VendorQuotationID + "' and VendorID='" + VendorID + "'";
+            string sQuery = "Update VendorQuotation set ReportFileName='" + obj.ReportFileName + "' where VendorQuotationID='" + obj.VendorQuotationID + "' and VendorID='" + VendorID + "'";
             int modified = UpdateSQLQuery(sQuery);
             return modified;
         }
@@ -11499,6 +11539,25 @@ inner join Verification v on v.Code=vn.VendorCode where vq.VendorQuotationID='" 
         public DataTable GetPaymentRequisition(string PaymentRequisitionID)
         {
             sQuery = "Select * from PaymentRequisitionMaster where PaymentRequisitionID='" + PaymentRequisitionID + "'";
+            dt = GetDataUsingQuery(sQuery);
+            return dt;
+        }
+        public DataTable GetPaymentRequisition(int PaymentRequisitionID)
+        {
+            sQuery = @"
+                       SELECT
+                            prm.PaymentRequisitionID,
+                            prm.RequisitionNumber,
+                            p.PayeeType,
+                            p.PayeeID,
+                            p.PayeeName,
+                            prm.TotalAmount,
+                            ISNULL(prm.AmountPaid,0) AS AmountPaid,
+                            (prm.TotalAmount - ISNULL(prm.AmountPaid,0)) AS BalanceAmount,
+                            p.ReferenceNo
+                        FROM PaymentRequisitionMaster prm
+                        INNER JOIN Payments p ON prm.PaymentRequisitionID = p.ID
+                        WHERE prm.PaymentRequisitionID=" + PaymentRequisitionID;
             dt = GetDataUsingQuery(sQuery);
             return dt;
         }
@@ -11895,7 +11954,7 @@ inner join Verification v on v.Code=vn.VendorCode where vq.VendorQuotationID='" 
                                 INNER JOIN PurchaseGroup pg on pg.PurchaseGroupID = psg.PurchaseGroupID
                                 WHERE pg.PurchaseGroupID = @PurchaseGroupID
                             )";
-                                       
+
             using (SqlConnection connection = new SqlConnection(System.Web.Configuration.WebConfigurationManager.ConnectionStrings["CM"].ConnectionString))
             {
                 using (SqlCommand command = new SqlCommand(sQuery, connection))
@@ -11932,7 +11991,7 @@ inner join Verification v on v.Code=vn.VendorCode where vq.VendorQuotationID='" 
                                 WHERE psg.PurchaseSubGroupID in (select distinct i.purchasesubgroupid from purchaserequisitiondetails pd
                             inner join items i on i.ItemCode=pd.itemcode
                             inner join purchasesubgroup ps on ps.purchasesubgroupid=i.purchasesubgroupid
-                            where pd.PurchaseRequisitionID in("+PurchaseRequisition+"))) order by VendorName asc";
+                            where pd.PurchaseRequisitionID in(" + PurchaseRequisition + "))) order by VendorName asc";
             dt = GetDataUsingQuery(sQuery);
             return dt;
 
@@ -12721,9 +12780,9 @@ ORDER BY
         }
         public DataTable GetPurchaseItemsDetails(string PurchaseOrderID)
         {
-            sQuery = @"select pd.itemID,itemdescription,itemspecification,specification,ModelNo,DeliveryDate,Quantity,UOMName,pd.Rate,Amount,Discount,
+            sQuery = @"select pd.itemID,i.ItemCode,itemdescription,itemspecification,specification,ModelNo,DeliveryDate,Quantity,UOMName,pd.Rate,Amount,Discount,
                       DiscountAmount,TotalAmount,pd.VATID,GrandTotal,TotalVAT,v.VAT,
-                      po.additionalChargeDescription,po.additionalCharges from PurchaseOrderDetails pd 
+                      po.additionalChargeDescription,po.additionalCharges,UOMName from PurchaseOrderDetails pd 
 				      inner join PurchaseOrder po on pd.PurchaseOrderID=po.PurchaseOrderID
                       inner join Items i on i.ItemID=pd.ItemID
                       inner join UOM u on u.UOMID=i.UOMID 
@@ -13241,7 +13300,7 @@ ORDER BY
                         ) po
                             ON po.EnquiryDetailsID = ed.EnquiryDetailsID
 
-                        WHERE ed.EnquiryDetailsID = '" + EnquiryDetailsID +"'";
+                        WHERE ed.EnquiryDetailsID = '" + EnquiryDetailsID + "'";
             dt = GetDataUsingQuery(sQuery);
             return dt;
         }
@@ -13255,8 +13314,6 @@ ORDER BY
         {
             sQuery = @"Select distinct v.VendorID,upper(VendorName) VendorName  from PurchaseOrder po
                             INNER JOIN PurchaseOrderDetails POD on po.PurchaseOrderID = pod.PurchaseOrderID
-                            inner join PurchaseRequisitionDetails pd on pd.PurchaseOrderID = po.PurchaseOrderID
-                            inner join PurchaseRequisition pr on pr.PRID=pd.PRID
                             inner join VendorDetails v on v.VendorID = po.VendorID
                             WHERE ISNULL(POD.ReceivedQty,0) < POD.Quantity 
                             order by VendorName asc ";
@@ -13277,8 +13334,6 @@ ORDER BY
         {
             sQuery = @"Select distinct po.PurchaseOrderID, po.PONumber from PurchaseOrder po
                             INNER JOIN PurchaseOrderDetails POD on po.PurchaseOrderID = pod.PurchaseOrderID
-                            inner join PurchaseRequisitionDetails pd on pd.PurchaseOrderID = po.PurchaseOrderID
-                            inner join PurchaseRequisition pr on pr.PRID=pd.PRID
                             inner join VendorDetails v on v.VendorID = po.VendorID
                             WHERE ISNULL(POD.ReceivedQty,0) < POD.Quantity and v.VendorID='" + VendorID + "'";
             dt = GetDataUsingQuery(sQuery);
@@ -13546,23 +13601,19 @@ ORDER BY
         public DataTable getworkorderdetails(int InquiryID, int SampleID)
         {
             DataTable dt = new DataTable();
-            string sQuery = @"		Select distinct ad.CreatedDate AS ReceivedDate,
-                                    ad.ServiceRequired AS [Priority],
-                                    ad.BuyerCustomerName as Buyer,
-                                    sd.Deliverydate AS TargetDate,
-                                     isnull(s.StandardName,'') + ' ' + isnull(crf.SampleName,'') + ' ' 
-									+ isnull(crf.SampleType,'') + ' ' + isnull(crf.SizeOfSample,'') + ' ' 
-									+ isnull(crf.Voltage,'') AS SampleDescription,
-                                    crf.Remarks as Remark,
-						            sampleIDSeries AS SampleCode,ad.Quantityofproduct AS SampleQuantity,
-						            ad.BuyerAddressLine1 + ',' + ad.BuyerAddressLine2 + ',' + ad.BuyerCountry + ',' +ad.BuyerPincode AS CustomerAddress,
-                                    ad.PayerContactPerson AS Customer, ad.FactoryName,ad.FactoryAddress
-                                    from SampleDetails sd
-									inner join CRFCloneList cl on sd.ID = cl.sampleID
-									inner join CRFSampleDetails crf on crf.CloneCRFSampleID = cl.CloneCRFSampleID 
-									inner join AdditionalDetails ad on ad.InquiryID = crf.InquiryId
-                                    inner join CustomerInquiry ci on ad.inquiryid = ci.InquiryId
-					                left join Standards s on ci.StandardID=s.StandardID
+            string sQuery = @"SELECT DISTINCT ad.CreatedDate AS ReceivedDate, ad.ServiceRequired AS [Priority], ad.BuyerCustomerName AS Buyer, ad.Deliverydate AS TargetDate,
+                          ad.ProductName AS SampleDescription,crf.Remarks AS Remark,sampleIDSeries AS SampleCode,ad.Quantityofproduct AS SampleQuantity,
+                          ad.BuyerAddressLine1 + ',' + ad.BuyerAddressLine2 + ',' + ad.BuyerCountry + ',' + ad.BuyerPincode AS CustomerAddress,ad.PayerContactPerson AS Customer,
+                          rf.ReportName, rf.ReportFormatNumber, ci.DepartmentID, d.DepartmentName, ad.FactoryName, ad.FactoryAddress
+                         FROM AdditionalDetails ad
+                         INNER JOIN CustomerCRFSampleDetails crf ON ad.inquiryid = crf.InquiryId
+                         INNER JOIN CRFCloneList cl ON crf.inquiryid = cl.EnquiryID
+                         INNER JOIN CustomerInquiry ci ON ad.inquiryid = ci.InquiryId
+                          CROSS APPLY STRING_SPLIT(ci.StandardID, ',') AS ids
+                         LEFT JOIN Standards s ON s.StandardID = TRY_CAST(ids.value AS INT)
+                         INNER JOIN SampleDetails sd ON cl.sampleID = sd.ID
+                         INNER JOIN ReportFormat rf ON rf.ReportFormatID = ci.ReportFormat
+                         INNER JOIN Department d ON d.DepartmentID = ci.DepartmentID
                                     where ad.InquiryID=" + InquiryID + " and sd.ID =" + SampleID + "";
             dt = GetDataUsingQuery(sQuery);
             return dt;
@@ -14334,7 +14385,7 @@ where cl.enquiryId='" + InquiryID + "' and cl.sampleID='" + sampleidID + "'";
         }
         public decimal ToAnyCurrencyToDecimal(string amount, string currencyCode)
         {
-            string s = ""; 
+            string s = "";
             DataTable dt = GetCurrencyDetails(currencyCode);
             if (dt.Rows.Count > 0)
             {
@@ -14345,11 +14396,11 @@ where cl.enquiryId='" + InquiryID + "' and cl.sampleID='" + sampleidID + "'";
                     s = value.ToString("0.00", CultureInfo.InvariantCulture);
 
                 }
-                catch(Exception ex)
+                catch (Exception ex)
                 {
                     string x = ex.Message;
                 }
-               
+
             }
 
             return Convert.ToDecimal(s);
@@ -14361,7 +14412,7 @@ where cl.enquiryId='" + InquiryID + "' and cl.sampleID='" + sampleidID + "'";
             if (dt.Rows.Count > 0)
             {
                 CultureInfo Culture = new CultureInfo(dt.Rows[0]["CultureInfo"].ToString());
-                
+
                 decimal value = decimal.Parse(amount, NumberStyles.Number, Culture);
                 s = value.ToString("0.00", CultureInfo.InvariantCulture);
             }
@@ -15511,7 +15562,7 @@ celltype
             inner join crfclonelist c on c.sampleid = s.id 
 			inner join crfsampledetails cs on cs.CloneCRFSampleID = c.CloneCRFSampleID
             inner join employees e on e.id = cs.employeeid 
-			inner join Employees e1 on e1.ID = cs.SupervisorID	
+			inner join Employees e1 on e1.EmployeeID = cs.SupervisorID	
 		    where c.CloneCRFSampleID='" + CloneCRFSampleID + "' and s.OrganizationID ='" + HttpContext.Current.Session["OrganizationID"].ToString() + "'";
             dt = GetDataUsingQuery(sQuery);
             return dt;
@@ -15528,7 +15579,7 @@ celltype
                INNER JOIN CRFSampleDetails csd ON csd.CloneCRFSampleID = cl.CloneCRFSampleID
                INNER JOIN ReportList r ON r.ReportID = csd.ReportID
                INNER JOIN InquiryStatus st ON st.InquiryStatusId = csd.samplestatus
-               where  csd.SampleStatus in(19) and sd.OrganizationID ='" + HttpContext.Current.Session["OrganizationID"].ToString() + "'" +
+               where  csd.SampleStatus in(19,1005) and sd.OrganizationID ='" + HttpContext.Current.Session["OrganizationID"].ToString() + "'" +
                        " and year(sd.created)=" + year + " and month(sd.created)=" + month +
                        " and csd.EmployeeID=" + EmployeeId + sampleSeriesFilter +
                        " ORDER BY sd.ID";
@@ -15545,7 +15596,7 @@ celltype
         {
             DataTable dt = new DataTable();
             string sQuery = @"select distinct ci.departmentid,sd.id,sd.sampleid,sd.sampleidseries,sd.receiveddate,sd.samplestatus,i.statusname,ReportName ,cr.CloneCRFSampleID 
-                          from TestResultsPTQualis td 								
+                          from TestResultsLED td 								
                           inner join sampledetails sd on td.SampleId = sd.id 
                           inner join crfclonelist cr on cr.sampleid = sd.id
                           inner join customerinquiry ci on ci.inquiryID = cr.enquiryid
@@ -16647,7 +16698,7 @@ WHERE
         {
             DataTable dt = new DataTable();
             string sQuery = @"SELECT DISTINCT sd.ID, sd.SampleId, sd.sampleidseries, csd.InquiryID, r.ReportName, r.codefilename, r.ReportID,
-                                    st.StatusName, cl.CloneCRFSampleID, CONCAT('TestReport-SID=', sd.ID, '_RPID=', r.ReportID, '.pdf') as ReportURL
+                                    st.StatusName,csd.CRFSampleId, cl.CloneCRFSampleID, CONCAT('TestReport-SID=', sd.ID, '_RPID=', r.ReportID, '.pdf') as ReportURL
                                 FROM SampleDetails sd
                                 INNER JOIN CRFCloneList cl ON cl.sampleID = sd.ID
                                 INNER JOIN CRFSampleDetails csd ON csd.CloneCRFSampleID = cl.CloneCRFSampleID
@@ -16805,15 +16856,17 @@ WHERE
             string sampleSeriesFilter = !string.IsNullOrEmpty(sampleSeries) ? " AND sd.sampleidseries = '" + sampleSeries + "'" : "";
 
             sQuery = @"select distinct sd.ID,sd.SampleId,sd.sampleidseries, csd.InquiryID,r.ReportName,r.codefilename, r.ReportID,
-                       st.StatusName, cl.CloneCRFSampleID from SampleDetails sd
-                       INNER JOIN CRFCloneList cl ON cl.sampleID = sd.ID
-                       INNER JOIN CRFSampleDetails csd ON csd.CloneCRFSampleID = cl.CloneCRFSampleID
-                       INNER JOIN ReportList r ON r.ReportID = csd.ReportID
-                       INNER JOIN InquiryStatus st ON st.InquiryStatusId = csd.samplestatus
-                       where  csd.SampleStatus in(19) and sd.OrganizationID ='" + HttpContext.Current.Session["OrganizationID"].ToString() + "'" +
+               st.StatusName, cl.CloneCRFSampleID from SampleDetails sd
+               INNER JOIN CRFCloneList cl ON cl.sampleID = sd.ID
+               INNER JOIN CRFSampleDetails csd ON csd.CloneCRFSampleID = cl.CloneCRFSampleID
+               INNER JOIN ReportList r ON r.ReportID = csd.ReportID
+               INNER JOIN InquiryStatus st ON st.InquiryStatusId = csd.samplestatus
+               where  csd.SampleStatus in(19,1005) and sd.OrganizationID ='" + HttpContext.Current.Session["OrganizationID"].ToString() + "'" +
                        " and year(sd.created)=" + year + " and month(sd.created)=" + month +
                        " and csd.EmployeeID=" + EmployeeId + sampleSeriesFilter +
                        " ORDER BY sd.ID";
+
+
 
             dt = GetDataUsingQuery(sQuery);
             if (dt.Rows.Count > 0)
@@ -16821,6 +16874,13 @@ WHERE
 
             }
             return dt;
+        }
+        public DataTable GetDepartmentID(string CloneCRFSampleID)
+        {
+            string query = @"SELECT ci.DepartmentID, * FROM CRFCloneList ccl 
+                     INNER JOIN CustomerInquiry ci ON ci.InquiryId = ccl.EnquiryID
+                     WHERE ccl.CloneCRFSampleID = " + CloneCRFSampleID + " ";
+            return GetDataUsingQuery(query);
         }
         public DataTable getWorkOrderDetails(string WorkOrderID)
         {
@@ -17909,9 +17969,6 @@ IssueDate,
             int modified = 0;
             try
             {
-
-
-
                 // Start Reseed to avoid identity jump
                 int prevIdentity = GetReseedIdentity("TransactionMaster", "InwardID");
                 ReseedIdentity("TransactionMaster", prevIdentity);
@@ -18008,10 +18065,27 @@ IssueDate,
             dt = GetDataUsingQuery(sQuery);
             return dt;
         }
+        public DataTable GetPOGRNDetails(int PurchaseInvoiceID)
+        {
+            sQuery = @"select distinct pod.PODetailsID,i.ItemID,i.ItemCode, ItemName,v.VendorID,PONumber, po.PurchaseOrderID,PODate,
+                            PO_OrderedQty,td.ReceivedQty,e.ID as ReceptionistID,e.EmployeeName as Receptionist,
+                            tm.ReceivedDate,GRNNumber,ap.InvoiceNumber,ap.TotalAmount,tm.Remarks from TransactionMaster tm
+                            inner join Transactiondetails td on tm.InwardID = td.InwardID
+                            inner join InvoiceAP ap on ap.GRNID = tm.InwardID
+                            inner join Items i on i.ItemID = td.ItemID
+                            inner join PurchaseOrderDetails pod on pod.PODetailsID = td.PODetailsID
+                            inner join PurchaseOrder po on po.PurchaseOrderID = pod.PurchaseOrderID
+                            inner join VendorDetails v on v.VendorID = po.VendorID
+                            inner join Employees e on e.id=tm.ReceivedBy
+                            where ap.InvoiceId=" + PurchaseInvoiceID;
+            dt = GetDataUsingQuery(sQuery);
+            return dt;
+        }
+
         public DataTable GetGRNDetails(int InwardID)
         {
             sQuery = @"select distinct pod.PODetailsID,i.ItemID,i.ItemCode, ItemName,v.VendorID,PONumber, po.PurchaseOrderID,PODate,
-                            PO_OrderedQty,PO_ReceivedQty,
+                            PO_OrderedQty,PO_ReceivedQty,UOMName,
                             STUFF((
                                 SELECT DISTINCT ', ' + e2.EmployeeName
                                 FROM PurchaseRequisitionDetails pd2
@@ -18022,13 +18096,15 @@ IssueDate,
                                 WHERE pd2.PurchaseOrderID = po.PurchaseOrderID
                                   AND pd2.ItemCode = i.ItemCode
                                 FOR XML PATH(''), TYPE
-                            ).value('.', 'NVARCHAR(MAX)'), 1, 2, '') AS EmployeeName,
-                            tm.ReceivedDate,td.receivedqty,GRNNumber from TransactionMaster tm
+                            ).value('.', 'NVARCHAR(MAX)'), 1, 2, '') AS EmployeeName,e.ID as ReceptionistID,e.EmployeeName as Receptionist,
+                            tm.ReceivedDate,td.receivedqty,GRNNumber,tm.InvoiceNumber,tm.TotalAmount,tm.Remarks from TransactionMaster tm
                             inner join Transactiondetails td on tm.InwardID = td.InwardID
                             inner join Items i on i.ItemID = td.ItemID
+                            inner join UOM um on um.UOMID = i.UOMID
                             inner join PurchaseOrderDetails pod on pod.PODetailsID = td.PODetailsID
                             inner join PurchaseOrder po on po.PurchaseOrderID = pod.PurchaseOrderID
                             inner join VendorDetails v on v.VendorID = po.VendorID
+                            inner join Employees e on e.id=tm.ReceivedBy
                             where tm.InwardID=" + InwardID;
             dt = GetDataUsingQuery(sQuery);
             return dt;
@@ -18932,6 +19008,186 @@ INNER join ReportFormat rf on rf.ReportFormatID = ci.ReportFormat
             }
             return modified;
         }
+        public DataTable CRFSampleDetails_EA(int sampleID)
+        {
+            DataTable dt = new DataTable();
+            string sQuery = @"SELECT ProductGroupName, pg.ReportID as [ReportIDforTemplate], csd.ReportID, ccl.CloneCRFSampleID, * 
+                                     FROM CRFSampleDetails csd
+                              INNER JOIN crfclonelist ccl ON csd.CloneCRFSampleID = ccl.CloneCRFSampleID
+                              INNER JOIN CustomerInquiry ci ON ci.InquiryId = ccl.EnquiryID
+                              INNER JOIN ProductSubGroup psg ON psg.SubGroupID = ci.productCategoryID
+                              INNER JOIN ProductGroup pg ON pg.ProductGroupID = psg.ProductGroupID
+                              WHERE ccl.sampleID ='" + sampleId + "' ";
+            dt = GetDataUsingQuery(sQuery);
+            return dt;
+        }
+        public DataTable getReportQuery_EA(int reportId)
+        {
+            DataTable dt = new DataTable();
+            string sQuery = @"SELECT * FROM ReportList WHERE ReportID = '" + reportId + "' ";
+            dt = GetDataUsingQuery(sQuery);
+            return dt;
+        }
+        public DataTable CRFSampleDetails_PS(int sampleID)
+        {
+            DataTable dt = new DataTable();
+            string sQuery = @"SELECT csd.ReportID, ccl.CloneCRFSampleID, rl.ReportName, * FROM CRFSampleDetails csd
+                                INNER JOIN crfclonelist ccl ON csd.CloneCRFSampleID = ccl.CloneCRFSampleID
+                                INNER JOIN ReportList rl ON rl.ReportID = csd.ReportID
+                                WHERE ccl.sampleID ='" + sampleId + "' ";
+            dt = GetDataUsingQuery(sQuery);
+            return dt;
+        }
+        public DataTable getReportQuery_PS(string reportName)
+        {
+            DataTable dt = new DataTable();
+            string sQuery = @"SELECT * FROM ReportList WHERE ReportName='" + reportName + "' AND FormType = 'Report' ";
+            dt = GetDataUsingQuery(sQuery);
+            return dt;
+        }
+        public int TestResultsNewAdd_EA(int sampleId, string sampleIdSeries, int reportID, string RequestNo, string workOrderNo,
+                                string productName, string productBrand, string Typesofproducts, string standardID, string standardName,
+                                string testCategory,
+                                string temperature, string humidity, string testDate, string testCompletationDate,
+                                string equipmentIds, string TestEquipmentNo)
+        {
+            int modified = 0;
+
+
+            //Start Reseed to avoid identity jump
+            int prevIdentity = GetReseedIdentity("TestResultsLED", "ResultID");
+            ReseedIdentity("TestResultsLED", prevIdentity);
+            //End Reseed to avoid identity jump
+
+            string GetDateTime = DateTime.Today.ToString("dd-MMM-yyyy") + " " + DateTime.Now.ToString("h:mm:ss tt");
+
+            string sQuery = @"INSERT INTO TestResultsLED 
+                      (SampleID, SampleIDSeries, ReportID, RequestNumber, WorkOrderNo, ProductName, ProductBrand, Typesofproducts,TestMethod, 
+                       StandardID, StandardName, Temperature, Humidity, TestDate, TestCompletationDate, EquipmentIds, TestEquipmentNumber,
+                       TestCategory, CreatedDateTime) 
+                      OUTPUT INSERTED.ResultID values 
+                      (@SampleID, @SampleIDSeries, @ReportID, @RequestNumber, @WorkOrderNo, @ProductName, @ProductBrand, @Typesofproducts, @TestMethod,
+                       @StandardID, @StandardName, @Temperature, @Humidity, @TestDate, @TestCompletationDate, @EquipmentIds, @TestEquipmentNumber,
+                       @TestCategory, @CreatedDateTime)";
+
+            using (SqlConnection _sCon = new SqlConnection(cs))
+            {
+                using (SqlCommand cmd = new SqlCommand(sQuery, _sCon))
+                {
+                    cmd.Parameters.AddWithValue("@SampleID", sampleId);
+                    cmd.Parameters.AddWithValue("@SampleIDSeries", sampleIdSeries);
+                    cmd.Parameters.AddWithValue("@ReportID", reportID);
+                    cmd.Parameters.AddWithValue("@RequestNumber", RequestNo);
+                    cmd.Parameters.AddWithValue("@WorkOrderNo", workOrderNo);
+                    cmd.Parameters.AddWithValue("@ProductName", productName);
+                    cmd.Parameters.AddWithValue("@ProductBrand", productBrand);
+                    cmd.Parameters.AddWithValue("@Typesofproducts", Typesofproducts);
+                    cmd.Parameters.AddWithValue("@StandardID", standardID);
+                    cmd.Parameters.AddWithValue("@StandardName", standardName);
+                    cmd.Parameters.AddWithValue("@TestMethod", standardName);
+                    cmd.Parameters.AddWithValue("@TestCategory", testCategory);
+                    cmd.Parameters.AddWithValue("@Temperature", temperature);
+                    cmd.Parameters.AddWithValue("@Humidity", humidity);
+                    cmd.Parameters.AddWithValue("@TestDate", testDate);
+                    cmd.Parameters.AddWithValue("@TestCompletationDate", testCompletationDate);
+                    cmd.Parameters.AddWithValue("@EquipmentIds", equipmentIds);
+                    cmd.Parameters.AddWithValue("@TestEquipmentNumber", TestEquipmentNo);
+                    cmd.Parameters.AddWithValue("@CreatedDateTime", GetDateTime);
+
+                    try
+                    {
+                        _sCon.Open();
+                        modified = (int)cmd.ExecuteScalar();
+                    }
+                    catch (Exception ex)
+                    {
+                        string s = ex.Message;
+                    }
+
+                    if (_sCon.State == ConnectionState.Open)
+                        _sCon.Close();
+                    return modified;
+                }
+            }
+        }
+
+        public int TestResultsNewAdd_PS(int sampleId, string sampleIdSeries, int reportID, string RequestNo, string workOrderNo,
+                                        string productName, string productBrand, string Typesofproducts, string standardID, string standardName,
+                                        string temperature, string humidity, string testDate, string testCompletationDate, string equipmentIds,
+                                        string typeOfMaterial, string coatingMaterial, string form, string serialNo)
+        {
+            int modified = 0;
+
+
+            //Start Reseed to avoid identity jump
+            int prevIdentity = GetReseedIdentity("TestResultsLED", "ResultID");
+            ReseedIdentity("TestResultsLED", prevIdentity);
+            //End Reseed to avoid identity jump
+
+            string GetDateTime = DateTime.Today.ToString("dd-MMM-yyyy") + " " + DateTime.Now.ToString("h:mm:ss tt");
+
+            string sQuery = @"INSERT INTO TestResultsLED 
+                              (SampleID, SampleIDSeries, ReportID, RequestNumber, WorkOrderNo, ProductName, ProductBrand, Typesofproducts, 
+                               StandardID, StandardName, Temperature, Humidity, TestDate, TestCompletationDate, EquipmentIds, CreatedDateTime,
+                               TypeOfMaterial, CoatingMaterial, Form, SerialNo) 
+                              OUTPUT INSERTED.ResultID values 
+                              (@SampleID, @SampleIDSeries, @ReportID, @RequestNumber, @WorkOrderNo, @ProductName, @ProductBrand, @Typesofproducts, 
+                               @StandardID, @StandardName, @Temperature, @Humidity, @TestDate, @TestCompletationDate, @EquipmentIds, @CreatedDateTime,
+                               @TypeOfMaterial, @CoatingMaterial, @Form, @SerialNo)";
+
+            using (SqlConnection _sCon = new SqlConnection(cs))
+            {
+                using (SqlCommand cmd = new SqlCommand(sQuery, _sCon))
+                {
+                    cmd.Parameters.AddWithValue("@SampleID", sampleId);
+                    cmd.Parameters.AddWithValue("@SampleIDSeries", sampleIdSeries);
+                    cmd.Parameters.AddWithValue("@ReportID", reportID);
+                    cmd.Parameters.AddWithValue("@RequestNumber", RequestNo);
+                    cmd.Parameters.AddWithValue("@WorkOrderNo", workOrderNo);
+                    cmd.Parameters.AddWithValue("@ProductName", productName);
+                    cmd.Parameters.AddWithValue("@ProductBrand", productBrand);
+                    cmd.Parameters.AddWithValue("@Typesofproducts", Typesofproducts);
+                    cmd.Parameters.AddWithValue("@StandardID", standardID);
+                    cmd.Parameters.AddWithValue("@StandardName", standardName);
+                    cmd.Parameters.AddWithValue("@Temperature", temperature);
+                    cmd.Parameters.AddWithValue("@Humidity", humidity);
+                    cmd.Parameters.AddWithValue("@TestDate", testDate);
+                    cmd.Parameters.AddWithValue("@TestCompletationDate", testCompletationDate);
+                    cmd.Parameters.AddWithValue("@EquipmentIds", equipmentIds);
+                    cmd.Parameters.AddWithValue("@CreatedDateTime", GetDateTime);
+
+                    cmd.Parameters.AddWithValue("@TypeOfMaterial", typeOfMaterial);
+                    cmd.Parameters.AddWithValue("@CoatingMaterial", coatingMaterial);
+                    cmd.Parameters.AddWithValue("@Form", form);
+                    cmd.Parameters.AddWithValue("@SerialNo", serialNo);
+
+                    try
+                    {
+                        _sCon.Open();
+                        modified = (int)cmd.ExecuteScalar();
+                    }
+                    catch (Exception ex)
+                    {
+                        string s = ex.Message;
+                    }
+
+                    if (_sCon.State == ConnectionState.Open)
+                        _sCon.Close();
+                    return modified;
+                }
+            }
+        }
+        public DataTable GetDistinctTestResult_PS(string sampleId, string reportID)
+        {
+            DataTable dt = new DataTable();
+            string sQuery = @"SELECT DISTINCT SampleID, SampleIDSeries, Language, ReportID, ReportParamMapID, EquipmentIds, TestDate, 
+                              TestCompletationDate, WorkOrderNo, ProductName, ProductBrand, ProductModel, StandardID, StandardName, TestMethod, 
+                              Temperature, Humidity,TestCategory,Ranking,SampleCode,TestEquipmentNumber,RequestNumber, ProductBrand, Typesofproducts,
+                              TypeOfMaterial, CoatingMaterial, Form, SerialNo
+                              FROM TestResultsLED WHERE SampleID = '" + sampleId + "' AND ReportID = '" + reportID + "' ";
+            dt = GetDataUsingQuery(sQuery);
+            return dt;
+        }
 
         public DataTable GetDistinctTestResult_EA(string sampleId, string reportID)
         {
@@ -18965,7 +19221,7 @@ INNER join ReportFormat rf on rf.ReportFormatID = ci.ReportFormat
                 standardIdCondition = "csd.TestStandardID IN (" + quotedStandardIds + ")";
             }
 
-            string sQuery = @"SELECT * FROM SampleDetails sd 
+            string sQuery = @"SELECT csd.WorkorderNumber,* FROM SampleDetails sd 
                       INNER JOIN crfclonelist c ON c.sampleid = sd.id  
                       INNER JOIN CustomerInquiry ci ON ci.InquiryId = c.EnquiryID
                       INNER JOIN AdditionalDetails ad ON ad.InquiryID = c.EnquiryID
@@ -19614,7 +19870,7 @@ WHERE ad.InquiryID  = '" + InquiryID + "'ORDER BY cf.WorkOrderNumber, sampleIDSe
                         inner join PurchaseRequisitionStatus ps on ps.StatusID = pr.StatusID
                         inner JOIN EmployeeDepartment d ON d.EmployeeDepartmentID = pr.DepartmentID
                         where pr.PRID in(
-                        select distinct PRID from PRHistory ph
+                        select distinct pd.PRID from PRHistory ph
                         inner join PurchaseRequisitionDetails pd on ph.PurchaseRequisitionDetailsID = pd.PurchaseRequisitionID
                         where ph.employeeid=" + Convert.ToInt32(EmployeeID) + ")";
             }
@@ -19634,7 +19890,7 @@ WHERE ad.InquiryID  = '" + InquiryID + "'ORDER BY cf.WorkOrderNumber, sampleIDSe
                         inner JOIN EmployeeDepartment d ON d.EmployeeDepartmentID = pr.DepartmentID
 						CROSS APPLY Get_Date_Range('" + Period + "') dr  WHERE FORMAT(pr.RequestDate, 'yyyy-MM-dd') BETWEEN dr.From_Date AND dr.To_Date " +
                      @" and pr.PRID in(
-                        select distinct PRID from PRHistory ph
+                        select distinct pd.PRID from PRHistory ph
                         inner join PurchaseRequisitionDetails pd on ph.PurchaseRequisitionDetailsID = pd.PurchaseRequisitionID
                         where ph.employeeid=" + Convert.ToInt32(EmployeeID) + ")";
             }
@@ -20037,7 +20293,7 @@ ReceiptDate =@ReceiptDate,
             dt = GetDataUsingQuery(sQuery);
             return dt;
         }
-		public DataTable GetCOAAccountDetails(string accountName)
+        public DataTable GetCOAAccountDetails(string accountName)
         {
             DataTable dt = new DataTable();
             string sQuery = @"select * from ChartOfAccountsDetail where AccountNameEng='" + accountName + "'";
@@ -20271,8 +20527,10 @@ ReceiptDate =@ReceiptDate,
                             FactoryName, FactoryAddress, ad.PersonID, DateOfExp, ArticleNumber, MaterialType, ItemStyleNo, pg.ProductGroupName, 
                             ad.LotNumber, ci.Remarks, sd.sampleIDSeries,cf.SizeOfSample as ProductQuantity,
                             t.FinalTestResult, ad.ProductName, ad.ProductSerialNo, ad.ProductSpecification, ad.Color, 
-                            cf.WorkorderNumber as WorkorderNumber, ci.RequestNo,
-							trl.TestCategory,trl.Humidity,trl.Temperature,trl.ProductBrand,trl.Ranking,trl.SampleCode,trl.TestMethod,trl.StandardName
+                            cf.WorkorderNumber as WorkorderNumber, ci.RequestNo, trl.TestCategory, trl.Humidity, trl.Temperature, trl.ProductBrand,
+                            trl.Ranking,trl.SampleCode,trl.TestMethod,trl.StandardName,
+                            t.AuthorizedSignatoryID, e.EmployeeName AS [LabHeadName],  DateOfExp,
+                            ad.CountryOrigin,ad.CountryDestination, sd.Remarks as [Remarks1], ad.TypeNumber
                         FROM testresultdetails t
                         INNER JOIN crfclonelist c ON c.sampleid = t.SampleId
                         INNER JOIN customerinquiry ci ON ci.inquiryid = c.enquiryid
@@ -20284,7 +20542,8 @@ ReceiptDate =@ReceiptDate,
                         INNER JOIN ContactPersonDetails cpd ON ad.PersonID = cpd.PersonId
                         LEFT JOIN ContactDetails ctd ON ctd.PersonId = cpd.PersonId
                         INNER JOIN SampleDetails sd ON sd.ID = t.SampleId 
-						inner join TestResultsLED trl ON trl.SampleID = t.SampleId
+						INNER join TestResultsLED trl ON trl.SampleID = t.SampleId
+						INNER JOIN Employees e ON e.ID = t.AuthorizedSignatoryID
                         WHERE t.SampleId = '" + sampleId + "' ";
 
             dt = GetDataUsingQuery(sQuery);
@@ -21025,7 +21284,7 @@ ReceiptDate =@ReceiptDate,
         {
             DataTable dt = new DataTable();
             string sQuery = @"select distinct ci.departmentid,sd.id,sd.sampleid,sd.sampleidseries,sd.receiveddate,sd.samplestatus,i.statusname,ReportName,cr.CloneCRFSampleID 
-                                from TestResultsPTQualis td 								
+                                from TestResultsLED td 								
                                 inner join sampledetails sd on td.SampleId = sd.id 
                                 inner join crfclonelist cr on cr.sampleid = sd.id
                                 inner join customerinquiry ci on ci.inquiryID = cr.enquiryid
@@ -21063,24 +21322,59 @@ ReceiptDate =@ReceiptDate,
         public DataTable GetPIDetails(int PIInvoiceID)//Purchase InvoiceID
         {
             DataTable dt = new DataTable();
-            string sQuery = @"select tm.InwardID,
+            string sQuery = @"SELECT 
+                                tm.InwardID,
                                 tm.ReceivedDate,
                                 tm.GRNNumber,
                                 i.ItemCode,
                                 i.ItemDescription,
-                                td.ReceivedQty as Quantity,
-                                u.UOMName,pd.rate,pd.discount,
-                                (pd.rate * td.ReceivedQty)- (pd.rate * td.ReceivedQty * pd.discount/100) as amount
-								from TransactionMaster tm
-								inner join Transactiondetails td on td.InwardID = tm.InwardID
-								inner join PurchaseOrderDetails pd on td.PODetailsID=pd.PODetailsID
-								inner join items i on i.ItemID = pd.ItemID
-                                inner join UOM u on u.UOMId = i.UOMID
-								WHERE tm.InwardID IN (
-								SELECT TRY_CAST(value AS INT)
-								FROM InvoiceAP
-								CROSS APPLY STRING_SPLIT(GRNID, ',')
-								WHERE InvoiceID = " + PIInvoiceID + ") order by tm.ReceivedDate asc,tm.GRNNumber asc";
+                                td.ReceivedQty AS Quantity,
+                                u.UOMName,
+                                pd.Rate,
+                                pd.Discount,
+
+                                (pd.Rate * td.ReceivedQty) -
+                                (pd.Rate * td.ReceivedQty * pd.Discount / 100) AS Amount,
+
+                                v.VAT,
+                                vt.Percentage,
+                                ia.TotalVat
+
+                            FROM TransactionMaster tm
+
+                            INNER JOIN TransactionDetails td 
+                                ON td.InwardID = tm.InwardID
+
+                            INNER JOIN PurchaseOrderDetails pd 
+                                ON td.PODetailsID = pd.PODetailsID
+
+                            INNER JOIN PurchaseOrder p 
+                                ON pd.PurchaseOrderID = p.PurchaseOrderID
+
+                            INNER JOIN VendorDetails v 
+                                ON v.VendorID = p.VendorID
+
+                            INNER JOIN VAT vt 
+                                ON vt.VATID = v.VAT
+
+                            INNER JOIN Items i 
+                                ON i.ItemID = pd.ItemID
+
+                            INNER JOIN UOM u 
+                                ON u.UOMId = i.UOMID
+
+                            INNER JOIN InvoiceAP ia
+                                ON ia.InvoiceID = " + PIInvoiceID +
+                            @"  AND EXISTS
+                                (
+                                    SELECT 1
+                                    FROM STRING_SPLIT(ia.GRNID, ',') s
+                                    WHERE TRY_CAST(LTRIM(RTRIM(s.value)) AS INT) = tm.InwardID
+                                )
+
+                            ORDER BY 
+                                tm.ReceivedDate ASC,
+                                tm.GRNNumber ASC";
             dt = GetDataUsingQuery(sQuery);
             return dt;
         }
@@ -21094,10 +21388,14 @@ ReceiptDate =@ReceiptDate,
                                 i.ItemDescription,
                                 td.ReceivedQty as Quantity,
                                 u.UOMName,pd.rate,pd.discount,
-                                (pd.rate * td.ReceivedQty)- (pd.rate * td.ReceivedQty * pd.discount/100) as amount
+                                (pd.rate * td.ReceivedQty)- (pd.rate * td.ReceivedQty * pd.discount/100) as amount,
+                                v.VAT,vt.Percentage
 								from TransactionMaster tm
 								inner join Transactiondetails td on td.InwardID = tm.InwardID
 								inner join PurchaseOrderDetails pd on td.PODetailsID=pd.PODetailsID
+                                inner join PurchaseOrder p on pd.PurchaseOrderID = p.PurchaseOrderID
+                                inner join VendorDetails v on v.VendorID = p.VendorID
+                                inner join VAT vt on vt.VATID = v.VAT
 								inner join items i on i.ItemID = pd.ItemID
                                 inner join UOM u on u.UOMId = i.UOMID
 								where tm.InwardID = " + InwardID + " order by tm.ReceivedDate asc,tm.GRNNumber asc";
@@ -21128,7 +21426,7 @@ ReceiptDate =@ReceiptDate,
                     if (_sCon.State != ConnectionState.Open)
                         _sCon.Open();
                     return Convert.ToInt32(cmd.ExecuteScalar());
-                }                
+                }
             }
         }
         public void UpdateVendorName(int vendorID, string vendorName)
@@ -23003,7 +23301,7 @@ INNER join ReportFormat rf on rf.ReportFormatID = ci.ReportFormat
                        INNER JOIN CRFSampleDetails csd ON csd.CloneCRFSampleID = cl.CloneCRFSampleID
                        INNER JOIN ReportList r ON r.ReportID = csd.ReportID
                        INNER JOIN InquiryStatus st ON st.InquiryStatusId = csd.samplestatus
-                       where  csd.SampleStatus in(19) and sd.OrganizationID ='" + HttpContext.Current.Session["OrganizationID"].ToString() + "'" +
+                       where  csd.SampleStatus in(19,1005) and sd.OrganizationID ='" + HttpContext.Current.Session["OrganizationID"].ToString() + "'" +
                        " and year(sd.created)=" + year + " and month(sd.created)=" + month +
                        " and csd.EmployeeID=" + EmployeeId + sampleSeriesFilter +
                        " ORDER BY sd.ID";
@@ -24322,7 +24620,892 @@ INNER join ReportFormat rf on rf.ReportFormatID = ci.ReportFormat
 
             return 0;
         }
+
+        public DataTable GetDetails_Battery(int sampleID)
+        {
+            DataTable dt = new DataTable();
+
+            string sQuery = @"SELECT DISTINCT TestReportNo, cd.CompanyName AS [Applicant],  (Title + ' ' + FirstName + ' ' + LastName) AS Attention, ad.celltype, 
+                                    ctd.Email, CONCAT_WS(', ', NULLIF(Addressline1, ''), NULLIF(Addressline2, ''), NULLIF(AddressLine3, ''), 
+                                    NULLIF(city, ''), NULLIF(pincode, ''), NULLIF(country, '')) AS Address, samplename AS [SampleDescription], 
+                                    SampleCondition AS [SampleCondition],  CreatedDate AS [Date], AnalysisStartingDate AS [TestSample], 
+                                    AnalysisCompletionDate AS [TestPeriod], IssueDate, ColorName_Code, MaterialName_Code, sd.ReceivedDate,CONCAT_WS(' - ',
+    FORMAT(TRY_CONVERT(date, trl.TestDate), 'dd MMMM yyyy'),
+    FORMAT(TRY_CONVERT(date, trl.TestCompletationDate), 'dd MMMM yyyy')
+) AS TestPerformanceDate,sd.Remarks as SampleCondition,
+                                    ad.BuyerCustomerName AS [Buyer'sName], ad.AgeGroup, ad.PONo, ad.Suppliername, 
+                                    BatchNo, ad.CountryOrigin AS [CountryofOrigin], ad.CountryDestination AS [CountryOfDestination], 
+                                    InquiryDetail AS [TestPackage], BrandProduct, ProductGroupName, cf.Remarks AS [Remark], ad.ProductType, 
+                                    FactoryName, FactoryAddress, ad.PersonID, DateOfExp, ArticleNumber, MaterialType, ItemStyleNo, pg.ProductGroupName, 
+                                    ad.LotNumber, ci.Remarks, sd.sampleIDSeries,cf.SizeOfSample as ProductQuantity,
+                                    t.FinalTestResult, ad.ProductName, ad.ProductSerialNo, ad.ProductSpecification, ad.Color, 
+                                    cf.WorkorderNumber as WorkorderNumber, ci.RequestNo,
+									trl.TestCategory,trl.Humidity,trl.Temperature,trl.ProductBrand,trl.Ranking,trl.SampleCode,trl.TestMethod,trl.StandardName
+                                FROM testresultdetails t
+                                INNER JOIN crfclonelist c ON c.sampleid = t.SampleId
+                                INNER JOIN customerinquiry ci ON ci.inquiryid = c.enquiryid
+                                LEFT JOIN ProductGroup pg ON pg.ProductGroupID = ci.productCategoryID
+                                LEFT JOIN CompanyDetails cd ON cd.customermasterid = ci.customermasterid
+                                INNER JOIN LocationDetails lo ON lo.customermasterid = ci.customermasterid 
+                                INNER JOIN crfsampledetails cf ON cf.clonecrfsampleid = c.clonecrfsampleid
+                                INNER JOIN AdditionalDetails ad ON ad.InquiryID = ci.InquiryId
+                                INNER JOIN ContactPersonDetails cpd ON ad.PersonID = cpd.PersonId
+                                LEFT JOIN ContactDetails ctd ON ctd.PersonId = cpd.PersonId
+                                INNER JOIN SampleDetails sd ON sd.ID = t.SampleId 
+								inner join TestResultsLED trl ON trl.SampleID = t.SampleId
+                                WHERE t.SampleId = '" + sampleId + "' ";
+
+            dt = GetDataUsingQuery(sQuery);
+            return dt;
+        }
+
+        public DataTable getSampleDetailsForReportGeneration_battery(string Department, string SampleStatus, int year, int month)
+        {
+            DataTable dt = new DataTable();
+            string sQuery = @"select distinct ci.departmentid,sd.id,sd.sampleid,
+sd.sampleidseries,sd.receiveddate,sd.samplestatus,i.statusname,ReportName,cr.CloneCRFSampleID 
+                         from TestResultsLED td 								
+                         inner join sampledetails sd on td.SampleId = sd.id 
+							inner join crfclonelist cr on cr.sampleid = sd.id
+							inner join customerinquiry ci on ci.inquiryID = cr.enquiryid
+                         inner join inquirystatus i on i.inquirystatusid=sd.SampleStatus
+                         inner join ReportFormat r on r.ReportFormatID = ci.ReportFormat
+                         where sd.SampleStatus in(" + SampleStatus + ") and ci.departmentid in(" + Department + ") and sd.OrganizationID ='" + HttpContext.Current.Session["OrganizationID"].ToString() + "' and year(sd.created)=" + year + " and month(sd.created) =" + month +
+                             @" union select distinct ci.departmentid,sd.id,sd.sampleid,sd.sampleidseries,sd.receiveddate,sd.samplestatus,i.statusname,ReportName,cr.CloneCRFSampleID
+                         from TruckCertResults td
+                         inner join sampledetails sd on td.SampleId = sd.id
+                         inner join crfclonelist cr on cr.sampleid = sd.id
+                         inner join customerinquiry ci on ci.inquiryID = cr.enquiryid
+                         inner join inquirystatus i on i.inquirystatusid = sd.SampleStatus
+                         inner join ReportFormat r on r.ReportFormatID = ci.ReportFormat
+                         where sd.SampleStatus in(" + SampleStatus + ") and ci.departmentid in(" + Department + ") and sd.OrganizationID ='" + HttpContext.Current.Session["OrganizationID"].ToString() + "' and year(sd.created)= " + year + " and month(sd.created) = " + month;
+            dt = GetDataUsingQuery(sQuery);
+            return dt;
+        }
+        public int TestResultsNewAdd_Battery(int sampleId, string sampleIdSeries, int reportID, string RequestNo, string workOrderNo,
+                             string productName, string temperature, string humidity, string standardID, string TestMethod,
+                             string PIC, string testDate, string testCompletationDate
+                           )
+        {
+            int modified = 0;
+
+            //Start Reseed to avoid identity jump
+            int prevIdentity = GetReseedIdentity("TestResultsLED", "ResultID");
+            ReseedIdentity("TestResultsLED", prevIdentity);
+            //End Reseed to avoid identity jump
+
+            string GetDateTime = DateTime.Today.ToString("dd-MMM-yyyy") + " " + DateTime.Now.ToString("h:mm:ss tt");
+
+            string sQuery = @"INSERT INTO TestResultsLED 
+                      (SampleID, SampleIDSeries, ReportID, RequestNumber, WorkOrderNo, ProductName,  
+                       StandardID, TestMethod, PIC, TestDate,Temperature, Humidity, TestCompletationDate,CreatedDateTime) 
+                      OUTPUT INSERTED.ResultID values 
+                      (@SampleID, @SampleIDSeries, @ReportID, @RequestNumber, @WorkOrderNo, @ProductName,  
+                       @StandardID, @TestMethod, @PIC, @TestDate,@Temperature, @Humidity,
+                       @TestCompletationDate,  @CreatedDateTime)";
+
+            using (SqlConnection con = new SqlConnection(cs))
+            {
+                using (SqlCommand cmd = new SqlCommand(sQuery, con))
+                {
+                    cmd.Parameters.AddWithValue("@SampleID", sampleId);
+                    cmd.Parameters.AddWithValue("@SampleIDSeries", sampleIdSeries);
+                    cmd.Parameters.AddWithValue("@ReportID", reportID);
+                    cmd.Parameters.AddWithValue("@RequestNumber", RequestNo);
+                    cmd.Parameters.AddWithValue("@WorkOrderNo", workOrderNo);
+                    cmd.Parameters.AddWithValue("@ProductName", productName);
+                    cmd.Parameters.AddWithValue("@StandardID", standardID);
+                    cmd.Parameters.AddWithValue("@TestMethod", TestMethod);
+                    cmd.Parameters.AddWithValue("@PIC", PIC);
+                    //cmd.Parameters.AddWithValue("@Humidity", humidity);
+                    cmd.Parameters.AddWithValue("@TestDate", testDate);
+                    cmd.Parameters.AddWithValue("@TestCompletationDate", testCompletationDate);
+                    //   cmd.Parameters.AddWithValue("@EquipmentIds", equipmentIds);
+                    cmd.Parameters.AddWithValue("@Temperature", temperature);
+                    cmd.Parameters.AddWithValue("@Humidity", humidity);
+                    //cmd.Parameters.AddWithValue("@TestEquipmentNumber", TestEquipmentNo);
+                    cmd.Parameters.AddWithValue("@CreatedDateTime", GetDateTime);
+
+                    try
+                    {
+                        con.Open();
+                        modified = (int)cmd.ExecuteScalar();
+                    }
+                    catch (Exception ex)
+                    {
+                        string s = ex.Message;
+                    }
+                }
+                if (con.State == ConnectionState.Open)
+                    con.Close();
+                return modified;
+            }
+        }
+        public bool DeleteTestResultsLED(int sampleID, int ReportID)
+        {
+            using (SqlConnection conn = new SqlConnection(cs))
+            {
+                string query = "DELETE FROM TestResultsLED WHERE SampleID = @SampleID AND ReportID = @ReportID";
+                SqlCommand cmd = new SqlCommand(query, conn);
+                cmd.Parameters.AddWithValue("@SampleID", sampleID);
+                cmd.Parameters.AddWithValue("@ReportID", ReportID);
+                conn.Open();
+                int result = cmd.ExecuteNonQuery();
+                conn.Close();
+                return result > 0;
+            }
+        }
+
+        public DataTable GetTestReportDetails_Battery(string SampleId)
+        {
+            DataTable dt = new DataTable();
+            string sQuery = @"SELECT DISTINCT sd.ID, sd.SampleId, sd.sampleidseries, csd.InquiryID, r.ReportName, r.codefilename, r.ReportID,csd.crfsampleid,
+                             st.StatusName, cl.CloneCRFSampleID, CONCAT('TestReport-SID=', sd.ID, '_RPID=', r.ReportID, '.pdf') as ReportURL
+                         FROM SampleDetails sd
+                         INNER JOIN CRFCloneList cl ON cl.sampleID = sd.ID
+                         INNER JOIN CRFSampleDetails csd ON csd.CloneCRFSampleID = cl.CloneCRFSampleID
+                         INNER JOIN ReportList r ON r.ReportID = csd.ReportID
+                         INNER JOIN InquiryStatus st ON st.InquiryStatusId = csd.samplestatus
+                         WHERE sd.ID = " + SampleId;
+            dt = GetDataUsingQuery(sQuery);
+            return dt;
+        }
+        public DataTable GetDetails_HA(int sampleID)
+        {
+            DataTable dt = new DataTable();
+
+            string sQuery = @"SELECT DISTINCT TestReportNo, cd.CompanyName AS [Applicant],  (Title + ' ' + FirstName + ' ' + LastName) AS Attention, ad.celltype, 
+                                    ctd.Email, CONCAT_WS(', ', NULLIF(Addressline1, ''), NULLIF(Addressline2, ''), NULLIF(AddressLine3, ''), 
+                                    NULLIF(city, ''), NULLIF(pincode, ''), NULLIF(country, '')) AS Address, samplename AS [SampleDescription], 
+                                    SampleCondition AS [SampleCondition],  CreatedDate AS [Date], AnalysisStartingDate AS [TestSample], 
+                                    AnalysisCompletionDate AS [TestPeriod], IssueDate, ColorName_Code, MaterialName_Code, sd.ReceivedDate,CONCAT_WS(' - ',
+    FORMAT(TRY_CONVERT(date, trl.TestDate), 'dd MMMM yyyy'),
+    FORMAT(TRY_CONVERT(date, trl.TestCompletationDate), 'dd MMMM yyyy')
+) AS TestPerformanceDate,ad.Identifier,ad.TypeNumber,
+                                    ad.BuyerCustomerName AS [Buyer'sName], ad.AgeGroup, ad.PONo, ad.Suppliername, 
+                                    BatchNo, ad.CountryOrigin AS [CountryofOrigin], ad.CountryDestination AS [CountryOfDestination], 
+                                    InquiryDetail AS [TestPackage], BrandProduct, ProductGroupName, cf.Remarks AS [Remark], ad.ProductType, 
+                                    FactoryName, FactoryAddress, ad.PersonID, DateOfExp, ArticleNumber, MaterialType, ItemStyleNo, pg.ProductGroupName, 
+                                    ad.LotNumber, ci.Remarks, sd.sampleIDSeries,cf.SizeOfSample as ProductQuantity,
+                                    t.FinalTestResult, ad.ProductName, ad.ProductSerialNo, ad.ProductSpecification, ad.Color, 
+                                    cf.WorkorderNumber as WorkorderNumber, ci.RequestNo,
+									trl.TestCategory,trl.Humidity,trl.Temperature,trl.ProductBrand,trl.Ranking,trl.SampleCode,trl.TestMethod,trl.StandardName
+                                FROM testresultdetails t
+                                INNER JOIN crfclonelist c ON c.sampleid = t.SampleId
+                                INNER JOIN customerinquiry ci ON ci.inquiryid = c.enquiryid
+                                LEFT JOIN ProductGroup pg ON pg.ProductGroupID = ci.productCategoryID
+                                LEFT JOIN CompanyDetails cd ON cd.customermasterid = ci.customermasterid
+                                INNER JOIN LocationDetails lo ON lo.customermasterid = ci.customermasterid 
+                                INNER JOIN crfsampledetails cf ON cf.clonecrfsampleid = c.clonecrfsampleid
+                                INNER JOIN AdditionalDetails ad ON ad.InquiryID = ci.InquiryId
+                                INNER JOIN ContactPersonDetails cpd ON ad.PersonID = cpd.PersonId
+                                LEFT JOIN ContactDetails ctd ON ctd.PersonId = cpd.PersonId
+                                INNER JOIN SampleDetails sd ON sd.ID = t.SampleId 
+								inner join TestResultsLED trl ON trl.SampleID = t.SampleId
+                                WHERE t.SampleId = '" + sampleId + "' ";
+
+            dt = GetDataUsingQuery(sQuery);
+            return dt;
+        }
+        public DataTable GetDetails_PV(int sampleID)
+        {
+            DataTable dt = new DataTable();
+
+            string sQuery = @"SELECT DISTINCT TestReportNo, cd.CompanyName AS [Applicant],  (Title + ' ' + FirstName + ' ' + LastName) AS Attention, ad.celltype, 
+                                    ctd.Email, CONCAT_WS(', ', NULLIF(Addressline1, ''), NULLIF(Addressline2, ''), NULLIF(AddressLine3, ''), 
+                                    NULLIF(city, ''), NULLIF(pincode, ''), NULLIF(country, '')) AS Address, samplename AS [SampleDescription], 
+                                    SampleCondition AS [SampleCondition],  CreatedDate AS [Date], AnalysisStartingDate AS [TestSample], 
+                                    AnalysisCompletionDate AS [TestPeriod], IssueDate, ColorName_Code, MaterialName_Code, sd.ReceivedDate,CONCAT_WS(' - ',
+    FORMAT(TRY_CONVERT(date, trl.TestDate), 'dd MMMM yyyy'),
+    FORMAT(TRY_CONVERT(date, trl.TestCompletationDate), 'dd MMMM yyyy')
+) AS TestPerformanceDate,
+                                    ad.BuyerCustomerName AS [Buyer'sName], ad.AgeGroup, ad.PONo, ad.Suppliername, 
+                                    BatchNo, ad.CountryOrigin AS [CountryofOrigin], ad.CountryDestination AS [CountryOfDestination], 
+                                    InquiryDetail AS [TestPackage], BrandProduct, ProductGroupName, cf.Remarks AS [Remark], ad.ProductType, 
+                                    FactoryName, FactoryAddress, ad.PersonID, DateOfExp, ArticleNumber, MaterialType, ItemStyleNo, pg.ProductGroupName, 
+                                    ad.LotNumber, ci.Remarks, sd.sampleIDSeries,cf.SizeOfSample as ProductQuantity,
+                                    t.FinalTestResult, ad.ProductName, ad.ProductSerialNo, ad.ProductSpecification, ad.Color, 
+                                    cf.WorkorderNumber as WorkorderNumber, ci.RequestNo,
+									trl.TestCategory,trl.Humidity,trl.Temperature,trl.ProductBrand,trl.Ranking,trl.SampleCode,trl.TestMethod,trl.StandardName
+                                FROM testresultdetails t
+                                INNER JOIN crfclonelist c ON c.sampleid = t.SampleId
+                                INNER JOIN customerinquiry ci ON ci.inquiryid = c.enquiryid
+                                LEFT JOIN ProductGroup pg ON pg.ProductGroupID = ci.productCategoryID
+                                LEFT JOIN CompanyDetails cd ON cd.customermasterid = ci.customermasterid
+                                INNER JOIN LocationDetails lo ON lo.customermasterid = ci.customermasterid 
+                                INNER JOIN crfsampledetails cf ON cf.clonecrfsampleid = c.clonecrfsampleid
+                                INNER JOIN AdditionalDetails ad ON ad.InquiryID = ci.InquiryId
+                                INNER JOIN ContactPersonDetails cpd ON ad.PersonID = cpd.PersonId
+                                LEFT JOIN ContactDetails ctd ON ctd.PersonId = cpd.PersonId
+                                INNER JOIN SampleDetails sd ON sd.ID = t.SampleId 
+								inner join TestResultsLED trl ON trl.SampleID = t.SampleId
+                                WHERE t.SampleId = '" + sampleId + "' ";
+
+            dt = GetDataUsingQuery(sQuery);
+            return dt;
+        }
+        public DataTable GetDetails_Calibration(int sampleID)
+        {
+            DataTable dt = new DataTable();
+
+            string sQuery = @"select* from AdditionalRecordDetails ar inner join sampledetails s on s.id = ar.sampleid where ar.sampleid = '" + sampleId + "'";
+
+            dt = GetDataUsingQuery(sQuery);
+            return dt;
+        }
+        public DataTable GetTestReportDetails_HA(string SampleId)
+        {
+            DataTable dt = new DataTable();
+            string sQuery = @"SELECT DISTINCT sd.ID, sd.SampleId, sd.sampleidseries, csd.InquiryID, r.ReportName, r.codefilename, r.ReportID,csd.crfsampleid,
+                                    st.StatusName, cl.CloneCRFSampleID, CONCAT('TestReport-SID=', sd.ID, '_RPID=', r.ReportID, '.pdf') as ReportURL
+                                FROM SampleDetails sd
+                                INNER JOIN CRFCloneList cl ON cl.sampleID = sd.ID
+                                INNER JOIN CRFSampleDetails csd ON csd.CloneCRFSampleID = cl.CloneCRFSampleID
+                                INNER JOIN ReportList r ON r.ReportID = csd.ReportID
+                                INNER JOIN InquiryStatus st ON st.InquiryStatusId = csd.samplestatus
+                                WHERE sd.ID = " + SampleId;
+            dt = GetDataUsingQuery(sQuery);
+            return dt;
+        }
+        public int TestResultsNewAdd_PV(int sampleId, string sampleIdSeries, int reportID, string RequestNo, string workOrderNo,
+                                string productName, string productBrand, string Typesofproducts, string standardID, string TestMethod,
+                                string PIC, string testDate, string testCompletationDate,
+                                string equipmentIds, string TestEquipmentNo)
+        {
+            int modified = 0;
+          
+            //Start Reseed to avoid identity jump
+            int prevIdentity = GetReseedIdentity("TestResultsLED", "ResultID");
+            ReseedIdentity("TestResultsLED", prevIdentity);
+            //End Reseed to avoid identity jump
+
+            string GetDateTime = DateTime.Today.ToString("dd-MMM-yyyy") + " " + DateTime.Now.ToString("h:mm:ss tt");
+
+            string sQuery = @"INSERT INTO TestResultsLED 
+                      (SampleID, SampleIDSeries, ReportID, RequestNumber, WorkOrderNo, ProductName, ProductBrand, Typesofproducts, 
+                       StandardID, TestMethod, PIC, TestDate, TestCompletationDate, EquipmentIds, TestEquipmentNumber,
+                       CreatedDateTime) 
+                      OUTPUT INSERTED.ResultID values 
+                      (@SampleID, @SampleIDSeries, @ReportID, @RequestNumber, @WorkOrderNo, @ProductName, @ProductBrand, @Typesofproducts, 
+                       @StandardID, @TestMethod, @PIC, @TestDate, @TestCompletationDate, @EquipmentIds, @TestEquipmentNumber,
+                       @CreatedDateTime)";
+
+            using (SqlConnection _sCon = new SqlConnection(cs))
+            {
+                using (SqlCommand cmd = new SqlCommand(sQuery, _sCon))
+                {
+                    cmd.Parameters.AddWithValue("@SampleID", sampleId);
+                    cmd.Parameters.AddWithValue("@SampleIDSeries", sampleIdSeries);
+                    cmd.Parameters.AddWithValue("@ReportID", reportID);
+                    cmd.Parameters.AddWithValue("@RequestNumber", RequestNo);
+                    cmd.Parameters.AddWithValue("@WorkOrderNo", workOrderNo);
+                    cmd.Parameters.AddWithValue("@ProductName", productName);
+                    cmd.Parameters.AddWithValue("@ProductBrand", productBrand);
+                    cmd.Parameters.AddWithValue("@Typesofproducts", Typesofproducts);
+                    cmd.Parameters.AddWithValue("@StandardID", standardID);
+                    cmd.Parameters.AddWithValue("@TestMethod", TestMethod);
+                    cmd.Parameters.AddWithValue("@PIC", PIC);
+                    //cmd.Parameters.AddWithValue("@Humidity", humidity);
+                    cmd.Parameters.AddWithValue("@TestDate", testDate);
+                    cmd.Parameters.AddWithValue("@TestCompletationDate", testCompletationDate);
+                    cmd.Parameters.AddWithValue("@EquipmentIds", equipmentIds);
+                    cmd.Parameters.AddWithValue("@TestEquipmentNumber", TestEquipmentNo);
+                    cmd.Parameters.AddWithValue("@CreatedDateTime", GetDateTime);
+
+                    try
+                    {
+                        _sCon.Open();
+                        modified = (int)cmd.ExecuteScalar();
+                    }
+                    catch (Exception ex)
+                    {
+                        string s = ex.Message;
+                    }
+
+                    if (_sCon.State == ConnectionState.Open)
+                        _sCon.Close();
+                }
+                return modified;
+            }
+        }
+        public DataTable GetTestReportDetails_PV(string SampleId)
+        {
+            DataTable dt = new DataTable();
+            string sQuery = @"SELECT DISTINCT sd.ID, sd.SampleId, sd.sampleidseries, csd.InquiryID, r.ReportName, r.codefilename, r.ReportID,csd.crfsampleid,
+                                    st.StatusName, cl.CloneCRFSampleID, CONCAT('TestReport-SID=', sd.ID, '_RPID=', r.ReportID, '.pdf') as ReportURL
+                                FROM SampleDetails sd
+                                INNER JOIN CRFCloneList cl ON cl.sampleID = sd.ID
+                                INNER JOIN CRFSampleDetails csd ON csd.CloneCRFSampleID = cl.CloneCRFSampleID
+                                INNER JOIN ReportList r ON r.ReportID = csd.ReportID
+                                INNER JOIN InquiryStatus st ON st.InquiryStatusId = csd.samplestatus
+                                WHERE sd.ID = " + SampleId;
+            dt = GetDataUsingQuery(sQuery);
+            return dt;
+        }
+        public DataTable getReportByNameAndFormType(string reportName, string formType)
+        {
+            DataTable dt = new DataTable();
+            string sQuery = @"SELECT * FROM ReportList 
+                      WHERE ReportName = '" + reportName.Replace("'", "''") + @"' 
+                      AND FormType = '" + formType.Replace("'", "''") + "'";
+            dt = GetDataUsingQuery(sQuery);
+            return dt;
+        }
+        public DataTable GetExistingTestResults_Calibration_RP(string sampleId, string reportId)
+        {
+            Dictionary<string, string> parameterResults = new Dictionary<string, string>();
+
+            try
+            {
+                using (SqlConnection conn = new SqlConnection(ConfigurationManager.ConnectionStrings["CM"].ConnectionString))
+                {
+                    conn.Open();
+                    string query = @"SELECT * FROM AdditionalRecordDetails WHERE SampleID = @SampleID AND ReportID = @ReportID";
+
+                    using (SqlCommand cmd = new SqlCommand(query, conn))
+                    {
+                        cmd.Parameters.AddWithValue("@SampleID", sampleId);
+                        cmd.Parameters.AddWithValue("@ReportID", reportId);
+
+                        using (SqlDataReader reader = cmd.ExecuteReader())
+                        {
+                            while (reader.Read())
+                            {
+                                string paramId = reader["ReportParamMapID"].ToString();
+                                string result = reader["Result"].ToString();
+                                parameterResults[paramId] = result;
+                            }
+                        }
+                    }
+                }
+
+                DataTable dt = new DataTable();
+                dt.Columns.Add("ParameterID", typeof(string));
+                dt.Columns.Add("Result", typeof(string));
+
+                foreach (var param in parameterResults)
+                {
+                    dt.Rows.Add(param.Key, param.Value);
+                }
+
+                return dt;
+            }
+            catch (Exception ex)
+            {
+                //ScriptManager.RegisterStartupScript(this, GetType(), "DataFetchError",
+                //   $"alert('Error fetching existing data: {ex.Message}');", true);
+                return null;
+            }
+        }
+        public bool DeleteTestResultsCalibration(int sampleID, int ReportID)
+        {
+            using (SqlConnection conn = new SqlConnection(cs))
+            {
+                string query = "DELETE FROM AdditionalRecordDetails WHERE SampleID = @SampleID AND ReportID = @ReportID";
+                SqlCommand cmd = new SqlCommand(query, conn);
+                cmd.Parameters.AddWithValue("@SampleID", sampleID);
+                cmd.Parameters.AddWithValue("@ReportID", ReportID);
+                conn.Open();
+                int result = cmd.ExecuteNonQuery();
+                conn.Close();
+                return result > 0;
+            }
+        }
+        public int TestResultsNewAdd_Calibration(int sampleId, int reportID,
+      string certificateNo, string calibrationDate, string toolName, string calibrationLocation,
+      string noSeries, string calibrationMethod, string model, string reference, string capacity,
+      string ownerName, string address, string humidityBegin, string humidityEnd,
+      string roomTempBegin, string roomTempEnd)
+        {
+            int modified = 0;
+            
+
+            string sQuery = @"
+INSERT INTO AdditionalRecordDetails
+    (Reportid, SampleId, CertificateNo, CalibrationDate, ToolName,
+     CalibrationLocation, NoSeries, CalibrationMethod, Model, Reference, Capacity,
+     OwnerName, Address, HumidityBegining, HumidityEnd, RoomTemperatureBegining,
+     RoomTemperatureEnd, createdDate)
+VALUES
+    (@ReportId, @SampleId, @CertificateNo, @CalibrationDate, @ToolName,
+     @CalibrationLocation, @NoSeries, @CalibrationMethod, @Model, @Reference, @Capacity,
+     @OwnerName, @Address, @HumidityBegining, @HumidityEnd, @RoomTemperatureBegining,
+     @RoomTemperatureEnd, GETDATE())";
+
+            using (SqlConnection _sCon = new SqlConnection(cs))
+            {
+                using (SqlCommand cmd = new SqlCommand(sQuery, _sCon))
+                {
+                    object calDate = DBNull.Value;
+                    DateTime d;
+                    if (DateTime.TryParse(calibrationDate, out d))
+                        calDate = d;
+
+                    cmd.Parameters.AddWithValue("@SampleId", sampleId);
+                    cmd.Parameters.AddWithValue("@ReportId", reportID);
+                    cmd.Parameters.AddWithValue("@CertificateNo", (object)certificateNo ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@CalibrationDate", calDate);
+                    cmd.Parameters.AddWithValue("@ToolName", (object)toolName ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@CalibrationLocation", (object)calibrationLocation ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@NoSeries", (object)noSeries ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@CalibrationMethod", (object)calibrationMethod ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@Model", (object)model ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@Reference", (object)reference ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@Capacity", (object)capacity ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@OwnerName", (object)ownerName ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@Address", (object)address ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@HumidityBegining", (object)humidityBegin ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@HumidityEnd", (object)humidityEnd ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@RoomTemperatureBegining", (object)roomTempBegin ?? DBNull.Value);
+                    cmd.Parameters.AddWithValue("@RoomTemperatureEnd", (object)roomTempEnd ?? DBNull.Value);
+
+                    try
+                    {
+                        _sCon.Open();
+                        modified = cmd.ExecuteNonQuery();
+                    }
+                    catch (Exception ex)
+                    {
+                        string s = ex.Message;
+                    }
+
+                    if (_sCon.State == ConnectionState.Open)
+                        _sCon.Close();
+                }
+                return modified;
+            }
+        }
+        public DataTable GetCalibrationDates(string sampleId, string reportId)
+        {
+            DataTable dt = new DataTable();
+            sQuery = @"SELECT TOP 1 CalibrationStartDate, CalibrationEndDate 
+                     FROM TestResultsLED 
+                     WHERE SampleID = '" + sampleId + "' AND ReportID = '" + reportId + "'";
+
+            dt = GetDataUsingQuery(sQuery);
+            return dt;
+        }
+
+        public DataTable GetCustomerEnquiryWithSampleDetails_Transport(int sampleID, int reportID)
+        {
+            DataTable dt = new DataTable();
+
+
+
+            string sQuery = @"SELECT csd.WorkorderNumber,* FROM SampleDetails sd 
+               INNER JOIN crfclonelist c ON c.sampleid = sd.id  
+               INNER JOIN CustomerInquiry ci ON ci.InquiryId = c.EnquiryID
+               INNER JOIN AdditionalDetails ad ON ad.InquiryID = c.EnquiryID
+               INNER JOIN InquiryStatus st ON st.InquiryStatusId = c.CRFStatusID 
+               INNER JOIN CRFSampleDetails csd ON csd.InquiryId = c.EnquiryID
+               WHERE sd.id = " + sampleID +
+                              " AND csd.ReportID = " + reportID + "";
+
+            dt = GetDataUsingQuery(sQuery);
+            return dt;
+        }
+        public int TestResultsNewAdd_Transport(int sampleId, string sampleIdSeries, int reportID, string RequestNo, string workOrderNo,
+                              string productName, string standardID, string TestMethod, string temperature, string humidity,
+                              string PIC, string testDate, string testCompletationDate, string Calibrationstartdate, string Calibrationenddate,
+                              string equipmentIds, string TestEquipmentNo)
+        {
+            int modified = 0;
+           
+
+            //Start Reseed to avoid identity jump
+            int prevIdentity = GetReseedIdentity("TestResultsLED", "ResultID");
+            ReseedIdentity("TestResultsLED", prevIdentity);
+            //End Reseed to avoid identity jump
+
+            string GetDateTime = DateTime.Today.ToString("dd-MMM-yyyy") + " " + DateTime.Now.ToString("h:mm:ss tt");
+
+            string sQuery = @"INSERT INTO TestResultsLED 
+                      (SampleID, SampleIDSeries, ReportID, RequestNumber, WorkOrderNo, ProductName, 
+                       StandardID, TestMethod, PIC, TestDate, TestCompletationDate, EquipmentIds, TestEquipmentNumber,temperature,humidity,CalibrationStartDate,CalibrationEndDate,
+                       CreatedDateTime) 
+                      OUTPUT INSERTED.ResultID values 
+                      (@SampleID, @SampleIDSeries, @ReportID, @RequestNumber, @WorkOrderNo, @ProductName,
+                       @StandardID, @TestMethod, @PIC, @TestDate, @TestCompletationDate, @EquipmentIds, @TestEquipmentNumber,@temperature,@humidity,@CalibrationStartDate,@CalibrationEndDate,
+                       @CreatedDateTime)";
+
+            using (SqlConnection _sCon = new SqlConnection(cs))
+            {
+                using (SqlCommand cmd = new SqlCommand(sQuery, _sCon))
+                {
+                    cmd.Parameters.AddWithValue("@SampleID", sampleId);
+                        cmd.Parameters.AddWithValue("@SampleIDSeries", sampleIdSeries);
+                        cmd.Parameters.AddWithValue("@ReportID", reportID);
+                        cmd.Parameters.AddWithValue("@RequestNumber", RequestNo);
+                        cmd.Parameters.AddWithValue("@WorkOrderNo", workOrderNo);
+                        cmd.Parameters.AddWithValue("@ProductName", productName);
+                        //cmd.Parameters.AddWithValue("@ProductBrand", productBrand);
+                        //cmd.Parameters.AddWithValue("@Typesofproducts", Typesofproducts);
+                        cmd.Parameters.AddWithValue("@StandardID", standardID);
+                        cmd.Parameters.AddWithValue("@TestMethod", TestMethod);
+                        cmd.Parameters.AddWithValue("@PIC", PIC);
+                        cmd.Parameters.AddWithValue("@Humidity", humidity);
+                        cmd.Parameters.AddWithValue("@temperature", temperature);
+                        cmd.Parameters.AddWithValue("@TestDate", testDate);
+                        cmd.Parameters.AddWithValue("@CalibrationStartDate", Calibrationstartdate);
+                        cmd.Parameters.AddWithValue("@CalibrationEndDate", Calibrationenddate);
+                        cmd.Parameters.AddWithValue("@TestCompletationDate", testCompletationDate);
+                        cmd.Parameters.AddWithValue("@EquipmentIds", equipmentIds);
+                        cmd.Parameters.AddWithValue("@TestEquipmentNumber", TestEquipmentNo);
+                        cmd.Parameters.AddWithValue("@CreatedDateTime", GetDateTime);
+
+                        try
+                        {
+                            _sCon.Open();
+                            modified = (int)cmd.ExecuteScalar();
+                        }
+                        catch (Exception ex)
+                        {
+                            string s = ex.Message;
+                        }
+
+                        if (_sCon.State == ConnectionState.Open)
+                            _sCon.Close();
+                    }
+                return modified;
+            }
+        }
+
+        public DataTable GetAllocation_HA(int EmployeeId, int roleID, int year, int month, string sampleSeries = null)
+        {
+            DataTable dt = new DataTable();
+
+            string sampleSeriesFilter = !string.IsNullOrEmpty(sampleSeries) ? " AND sd.sampleidseries = '" + sampleSeries + "'" : "";
+
+            sQuery = @"select distinct sd.ID,sd.SampleId,sd.sampleidseries, csd.InquiryID,r.ReportName,r.codefilename, r.ReportID,
+                       st.StatusName, cl.CloneCRFSampleID from SampleDetails sd
+                       INNER JOIN CRFCloneList cl ON cl.sampleID = sd.ID
+                       INNER JOIN CRFSampleDetails csd ON csd.CloneCRFSampleID = cl.CloneCRFSampleID
+                       INNER JOIN ReportList r ON r.ReportID = csd.ReportID
+                       INNER JOIN InquiryStatus st ON st.InquiryStatusId = csd.samplestatus
+                       where  csd.SampleStatus in(19,1005) and sd.OrganizationID ='" + HttpContext.Current.Session["OrganizationID"].ToString() + "'" +
+                       " and year(sd.created)=" + year + " and month(sd.created)=" + month +
+                       " and csd.EmployeeID=" + EmployeeId + sampleSeriesFilter +
+                       " ORDER BY sd.ID";
+
+            dt = GetDataUsingQuery(sQuery);
+            if (dt.Rows.Count > 0)
+            {
+
+            }
+            return dt;
+        }
+        public DataTable GetCustomerEnquiryWithSampleDetails_HA(int sampleID, int reportID, string standardID)
+        {
+            DataTable dt = new DataTable();
+
+            // Split the standardID string into individual values and trim each one
+            string[] standardIds = standardID.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)
+                                             .Select(id => id.Trim())
+                                             .ToArray();
+
+            // Handle both single and multiple standard IDs
+            string standardIdCondition;
+            if (standardIds.Length == 1)
+            {
+                standardIdCondition = "csd.TestStandardID = '" + standardIds[0] + "'";
+            }
+            else
+            {
+                string quotedStandardIds = string.Join(",", standardIds.Select(id => "'" + id + "'"));
+                standardIdCondition = "csd.TestStandardID IN (" + quotedStandardIds + ")";
+            }
+
+            string sQuery = @"SELECT csd.WorkorderNumber,* FROM SampleDetails sd 
+               INNER JOIN crfclonelist c ON c.sampleid = sd.id  
+               INNER JOIN CustomerInquiry ci ON ci.InquiryId = c.EnquiryID
+               INNER JOIN AdditionalDetails ad ON ad.InquiryID = c.EnquiryID
+               INNER JOIN InquiryStatus st ON st.InquiryStatusId = c.CRFStatusID 
+               INNER JOIN CRFSampleDetails csd ON csd.InquiryId = c.EnquiryID
+               WHERE sd.id = " + sampleID +
+                              " AND csd.ReportID = " + reportID +
+                              " AND " + standardIdCondition;
+
+            dt = GetDataUsingQuery(sQuery);
+            return dt;
+        }
+
+        public DataTable getSampleDetailsForReportGenerationfordepartment_HA(string Department, string SampleStatus, int year, int month)
+        {
+            DataTable dt = new DataTable();
+            string sQuery = @"select distinct ci.departmentid,sd.id,sd.sampleid,sd.sampleidseries,sd.receiveddate,sd.samplestatus,i.statusname,ReportName ,cr.CloneCRFSampleID 
+                          from TestResultsLED td 								
+                          inner join sampledetails sd on td.SampleId = sd.id 
+                          inner join crfclonelist cr on cr.sampleid = sd.id
+                          inner join customerinquiry ci on ci.inquiryID = cr.enquiryid
+                          inner join inquirystatus i on i.inquirystatusid=sd.SampleStatus
+                          inner join ReportFormat r on r.ReportFormatID = ci.ReportFormat
+                          where sd.SampleStatus in(" + SampleStatus + ") and ci.departmentid in(" + Department + ") and sd.OrganizationID ='" + HttpContext.Current.Session["OrganizationID"].ToString() + "' and year(sd.created)=" + year + " and month(sd.created) =" + month;
+            dt = GetDataUsingQuery(sQuery);
+            return dt;
+        }
+        public DataTable GetDetails_Transport(int sampleID)
+        {
+            DataTable dt = new DataTable();
+
+            string sQuery = @"SELECT DISTINCT TestReportNo, cd.CompanyName AS [Applicant],  (Title + ' ' + FirstName + ' ' + LastName) AS Attention, ad.celltype, 
+                                    ctd.Email, CONCAT_WS(', ', NULLIF(Addressline1, ''), NULLIF(Addressline2, ''), NULLIF(AddressLine3, ''), 
+                                    NULLIF(city, ''), NULLIF(pincode, ''), NULLIF(country, '')) AS Address, samplename AS [SampleDescription], 
+                                    SampleCondition AS [SampleCondition],  CreatedDate AS [Date], AnalysisStartingDate AS [TestSample], 
+                                    AnalysisCompletionDate AS [TestPeriod], IssueDate, ColorName_Code, MaterialName_Code, sd.ReceivedDate,CONCAT_WS(' - ',
+    FORMAT(TRY_CONVERT(date, trl.TestDate), 'dd MMMM yyyy'),
+    FORMAT(TRY_CONVERT(date, trl.TestCompletationDate), 'dd MMMM yyyy')
+) AS TestPerformanceDate,sd.Remarks as SampleCondition,
+                                    ad.BuyerCustomerName AS [Buyer'sName], ad.AgeGroup, ad.PONo, ad.Suppliername, 
+                                    BatchNo, ad.CountryOrigin AS [CountryofOrigin], ad.CountryDestination AS [CountryOfDestination], 
+                                    InquiryDetail AS [TestPackage], BrandProduct, ProductGroupName, cf.Remarks AS [Remark], ad.ProductType, 
+                                    FactoryName, FactoryAddress, ad.PersonID, DateOfExp, ArticleNumber, MaterialType, ItemStyleNo, pg.ProductGroupName, 
+                                    ad.LotNumber, ci.Remarks, sd.sampleIDSeries,cf.SizeOfSample as ProductQuantity,
+                                    t.FinalTestResult, ad.ProductName, ad.ProductSerialNo, ad.ProductSpecification, ad.Color, 
+                                    cf.WorkorderNumber as WorkorderNumber, ci.RequestNo,
+									trl.TestCategory,trl.Humidity,trl.Temperature,trl.ProductBrand,trl.Ranking,trl.SampleCode,trl.TestMethod,trl.StandardName
+                                FROM testresultdetails t
+                                INNER JOIN crfclonelist c ON c.sampleid = t.SampleId
+                                INNER JOIN customerinquiry ci ON ci.inquiryid = c.enquiryid
+                                LEFT JOIN ProductGroup pg ON pg.ProductGroupID = ci.productCategoryID
+                                LEFT JOIN CompanyDetails cd ON cd.customermasterid = ci.customermasterid
+                                INNER JOIN LocationDetails lo ON lo.customermasterid = ci.customermasterid 
+                                INNER JOIN crfsampledetails cf ON cf.clonecrfsampleid = c.clonecrfsampleid
+                                INNER JOIN AdditionalDetails ad ON ad.InquiryID = ci.InquiryId
+                                INNER JOIN ContactPersonDetails cpd ON ad.PersonID = cpd.PersonId
+                                LEFT JOIN ContactDetails ctd ON ctd.PersonId = cpd.PersonId
+                                INNER JOIN SampleDetails sd ON sd.ID = t.SampleId 
+								inner join TestResultsLED trl ON trl.SampleID = t.SampleId
+                                WHERE t.SampleId = '" + sampleId + "' ";
+
+            dt = GetDataUsingQuery(sQuery);
+            return dt;
+        }
+        public DataTable GetCustomerEnquiryWithSampleDetails_FOC(int sampleID, int reportID)
+        {
+            DataTable dt = new DataTable();
+
+            string sQuery = @"SELECT * FROM SampleDetails sd 
+                      INNER JOIN crfclonelist c ON c.sampleid = sd.id  
+                      INNER JOIN CustomerInquiry ci ON ci.InquiryId = c.EnquiryID
+                      LEFT JOIN AdditionalDetails ad ON ad.InquiryID = c.EnquiryID
+                      INNER JOIN InquiryStatus st ON st.InquiryStatusId = c.CRFStatusID 
+                      INNER JOIN CRFSampleDetails csd ON csd.InquiryId = c.EnquiryID
+                      WHERE sd.id = " + sampleID + " AND csd.ReportID = " + reportID;
+
+            dt = GetDataUsingQuery(sQuery);
+            return dt;
+        }
+        public int AddAdditionalDetailsMechanical(DAL.CM obj)
+        {
+            int modified = 0;
+            
+
+            //Start Reseed to avoid identity jump
+            int prevIdentity = GetReseedIdentity("AdditionalDetails", "AdditionalDetailsID");
+            ReseedIdentity("AdditionalDetails", prevIdentity);
+            //End Reseed to avoid identity jump
+
+            string sQuery = @"Insert into AdditionalDetails(
+                        InquiryID,
+                        RequestId,
+                        CustomerMasterID,
+                        PersonID,
+                        BuyerCustomerName,
+                        BuyerAddressLine1,
+                        BuyerAddressLine2,
+                        BuyerPincode,
+                        BuyerCountry,
+                        ServiceRequired,
+                        SampleReturn,
+                        ReportRecipient,
+                        InvoiceRecipient,
+                        PayerName,
+                        PayerContactPerson,
+                        PayerContactNo,
+                        PayerContactEmail,
+                        ProductType,
+                        PONo,
+                        CountryOrigin,
+                        CountryDestination,
+                        ItemStyleNo,
+                        CreatedDate,
+                        Deliverydate,
+                        BrandProduct,
+                        Core,
+                        Color,
+                        Crosssectionalarea,
+                        Conductormaterial,
+                        Insulationmaterial,
+                        Sheathmaterial,
+                        Quantityofproduct,
+                        FileName
+                        )output INSERTED.AdditionalDetailsID values (
+                        @InquiryID,
+                        @RequestId,
+                        @CustomerMasterID,
+                        @PersonID,
+                        @BuyerCustomerName,
+                        @BuyerAddressLine1,
+                        @BuyerAddressLine2,
+                        @BuyerPincode,
+                        @BuyerCountry,
+                        @ServiceRequired,
+                        @SampleReturn,
+                        @ReportRecipient,
+                        @InvoiceRecipient,
+                        @PayerName,
+                        @PayerContactPerson,
+                        @PayerContactNo,
+                        @PayerContactEmail,
+                        @ProductType,
+                        @PONo,
+                        @CountryOrigin,
+                        @CountryDestination,
+                        @ItemStyleNo,
+                        @CreatedDate,
+                        @Deliverydate,
+                        @BrandProduct,
+                        @Core,
+                        @Color,
+                        @Crosssectionalarea,
+                        @Conductormaterial,
+                        @Insulationmaterial,
+                        @Sheathmaterial,
+                        @Quantityofproduct,
+                        @FileName)";
+            using (SqlConnection _sCon = new SqlConnection(cs))
+            {
+                using (SqlCommand cmd = new SqlCommand(sQuery, _sCon))
+                {
+                    _sCon.Open();
+                    cmd.Parameters.AddWithValue(@"InquiryID", obj.inquiryId);
+                    cmd.Parameters.AddWithValue(@"RequestId", obj.RequestID);
+                    cmd.Parameters.AddWithValue(@"CustomerMasterID", obj.CustomerMasterId);
+                    cmd.Parameters.AddWithValue(@"PersonID", obj.personId);
+                    cmd.Parameters.AddWithValue(@"BuyerCustomerName", obj.BuyerCustomerName);
+                    cmd.Parameters.AddWithValue(@"BuyerAddressLine1", obj.BuyerAddressLine1);
+                    cmd.Parameters.AddWithValue(@"BuyerAddressLine2", obj.BuyerAddressLine2);
+                    cmd.Parameters.AddWithValue(@"BuyerPincode", obj.BuyerPincode);
+                    cmd.Parameters.AddWithValue(@"BuyerCountry", obj.BuyerCountry);
+                    cmd.Parameters.AddWithValue(@"ServiceRequired", obj.ServiceRequired);
+                    cmd.Parameters.AddWithValue(@"SampleReturn", obj.SampleReturn);
+                    cmd.Parameters.AddWithValue(@"ReportRecipient", obj.ReportRecipient);
+                    cmd.Parameters.AddWithValue(@"InvoiceRecipient", obj.InvoicePayment);
+                    cmd.Parameters.AddWithValue(@"PayerName", obj.PayerName);
+                    cmd.Parameters.AddWithValue(@"PayerContactPerson", obj.PayerContactPerson);
+                    cmd.Parameters.AddWithValue(@"PayerContactNo", obj.PayerContactNo);
+                    cmd.Parameters.AddWithValue(@"PayerContactEmail", obj.PayerEmail);
+                    cmd.Parameters.AddWithValue(@"ProductType", obj.ProductType);
+                    cmd.Parameters.AddWithValue(@"PONo", obj.PO);
+                    cmd.Parameters.AddWithValue(@"CountryOrigin", obj.CountryOfOrigin);
+                    cmd.Parameters.AddWithValue(@"CountryDestination", obj.CountryOfDestination);
+                    cmd.Parameters.AddWithValue(@"ItemStyleNo", obj.ItemStyle);
+                    cmd.Parameters.AddWithValue(@"CreatedDate", DateTime.Now);
+                    cmd.Parameters.AddWithValue(@"Deliverydate", obj.ServiceRequiredBy);
+                    cmd.Parameters.AddWithValue(@"BrandProduct", obj.BrandProduct);
+                    cmd.Parameters.AddWithValue(@"Core", obj.Core);
+                    cmd.Parameters.AddWithValue(@"Color", obj.Color);
+                    cmd.Parameters.AddWithValue(@"Crosssectionalarea", obj.Crosssectionalarea);
+                    cmd.Parameters.AddWithValue(@"Conductormaterial", obj.Conductormaterial);
+                    cmd.Parameters.AddWithValue(@"Insulationmaterial", obj.Insulationmaterial);
+                    cmd.Parameters.AddWithValue(@"Sheathmaterial", obj.Sheathmaterial);
+                    cmd.Parameters.AddWithValue(@"Quantityofproduct", obj.Quantityofproduct);
+                    cmd.Parameters.AddWithValue(@"FileName", obj.FileName);
+                    try
+                    {
+                        modified = (int)cmd.ExecuteScalar();
+                    }
+                    catch (Exception ex)
+                    {
+                        string s = ex.Message;
+                    }
+                }
+                if (_sCon.State == System.Data.ConnectionState.Open)
+                    _sCon.Close();
+                return modified;
+            }
+        }
+        public int TestResultsNewAdd_FOC(int sampleId, string sampleIdSeries, int reportID, string workOrderNo, string typesOfProducts,
+                                         string size, string grade, string voltage, string standardID, string standardName,
+                                         string testMethod, string roomNo, string temperature, string humidity,
+                                         string testDate, string testCompletationDate, string workSheetNo,
+                                         string equipmentIds, string TestEquipmentNo)
+        {
+            int modified = 0;
+           
+
+            //Start Reseed to avoid identity jump
+            int prevIdentity = GetReseedIdentity("TestResultsLED", "ResultID");
+            ReseedIdentity("TestResultsLED", prevIdentity);
+            //End Reseed to avoid identity jump
+
+            string GetDateTime = DateTime.Today.ToString("dd-MMM-yyyy") + " " + DateTime.Now.ToString("h:mm:ss tt");
+
+            string sQuery = @"INSERT INTO TestResultsLED 
+                              (SampleID, SampleIDSeries, ReportID, WorkOrderNo, TypesOfProducts, Size, Grade, Voltage,
+                               StandardID, StandardName, TestMethod, RoomNo, Temperature, Humidity, TestDate, TestCompletationDate,
+                               WorkSheetNo, EquipmentIds, TestEquipmentNumber, CreatedDateTime) 
+                              OUTPUT INSERTED.ResultID values 
+                              (@SampleID, @SampleIDSeries, @ReportID, @WorkOrderNo, @TypesOfProducts, @Size, @Grade, @Voltage,
+                               @StandardID, @StandardName, @TestMethod, @RoomNo, @Temperature, @Humidity, @TestDate, @TestCompletationDate,
+                               @WorkSheetNo, @EquipmentIds, @TestEquipmentNumber, @CreatedDateTime)";
+
+            using (SqlConnection _sCon = new SqlConnection(cs))
+            {
+                using (SqlCommand cmd = new SqlCommand(sQuery, _sCon))
+                {
+                    _sCon.Open();
+                    cmd.Parameters.AddWithValue("@SampleID", sampleId);
+                    cmd.Parameters.AddWithValue("@SampleIDSeries", sampleIdSeries);
+                    cmd.Parameters.AddWithValue("@ReportID", reportID);
+                    cmd.Parameters.AddWithValue("@WorkOrderNo", workOrderNo);
+                    cmd.Parameters.AddWithValue("@TypesOfProducts", typesOfProducts);
+                    cmd.Parameters.AddWithValue("@Size", size);
+                    cmd.Parameters.AddWithValue("@Grade", grade);
+                    cmd.Parameters.AddWithValue("@Voltage", voltage);
+                    cmd.Parameters.AddWithValue("@StandardID", standardID);
+                    cmd.Parameters.AddWithValue("@StandardName", standardName);
+                    cmd.Parameters.AddWithValue("@TestMethod", testMethod);
+                    cmd.Parameters.AddWithValue("@RoomNo", roomNo);
+                    cmd.Parameters.AddWithValue("@Temperature", temperature);
+                    cmd.Parameters.AddWithValue("@Humidity", humidity);
+                    cmd.Parameters.AddWithValue("@TestDate", testDate);
+                    cmd.Parameters.AddWithValue("@TestCompletationDate", testCompletationDate);
+                    cmd.Parameters.AddWithValue("@WorkSheetNo", workSheetNo);
+                    cmd.Parameters.AddWithValue("@EquipmentIds", equipmentIds);
+                    cmd.Parameters.AddWithValue("@TestEquipmentNumber", TestEquipmentNo);
+                    cmd.Parameters.AddWithValue("@CreatedDateTime", GetDateTime);
+
+                    try
+                    {
+                        modified = (int)cmd.ExecuteScalar();
+                    }
+                    catch (Exception ex)
+                    {
+                        string s = ex.Message;
+                    }
+                }
+                if (_sCon.State == ConnectionState.Open)
+                    _sCon.Close();
+                return modified;
+            }
+        }
+        public DataTable GetTestReportDetails_FOC(string SampleId)
+        {
+            DataTable dt = new DataTable();
+            string sQuery = @"SELECT DISTINCT sd.ID, sd.SampleId, sd.sampleidseries, csd.InquiryID, r.ReportName, r.codefilename, r.ReportID,csd.crfsampleid,
+                             st.StatusName, cl.CloneCRFSampleID, CONCAT('TestReport-SID=', sd.ID, '_RPID=', r.ReportID, '.pdf') as ReportURL
+                         FROM SampleDetails sd
+                         INNER JOIN CRFCloneList cl ON cl.sampleID = sd.ID
+                         INNER JOIN CRFSampleDetails csd ON csd.CloneCRFSampleID = cl.CloneCRFSampleID
+                         INNER JOIN ReportList r ON r.ReportID = csd.ReportID
+                         INNER JOIN InquiryStatus st ON st.InquiryStatusId = csd.samplestatus
+                         WHERE sd.ID = " + SampleId;
+            dt = GetDataUsingQuery(sQuery);
+            return dt;
+        }
     }
+
 }
 
 

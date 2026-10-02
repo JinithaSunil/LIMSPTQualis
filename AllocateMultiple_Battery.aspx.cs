@@ -222,7 +222,7 @@ namespace LIMS
             int InquiryId = int.Parse(gvSampleList.DataKeys[index]["InquiryID"].ToString());
             int CRFSampleID = int.Parse(gvSampleList.DataKeys[index]["CRFSampleID"].ToString());
             int CloneCRFSampleID = int.Parse(gvSampleList.DataKeys[index]["CloneCRFSampleID"].ToString());
-            int SupervisorID = Convert.ToInt32(Session["EmployeeID"].ToString());
+            int SupervisorID = Convert.ToInt32(Session["EmployeeIDget"].ToString());
 
             _cm.inquiryId = InquiryId;
             SampleId = int.Parse(gvSampleList.DataKeys[index]["ID"].ToString());
@@ -287,7 +287,7 @@ namespace LIMS
         protected void btnAllocate_Click(object sender, EventArgs e)
         {
 
-            int SupervisorID = Convert.ToInt32(Session["EmployeeID"].ToString());
+            int SupervisorID = Convert.ToInt32(Session["EmployeeIDget"].ToString());
             if (ddlAllocate.Items.Count <= 1)
             {
                 BindAllocateDropdown(SupervisorID);

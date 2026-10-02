@@ -24,6 +24,7 @@ namespace LIMS.DAL
         DateTime _DueDate; public DateTime DueDate { get { return _DueDate; } set { _DueDate = value; } }
         string _CurrencyCode; public string CurrencyCode { get { return _CurrencyCode; } set { _CurrencyCode = value; } }
         decimal _TotalAmount; public decimal TotalAmount { get { return _TotalAmount; } set { _TotalAmount = value; } }
+        decimal _TotalVAT; public decimal TotalVAT { get { return _TotalVAT; } set { _TotalVAT = value; } }
         decimal _BalanceAmount; public decimal BalanceAmount { get { return _BalanceAmount; } set { _BalanceAmount = value; } }
         int _PurchaseOrderID; public int PurchaseOrderID { get { return _PurchaseOrderID; } set { _PurchaseOrderID = value; } }
         decimal _AmountPaid; public decimal AmountPaid { get { return _AmountPaid; } set { _AmountPaid = value; } }
@@ -54,6 +55,7 @@ namespace LIMS.DAL
         string _GRNIDs; public string GRNIDs { get { return _GRNIDs; } set { _GRNIDs = value; } }
         public struct APVariables //Accounts Payable
         {
+            public string purchaseInvoiceID { get; set; }
             public string vendorID { get; set; }
             public string PurchaseOrderID { get; set; }
             public string PONumber { get; set; }
@@ -63,7 +65,7 @@ namespace LIMS.DAL
             public decimal POAmount { get; set; }
             public decimal AmountPaid { get; set; }
             public string SupplierInvoiceNo { get; set; }
-
+            public string PaymentType { get; set; }
         }
         public APVariables apVar;
         public struct PRVariables //Payment Requisition
@@ -93,13 +95,11 @@ namespace LIMS.DAL
             {
                 case "Vendor":
                     sQuery = @"SELECT distinct VendorId, VendorName FROM VendorDetails v
-                    inner join Payments p on p.payeename = v.VendorName
-                    where p.PayeeType='" + PayeeType + "' order by VendorName asc";
+                    order by VendorName asc";
                     break;
                 case "Employee":
                     sQuery = @"SELECT distinct EmployeeID, EmployeeName FROM Employees e
-                    inner join Payments p on p.payeename = e.EmployeeName
-                    where p.PayeeType='" + PayeeType + "' order by EmployeeName asc";
+                    order by EmployeeName asc";
                     break;
             }
             return DbHelper.ExecuteQuery(sQuery);
@@ -157,7 +157,6 @@ namespace LIMS.DAL
             return DbHelper.ExecuteQuery(
                 @"SELECT * from Payments p
                       inner join PaymentDetails pd on pd.PaymentID = p.PaymentID
-	                  inner join BankAndCashAccounts b on b.AccountName = pd.BankAccountCode
 					  where PayeeType='" + PayeeType + "' order by p.PaymentID desc"
             );
         }
@@ -191,8 +190,8 @@ namespace LIMS.DAL
                     pd.COAAccountCode,pd.BankAccountCode, AccountName, pd.Amount
 					from Payments p
 					inner join paymentRequisitionmaster po on po.PaymentRequisitionID = p.ID 
-					inner join PaymentRequisitionDetails pdd on pdd.PaymentRequisitionID = po.PaymentRequisitionID
-					inner join PaymentDetails pd on pd.id = pdd.PaymentRequisitionDetailsID                 
+                    inner join PaymentRequisitionDetails pdd on pdd.PaymentRequisitionID = po.PaymentRequisitionID
+                    inner join PaymentDetails pd on pd.PaymentId = p.PaymentId
                     inner join ChartOfAccountsDetail cd on cd.AccountCode = pd.COAAccountCode
 					where p.paymentid=" + PaymentID
             );
@@ -253,6 +252,7 @@ namespace LIMS.DAL
                                         "DueDate," +
                                         "CurrencyCode," +
                                         "TotalAmount," +
+                                        "TotalVAT," +
                                         "Status," +
                                         "PurchaseOrderID," +
                                         "AmountPaid," +
@@ -265,6 +265,7 @@ namespace LIMS.DAL
                                         "@DueDate," +
                                         "@CurrencyCode," +
                                         "@TotalAmount," +
+                                        "@TotalVAT," +
                                         "@Status," +
                                         "@PurchaseOrderID," +
                                         "@AmountPaid," +
@@ -279,6 +280,7 @@ namespace LIMS.DAL
                         new SqlParameter("@DueDate", obj.DueDate),
                         new SqlParameter("@CurrencyCode", obj.CurrencyCode),
                         new SqlParameter("@TotalAmount", obj.TotalAmount),
+                        new SqlParameter("@TotalVAT", obj.TotalVAT),
                         new SqlParameter("@Status", obj.Status),
                         new SqlParameter("@PurchaseOrderID", obj.PurchaseOrderID),
                         new SqlParameter("@AmountPaid", obj.AmountPaid),
@@ -319,7 +321,9 @@ namespace LIMS.DAL
 
                 try
                 {
-                    // Insert master
+                    // ==========================================
+                    // 1. INSERT PAYMENT MASTER
+                    // ==========================================
                     string masterSql =
                 @"INSERT INTO Payments (PayeeId,
                                 PaymentDate,
@@ -380,31 +384,92 @@ namespace LIMS.DAL
                     cmd.Parameters.AddWithValue("@BalanceAmount", obj.BalanceAmount);
                     newId = (int)cmd.ExecuteScalar();
 
-                    // Insert detail rows
+                    // ==========================================
+                    // 2. INSERT PAYMENT DETAILS
+                    // ==========================================
                     foreach (DataRow d in dt.Rows)
                     {
                         string detailSql = @"INSERT INTO PaymentDetails
                                     (PaymentId,
-                                    COAAccountCode,
+                                    ID,
                                     BankAccountCode,
-                                    Amount,
-                                    CreatedDate, ID
+                                    PaymentDescription,
+                                    CreatedDate,
+                                    COAAccountIDDr,
+                                    COAAccountCode,
+                                    COAAccountNameDr,
+                                    AmountDr,
+                                    COAAccountIDCr,
+                                    COAAccountCodeCr,
+                                    COAAccountNameCr,
+                                    AmountCr
                                     )
                                     VALUES (@PaymentId,
-                                    @COAAccountCode,
+                                    @ID,
                                     @BankAccountCode,
-                                    @Amount,
-                                    @CreatedDate,@ID)";
+                                    @PaymentDescription,
+                                    @CreatedDate,
+                                    @COAAccountIDDr,
+                                    @COAAccountCode,
+                                    @COAAccountNameDr,
+                                    @AmountDr,
+                                    @COAAccountIDCr,
+                                    @COAAccountCodeCr,
+                                    @COAAccountNameCr,
+                                    @AmountCr)";
 
                         SqlCommand cmdDetail = new SqlCommand(detailSql, con, trans);
                         cmdDetail.Parameters.AddWithValue("@PaymentId", newId);
-                        cmdDetail.Parameters.AddWithValue("@COAAccountCode", d["COAAccountCode"].ToString());
+                        cmdDetail.Parameters.AddWithValue("@ID", d["ID"]);
                         cmdDetail.Parameters.AddWithValue("@BankAccountCode", d["BankAccountCode"].ToString());
-                        cmdDetail.Parameters.AddWithValue("@Amount", d["Amount"].ToString());
+                        cmdDetail.Parameters.AddWithValue("@PaymentDescription", d["PaymentDescription"].ToString());                        
+                        cmdDetail.Parameters.AddWithValue("@COAAccountIDDr", d["COAAccountIDDr"].ToString());
+                        cmdDetail.Parameters.AddWithValue("@COAAccountCode", d["COAAccountCode"].ToString());
+                        cmdDetail.Parameters.AddWithValue("@COAAccountNameDr", d["COAAccountNameDr"].ToString());
+                        cmdDetail.Parameters.AddWithValue("@AmountDr", d["AmountDr"].ToString());
+                        cmdDetail.Parameters.AddWithValue("@COAAccountIDCr", d["COAAccountIDCr"].ToString());
+                        cmdDetail.Parameters.AddWithValue("@COAAccountCodeCr", d["COAAccountCodeCr"].ToString());
+                        cmdDetail.Parameters.AddWithValue("@COAAccountNameCr", d["COAAccountNameCr"].ToString());
+                        cmdDetail.Parameters.AddWithValue("@AmountCr", d["AmountCr"].ToString());
                         cmdDetail.Parameters.AddWithValue("@CreatedDate", DateTime.Now);
-                        cmdDetail.Parameters.AddWithValue("@ID", d["PaymentRequisitionDetailsID"]);
+
                         cmdDetail.ExecuteNonQuery();
+                        // ==========================================
+                        // 3. UPDATE PAYMENT REQUISITION
+                        // ==========================================
+
+                        string updatePRSql = @"
+                            UPDATE PaymentRequisitionmaster
+                            SET
+                                AmountPaid =
+                                    ISNULL(AmountPaid, 0) + 90,
+
+                                RequisitionStatus =
+                                    CASE
+                                        WHEN ISNULL(AmountPaid, 0) + 90
+                                             >= ISNULL(TotalAmount, 0)
+                                        THEN 1017
+                                        ELSE RequisitionStatus
+                                    END
+                            FROM PaymentRequisitionMaster PR
+                            WHERE PaymentRequisitionID =
+                                  @PaymentRequisitionID";
+
+                        using (SqlCommand cmdUpdate =
+                               new SqlCommand(updatePRSql, con, trans))
+                        {
+                            cmdUpdate.Parameters.AddWithValue(
+                                "@PaymentRequisitionID",
+                                d["ID"]);
+
+                            cmdUpdate.Parameters.AddWithValue(
+                                "@AmountPaid",
+                                d["AmountDr"]);
+
+                            cmdUpdate.ExecuteNonQuery();
+                        }
                     }
+
 
                     trans.Commit();
 
@@ -429,7 +494,7 @@ namespace LIMS.DAL
         public void UpdatePRAmountPaid(DAL.APModule obj)
         {
             DbHelper.ExecuteNonQuery(
-                @"Update PaymentRequisitionmaster set StatusID=1017, AmountPaid=" + obj.prVar.AmountPaid + " where PaymentRequisitionID=" + obj.prVar.PaymentRequisitionID);
+                @"Update PaymentRequisitionmaster set RequisitionStatus=1017, AmountPaid=" + obj.prVar.AmountPaid + " where PaymentRequisitionID=" + obj.prVar.PaymentRequisitionID);
 
         }
         public DataTable GenerateDebitNoteNo()
@@ -530,7 +595,7 @@ namespace LIMS.DAL
                                             FROM PaymentRequisitionMaster dm 
                                             inner join Employees e on e.ID = dm.RequisitionBy
                                             inner join PaymentRequisitionDetails dd on dd.PaymentRequisitionID=dm.PaymentRequisitionID 
-                                            where e.ID='"+ EmployeeID + "' and TotalAmount > isnull(AmountPaid,0)");
+                                            where e.ID='"+ EmployeeID + "' and TotalAmount > isnull(AmountPaid,0) and dd.StatusID=1015");
         }
         public DataTable GetEmployees()
         {
@@ -539,7 +604,7 @@ namespace LIMS.DAL
         public void UpdateJournalID(DAL.APModule obj)
         {
             DbHelper.ExecuteNonQuery(
-                @"Update Payments set JournalID=" + obj.JournalId + " where PaymentsID=" + obj.PaymentID);
+                @"Update Payments set JournalID=" + obj.JournalId + " where PaymentID=" + obj.PaymentID);
         }
         public void UpdateVoucherID(DAL.APModule obj)
         {
