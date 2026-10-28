@@ -283,19 +283,19 @@ namespace LIMS
                     case "Test Report Submitted for Review":
                         btnAccept.Visible = true;
                         //btnReject.Visible = true;
-                        hypReport.NavigateUrl = string.Format("~/TestReport/TestReport-" + TestResultID + sampleUID + ".htm");
+                        hypReport.NavigateUrl = string.Format("~/TestReport/TestReport-" + sampleUID + ".pdf");
                         hypReport.Visible = nabl1;
 
-                        hypTestResultsNN.NavigateUrl = string.Format("~/TestReport/TestReport-" + TestResultID + sampleUID + "_NN.htm");
+                        hypTestResultsNN.NavigateUrl = string.Format("~/TestReport/TestReport-" + sampleUID + "_NN.pdf");
                         hypTestResultsNN.Visible = nonnabl1;
                         break;
                     case "Reviewed Accepted":
                     case "Reviewed Rejected":
                     case "Test Report Generated":
-                        hypReport.NavigateUrl = string.Format("~/TestReport/TestReport-" + TestResultID + sampleUID + ".htm");
+                        hypReport.NavigateUrl = string.Format("~/TestReport/TestReport-" + sampleUID + ".pdf");
                         hypReport.Visible = nabl1;
 
-                        hypTestResultsNN.NavigateUrl = string.Format("~/TestReport/TestReport-" + TestResultID + sampleUID + "_NN.htm");
+                        hypTestResultsNN.NavigateUrl = string.Format("~/TestReport/TestReport-" + sampleUID + "_NN.pdf");
                         hypTestResultsNN.Visible = nonnabl1;
                         break;                   
                     default:
@@ -370,75 +370,88 @@ namespace LIMS
                 BindSampleList();
             }
             if (e.CommandName == "Accept")
-            {
-                if (Session["EmployeeID"] != null)
-                {
-                    string EmployeeID = Session["EmployeeID"].ToString();
-                    DataTable dtSignatory = _cm.getSignatoryDepartment(EmployeeID);
-                    if (dtSignatory.Rows.Count > 0)
-                    {
-                        Session["InquiryID"] = EnquiryID;
-                        Session["CloneCRFSampleID"] = CloneCRFSampleID;
+            { 
+                //change CloneCRF status to 'Reviewed Accepted'
+                _cm.CRFStatusID = 24;
+                _cm.CloneCRFSampleID = CloneCRFSampleID;
+                _cm.UpdateCRFStatus(_cm);
 
-                        int DepartmentID = 0;
-                        if (Session["DepartmentID"] != null)
-                        {
-                            DepartmentID = Convert.ToInt32(Session["DepartmentID"].ToString());
-                        }
-                        DataTable dt7 = new DataTable();
-                        DataTable dt6 = _cm.GetAllocationDetails(ID);
-                       
-                        switch (DepartmentID)
-                        {  
-                            case 1:
-                                break;
-                            case 2:
-                                ScriptManager.RegisterClientScriptBlock(this, this.GetType(), "openModal", "window.open('TestReportPTI.aspx?s=" + _cm.sampleId + "&c=" + CloneCRFSampleID + "&t=" + TestResultID + "' ,'_blank');", true);
-                                break;
-                            case 3:
-                                ScriptManager.RegisterClientScriptBlock(this, this.GetType(), "openModal", "window.open('TestReportMicro.aspx?s=" + _cm.sampleId + "&c=" + CloneCRFSampleID + "&t=" + TestResultID + "' ,'_blank');", true);
-                                break;
-                            case 4:
-                                //ScriptManager.RegisterClientScriptBlock(this, this.GetType(), "openModal", "window.open('TestReportChemical.aspx?s=" + _cm.sampleId + "&c=" + CloneCRFSampleID + "&t=" + TestResultID + "' ,'_blank');", true);
-                                Response.Redirect("TestReportReview.aspx");
-                                DataTable dt8 = _cm.NABLOrNonNABL(_cm.sampleId.ToString());
-                                if (dt8.Rows.Count == 2)
-                                {
-                                    for (int i = 1; i <= dt8.Rows.Count; i++)
-                                    {
-                                        string url = "TestReportChemical.aspx?s=" + _cm.sampleId + "&t=" + TestResultID + "&t1=" + i;
-                                        //  Response.Write("<script> window.open( '" + url + "','_blank' ); </script>");
-                                        ScriptManager.RegisterClientScriptBlock(this, this.GetType(), "openModal", "window.open('" + url + "' ,'_blank');", true);
+                _cm.sampleId = Convert.ToInt32(ID);
+                _cm.sampleStatusID = 24;
+                _cm.updateSampleStatus(_cm);
 
-                                    }
-                                }
-                                else
-                                {
-                                    if (dt8.Rows[0]["NABLOrNonNABL"].ToString() == "NABL")
-                                    {
-                                        string url = "TestReportChemical.aspx?s=" + _cm.sampleId + "&t=" + TestResultID + "&t1=1";
-                                        // Response.Write("<script> window.open( '" + url + "','_blank' ); </script>");
-                                        ScriptManager.RegisterClientScriptBlock(this, this.GetType(), "openModal", "window.open('"+url+"' ,'_blank');", true);
-                                    }
-                                    else if (dt8.Rows[0]["NABLOrNonNABL"].ToString() == "Non NABL")
-                                    {
-                                        string url = "TestReportChemical.aspx?s=" + _cm.sampleId + "&t=" + TestResultID + "&t1=2";
-                                        //  Response.Write("<script> window.open( '" + url + "','_blank' ); </script>");
-                                        ScriptManager.RegisterClientScriptBlock(this, this.GetType(), "openModal", "window.open('" + url + "' ,'_blank');", true);
-
-                                    }
-
-                                }
-                                break;
-                            default:break;
-                        }
-                        GC.Collect();
-                        BindSampleList();
-                    }
-                }
-                
+                BindSampleList();
             }
-            if (e.CommandName == "SampleManagement")
+                //if (e.CommandName == "Accept")
+                //{
+                //    if (Session["EmployeeID"] != null)
+                //    {
+                //        string EmployeeID = Session["EmployeeID"].ToString();
+                //        DataTable dtSignatory = _cm.getSignatoryDepartment(EmployeeID);
+                //        if (dtSignatory.Rows.Count > 0)
+                //        {
+                //            Session["InquiryID"] = EnquiryID;
+                //            Session["CloneCRFSampleID"] = CloneCRFSampleID;
+
+                //            int DepartmentID = 0;
+                //            if (Session["DepartmentID"] != null)
+                //            {
+                //                DepartmentID = Convert.ToInt32(Session["DepartmentID"].ToString());
+                //            }
+                //            DataTable dt7 = new DataTable();
+                //            DataTable dt6 = _cm.GetAllocationDetails(ID);
+
+                //            switch (DepartmentID)
+                //            {  
+                //                case 1:
+                //                    break;
+                //                case 2:
+                //                    ScriptManager.RegisterClientScriptBlock(this, this.GetType(), "openModal", "window.open('TestReportPTI.aspx?s=" + _cm.sampleId + "&c=" + CloneCRFSampleID + "&t=" + TestResultID + "' ,'_blank');", true);
+                //                    break;
+                //                case 5:
+                //                    ScriptManager.RegisterClientScriptBlock(this, this.GetType(), "openModal", "window.open('TestReportMicro.aspx?s=" + _cm.sampleId + "&c=" + CloneCRFSampleID + "&t=" + TestResultID + "' ,'_blank');", true);
+                //                    break;
+                //                case 4:
+                //                    //ScriptManager.RegisterClientScriptBlock(this, this.GetType(), "openModal", "window.open('TestReportChemical.aspx?s=" + _cm.sampleId + "&c=" + CloneCRFSampleID + "&t=" + TestResultID + "' ,'_blank');", true);
+                //                    Response.Redirect("TestReportReview.aspx");
+                //                    DataTable dt8 = _cm.NABLOrNonNABL(_cm.sampleId.ToString());
+                //                    if (dt8.Rows.Count == 2)
+                //                    {
+                //                        for (int i = 1; i <= dt8.Rows.Count; i++)
+                //                        {
+                //                            string url = "TestReportChemical.aspx?s=" + _cm.sampleId + "&t=" + TestResultID + "&t1=" + i;
+                //                            //  Response.Write("<script> window.open( '" + url + "','_blank' ); </script>");
+                //                            ScriptManager.RegisterClientScriptBlock(this, this.GetType(), "openModal", "window.open('" + url + "' ,'_blank');", true);
+
+                //                        }
+                //                    }
+                //                    else
+                //                    {
+                //                        if (dt8.Rows[0]["NABLOrNonNABL"].ToString() == "NABL")
+                //                        {
+                //                            string url = "TestReportChemical.aspx?s=" + _cm.sampleId + "&t=" + TestResultID + "&t1=1";
+                //                            // Response.Write("<script> window.open( '" + url + "','_blank' ); </script>");
+                //                            ScriptManager.RegisterClientScriptBlock(this, this.GetType(), "openModal", "window.open('"+url+"' ,'_blank');", true);
+                //                        }
+                //                        else if (dt8.Rows[0]["NABLOrNonNABL"].ToString() == "Non NABL")
+                //                        {
+                //                            string url = "TestReportChemical.aspx?s=" + _cm.sampleId + "&t=" + TestResultID + "&t1=2";
+                //                            //  Response.Write("<script> window.open( '" + url + "','_blank' ); </script>");
+                //                            ScriptManager.RegisterClientScriptBlock(this, this.GetType(), "openModal", "window.open('" + url + "' ,'_blank');", true);
+
+                //                        }
+
+                //                    }
+                //                    break;
+                //                default:break;
+                //            }
+                //            GC.Collect();
+                //            BindSampleList();
+                //        }
+                //    }
+
+                //}
+                if (e.CommandName == "SampleManagement")
             {
                 int rowIndex = int.Parse(e.CommandArgument.ToString());
                 int inquiryID = (int)this.gvSampleList.DataKeys[rowIndex]["InquiryID"];

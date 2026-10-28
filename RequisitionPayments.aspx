@@ -2,7 +2,137 @@
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <script type="text/javascript">
+      <%--  function calculatePaymentTotals() {
+            var totalAmount = 0;
+            var totalPaid = 0;
+            var totalDebit = 0;
+            var totalCredit = 0;
 
+            document.querySelectorAll(
+        '#<%= gvPaymentRequisitions.ClientID %> tr'
+    ).forEach(function (row) {
+        var checkbox = row.querySelector('input.chkPR');
+
+        if (!checkbox || !checkbox.checked)
+            return;
+
+        var totalLabel = row.querySelector('[id*="lblTotalAmount"]');
+        var paidLabel = row.querySelector('[id*="lblAmountPaid"]');
+
+        var parseValue = function (element) {
+            return element
+                ? parseFloat(element.textContent.replace(/,/g, '')) || 0
+                : 0;
+        };
+
+        totalAmount += parseValue(totalLabel) - parseValue(paidLabel);
+        totalPaid += parseValue(paidLabel);
+
+        row.querySelectorAll('.debit-line-amount').forEach(function (txt) {
+            totalDebit += parseFloat(txt.value) || 0;
+        });
+
+        var credit = row.querySelector('.credit-amount');
+        if (credit)
+            totalCredit += parseFloat(credit.value) || 0;
+
+        // Update this requisition's debit footer
+        var debitContainer = row.querySelector('.debit-lines-container');
+        if (debitContainer) {
+            var footer = debitContainer.querySelector(
+                '[id*="lblDebitFooterTotal"]'
+            );
+
+            if (footer) {
+                var rowDebit = 0;
+
+                debitContainer.querySelectorAll('.debit-line-amount')
+                    .forEach(function (txt) {
+                        rowDebit += parseFloat(txt.value) || 0;
+                    });
+
+                footer.textContent = rowDebit.toFixed(2);
+            }
+        }
+    });
+
+            document.getElementById('<%= txtTotalAmount.ClientID %>').value =
+                totalAmount.toFixed(2);
+
+            document.getElementById('<%= txtAmountPaid.ClientID %>').value =
+                totalPaid.toFixed(2);
+
+            document.getElementById('<%= txtTotalDebit.ClientID %>').value =
+                totalDebit.toFixed(2);
+
+            document.getElementById('<%= txtTotalCredit.ClientID %>').value =
+                totalCredit.toFixed(2);
+        }--%>
+
+       function calculatePaymentTotals() {
+            var totalDebit = 0;
+            var totalCredit = 0;
+
+            document.querySelectorAll('#<%= gvPaymentRequisitions.ClientID %> .debit-lines-container').forEach(function (container) {
+
+                var rowTotal = 0;
+
+                // Calculate debit total for this requisition row
+                container.querySelectorAll('.debit-line-amount')
+                    .forEach(function (txt) {
+                        var amount = parseFloat(txt.value) || 0;
+                        rowTotal += amount;
+                    });
+
+                // Update this requisition's debit total
+                var lbl = container.querySelector('.debit-row-total');
+
+                if (lbl) {
+                    lbl.textContent = rowTotal.toFixed(2);
+                }
+
+                totalDebit += rowTotal;
+
+                // Update corresponding Credit Pay Amount
+                var parentRow = container.closest('tr');
+
+                if (parentRow) {
+                    var lblTotalAmount = parentRow.querySelector('.total-amount');
+                    var txtCredit = parentRow.querySelector('.credit-amount');
+                    var totalAmount = lblTotalAmount
+                        ? parseFloat(lblTotalAmount.textContent.replace(/,/g, '')) || 0
+                        : 0;
+                    if (txtCredit) {
+                        txtCredit.value = totalAmount - rowTotal.toFixed(2);
+                    }
+                }
+            });
+
+            // Calculate total credit after updating individual rows
+            document.querySelectorAll(
+        '#<%= gvPaymentRequisitions.ClientID %> .credit-amount'
+    ).forEach(function (txt) {
+        totalCredit += parseFloat(txt.value) || 0;
+    });
+
+            document.getElementById(
+        '<%= txtTotalDebit.ClientID %>'
+    ).value = totalDebit.toFixed(2);
+
+            document.getElementById(
+        '<%= txtTotalCredit.ClientID %>'
+    ).value = totalCredit.toFixed(2);
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            calculatePaymentTotals();
+        });
+
+        if (typeof (Sys) !== 'undefined' && Sys.Application) {
+            Sys.Application.add_load(function () {
+                calculatePaymentTotals();
+            });
+        }
         function selectAllPRs(source) {
 
             var checkboxes = document.querySelectorAll(
@@ -142,20 +272,20 @@
                             <div class="row">
                                 <div class="col-sm-2">
                                     <b>Total Amount</b>
-                                    <asp:TextBox ID="txtTotalAmount" runat="server" CssClass="form-control" Enabled="false" Placeholder="Total Amount" OnTextChanged="txtTotalAmount_TextChanged"></asp:TextBox>
+                                    <asp:TextBox ID="txtTotalAmount" runat="server" CssClass="form-control" ReadOnly="true" Placeholder="Total Amount" OnTextChanged="txtTotalAmount_TextChanged"></asp:TextBox>
                                 </div>
                                 <div class="col-sm-2">
                                     <b>Amount Paid</b>
-                                    <asp:TextBox ID="txtAmountPaid" runat="server" CssClass="form-control" Enabled="false" Placeholder="Previous Paid"></asp:TextBox>
+                                    <asp:TextBox ID="txtAmountPaid" runat="server" CssClass="form-control" ReadOnly="true" Placeholder="Previous Paid"></asp:TextBox>
                                     <asp:HiddenField ID="hdBalance" runat="server" />
                                 </div>
                                 <div class="col-sm-3">
                                     <b>Total Debit</b>
-                                    <asp:TextBox ID="txtTotalDebit" runat="server" CssClass="form-control" Enabled="false" Placeholder="Total Debit"></asp:TextBox>
+                                    <asp:TextBox ID="txtTotalDebit" runat="server" CssClass="form-control" ReadOnly="true" Placeholder="Total Debit"></asp:TextBox>
                                 </div>
                                 <div class="col-sm-3">
                                     <b>Total Credit</b>
-                                    <asp:TextBox ID="txtTotalCredit" runat="server" CssClass="form-control" Enabled="false" Placeholder="Total Credit"></asp:TextBox>
+                                    <asp:TextBox ID="txtTotalCredit" runat="server" CssClass="form-control" ReadOnly="true" Placeholder="Total Credit"></asp:TextBox>
                                 </div>
                                 <div class="col-sm-2">
                                     <br />
@@ -220,7 +350,6 @@
                                                 <asp:Label
                                                     ID="lblRequisitionNumber"
                                                     runat="server"
-                                                    CssClass="total-amount"
                                                     Text='<%# Eval("RequisitionNumber") %>' />
                                             </ItemTemplate>
                                         </asp:TemplateField>
@@ -242,21 +371,109 @@
                                                     Text='<%# Eval("AmountPaid") == DBNull.Value ? "0" : Eval("AmountPaid", "{0:0.00}") %>' />
                                             </ItemTemplate>
                                         </asp:TemplateField>
-                                        <asp:TemplateField HeaderText="Debit" ItemStyle-BackColor="lightPink" HeaderStyle-HorizontalAlign="Center">
+
+                                        <asp:TemplateField HeaderText="Debit"
+                                            ItemStyle-BackColor="lightPink"
+                                            HeaderStyle-HorizontalAlign="Center">
 
                                             <ItemTemplate>
+                                                <div class="debit-lines-container">
 
+                                                    <asp:GridView
+                                                        ID="gvDebitLines"
+                                                        runat="server"
+                                                        AutoGenerateColumns="false"
+                                                        ShowHeader="false"
+                                                        CssClass="table table-sm table-borderless mb-1"
+                                                        GridLines="None"
+                                                        OnRowDataBound="gvDebitLines_RowDataBound"
+                                                        OnRowCommand="gvDebitLines_RowCommand"
+                                                        ShowFooter="true">
+
+                                                        <Columns>
+                                                            <asp:TemplateField>
+                                                                <ItemTemplate>
+                                                                    <div class="mb-1">
+                                                                        <asp:DropDownList
+                                                                            ID="ddlDebitCOA"
+                                                                            runat="server"
+                                                                            CssClass="form-control form-control-sm" />
+                                                                        <asp:Label ID="lblAccountCode" runat="server" Visible="false"></asp:Label>
+                                                                    </div>
+                                                                </ItemTemplate>
+                                                            </asp:TemplateField>
+
+                                                            <asp:TemplateField>
+                                                                <ItemTemplate>
+                                                                    <asp:TextBox
+                                                                        ID="txtDebitPayAmount"
+                                                                        runat="server"
+                                                                        CssClass="form-control form-control-sm debit-line-amount"
+                                                                        Text='<%# Eval("DebitAmount", "{0:0.00}") %>'
+                                                                        oninput="calculatePaymentTotals()" />
+                                                                </ItemTemplate>
+                                                                <FooterTemplate>
+                                                                    <strong>Debit Total:&nbsp;</strong>
+                                                                    <asp:Label
+                                                                        ID="lblDebitFooterTotal"
+                                                                        runat="server"
+                                                                        Text="0.00"
+                                                                        CssClass="debit-row-total" />
+                                                                </FooterTemplate>
+                                                            </asp:TemplateField>
+
+                                                            <asp:TemplateField>
+                                                                <ItemTemplate>
+                                                                    <asp:LinkButton
+                                                                        ID="btnRemoveDebitLine"
+                                                                        runat="server"
+                                                                        Text="×"
+                                                                        CssClass="btn btn-sm btn-outline-danger"
+                                                                        CommandName="RemoveDebit"
+                                                                        CommandArgument='<%# Container.DataItemIndex %>'
+                                                                        CausesValidation="false" />
+                                                                </ItemTemplate>
+                                                            </asp:TemplateField>
+                                                        </Columns>
+
+                                                    </asp:GridView>
+                                                    <table>
+                                                        <tr>
+                                                            <td>
+                                                                <asp:Button
+                                                                    ID="btnAddDebitLine"
+                                                                    runat="server"
+                                                                    Text="+ Add Debit A/C"
+                                                                    CssClass="btn btn-sm btn-primary"
+                                                                    CommandArgument='<%# Container.DataItemIndex %>'
+                                                                    OnClick="btnAddDebitLine_Click"
+                                                                    CausesValidation="false" />
+
+                                                            </td>
+                                                            <td>
+                                                                <asp:DropDownList
+                                                                    ID="ddlBank"
+                                                                    runat="server"
+                                                                    CssClass="form-control form-control-sm mt-2" />
+                                                            </td>
+                                                        </tr>
+                                                    </table>
+
+
+
+
+                                                </div>
+                                            </ItemTemplate>
+
+                                        </asp:TemplateField>
+
+                                        <%--<asp:TemplateField HeaderText="Debit" ItemStyle-BackColor="lightPink" HeaderStyle-HorizontalAlign="Center">
+                                            <ItemTemplate>
                                                 <div class="row g-2">
-
                                                     <div class="col-md-4">
-
-
-
-
                                                         <label class="form-label">
                                                             Pay Amount
                                                         </label>
-
                                                         <asp:TextBox
                                                             ID="txtDebitPayAmount"
                                                             runat="server"
@@ -264,14 +481,10 @@
                                                             OnTextChanged="txtDebitPayAmount_TextChanged" AutoPostBack="true">
                                                         </asp:TextBox>
                                                     </div>
-
-
                                                     <div class="col-md-4">
-
                                                         <label class="form-label">
                                                             Debit COA
                                                         </label>
-
                                                         <asp:DropDownList
                                                             ID="ddlDebitCOA"
                                                             runat="server"
@@ -296,10 +509,9 @@
 
                                             </ItemTemplate>
 
-                                        </asp:TemplateField>
+                                        </asp:TemplateField>--%>
                                         <asp:TemplateField HeaderText="Credit" ItemStyle-BackColor="lightGreen">
                                             <ItemTemplate>
-
                                                 <div class="row g-2">
 
                                                     <div class="col-md-6">

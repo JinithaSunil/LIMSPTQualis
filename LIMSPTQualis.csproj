@@ -371,6 +371,9 @@
     <Content Include="assets\img\logo-6.png" />
     <Content Include="assets\img\logo-7.png" />
     <Content Include="AttendanceList.aspx" />
+    <Content Include="AuditAssigment.html" />
+    <Content Include="AuditPlan.html" />
+    <Content Include="Audit\AuditPlans\Stage1\1.html" />
     <Content Include="BatteryElectrical.aspx" />
     <Content Include="bin\Syncfusion.Compression.NET.dll" />
     <Content Include="bin\Syncfusion.DocIO.NET.dll" />
@@ -420,6 +423,14 @@
     <Content Include="CustomerFMN_ToyAndBabyWear.aspx" />
     <Content Include="CustomerLedger.aspx" />
     <Content Include="CustomerLedgerReport.aspx" />
+    <Compile Include="BLL\AuditReportBLL.cs" />
+    <Compile Include="BLL\LSSM_ApplicationBLL.cs" />
+    <Compile Include="BLL\LSSM_AttendanceBLL.cs" />
+    <Compile Include="BLL\LSSM_AuditAssignmentBLL.cs" />
+    <Compile Include="BLL\LSSM_AuditPlanBLL.cs" />
+    <Compile Include="BLL\LSSM_S2_AuditReportBLL.cs" />
+    <Compile Include="DAL\AuditReportDAL.cs" />
+    <Compile Include="DAL\LSSM_AttendanceDAL.cs" />
     <Content Include="DashboardIncomeExpense.aspx" />
     <Content Include="DashboardLab.aspx" />
     <Content Include="DashboardMgmt.aspx" />
@@ -441,6 +452,7 @@
     <Content Include="ElectromagneticCompatibilityEmcTypeTestConduit.aspx" />
     <Content Include="EmployeeChangePassword.aspx" />
     <Content Include="Energyconsumption.aspx" />
+    <Content Include="EnquiryProgressTracker.aspx" />
     <Content Include="ExternalInfluenceTypeTestConduit.aspx" />
     <Content Include="FireDangerSupervisionTestConduit.aspx" />
     <Content Include="FireDangerTypeTestConduit.aspx" />
@@ -466,6 +478,9 @@
     <Content Include="generateWorkorder_IAT.aspx" />
     <Content Include="Global.asax" />
     <Content Include="GRNReceipt.html" />
+    <Content Include="GRNReceipt\129.htm" />
+    <Content Include="GRNReceipt\226.htm" />
+    <Content Include="GRNReceipt\92.htm" />
     <Content Include="HomeAppliancesUpload.aspx" />
     <Content Include="HTMLToPDF.aspx" />
     <Content Include="htmltopdf.js" />
@@ -484,6 +499,13 @@
     <Content Include="InsulationResistanceAndStrengthElectricity.aspx" />
     <Content Include="InsulatioResistanceAndElectricStrengthVerificationTest.aspx" />
     <Content Include="InterlockingSwitchBox.aspx" />
+    <Content Include="LSSM_Application.aspx" />
+    <Content Include="LSSM_AttendanceRegister.aspx" />
+    <Content Include="LSSM_AuditPlan.aspx" />
+    <Content Include="LSSM_GenerateAssignment.aspx" />
+    <Content Include="LSSM_GenerateAttendance.aspx" />
+    <Content Include="LSSM_GenerateAuditPlan.aspx" />
+    <Content Include="LSSM_S2_AuditAssignment.aspx" />
     <Content Include="MarkingAndDocumentationSupervisionTestConduit.aspx" />
     <Content Include="MarkingAndDocumentationTypeTestConduit.aspx" />
     <Content Include="MarkingAndDocumentationVarianceTestConduit.aspx" />
@@ -7786,6 +7808,11 @@
     <Compile Include="DAL\E-MailCommunication.cs" />
     <Compile Include="DAL\IAT.cs" />
     <Compile Include="DAL\IATReportHelper.cs" />
+    <Compile Include="DAL\LSSM_ApplicationDAL.cs" />
+    <Compile Include="DAL\LSSM_AuditAssignmentDAL.cs" />
+    <Compile Include="DAL\LSSM_AuditPlanDAL.cs" />
+    <Compile Include="DAL\LSSM_S2_AuditReport.cs" />
+    <Compile Include="DAL\LSSM_S2_AuditReportDAL.cs" />
     <Compile Include="DAL\Model.cs" />
     <Compile Include="DAL\PaymentRequisition.cs" />
     <Compile Include="BLL\PurchaseBLL.cs" />
@@ -7931,6 +7958,13 @@
     </Compile>
     <Compile Include="Energyconsumption.aspx.designer.cs">
       <DependentUpon>Energyconsumption.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="EnquiryProgressTracker.aspx.cs">
+      <DependentUpon>EnquiryProgressTracker.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="EnquiryProgressTracker.aspx.designer.cs">
+      <DependentUpon>EnquiryProgressTracker.aspx</DependentUpon>
     </Compile>
     <Compile Include="ErrorLogger.cs" />
     <Compile Include="ExternalInfluenceTypeTestConduit.aspx.cs">
@@ -8196,6 +8230,55 @@
     <Compile Include="InterlockingSwitchBox.aspx.designer.cs">
       <DependentUpon>InterlockingSwitchBox.aspx</DependentUpon>
     </Compile>
+    <Compile Include="LSSM_Application.aspx.cs">
+      <DependentUpon>LSSM_Application.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSSM_Application.aspx.designer.cs">
+      <DependentUpon>LSSM_Application.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSSM_AttendanceRegister.aspx.cs">
+      <DependentUpon>LSSM_AttendanceRegister.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSSM_AttendanceRegister.aspx.designer.cs">
+      <DependentUpon>LSSM_AttendanceRegister.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSSM_AuditPlan.aspx.cs">
+      <DependentUpon>LSSM_AuditPlan.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSSM_AuditPlan.aspx.designer.cs">
+      <DependentUpon>LSSM_AuditPlan.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSSM_GenerateAssignment.aspx.cs">
+      <DependentUpon>LSSM_GenerateAssignment.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSSM_GenerateAssignment.aspx.designer.cs">
+      <DependentUpon>LSSM_GenerateAssignment.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSSM_GenerateAttendance.aspx.cs">
+      <DependentUpon>LSSM_GenerateAttendance.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSSM_GenerateAttendance.aspx.designer.cs">
+      <DependentUpon>LSSM_GenerateAttendance.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSSM_GenerateAuditPlan.aspx.cs">
+      <DependentUpon>LSSM_GenerateAuditPlan.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSSM_GenerateAuditPlan.aspx.designer.cs">
+      <DependentUpon>LSSM_GenerateAuditPlan.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSSM_S2_AuditAssignment.aspx.cs">
+      <DependentUpon>LSSM_S2_AuditAssignment.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSSM_S2_AuditAssignment.aspx.designer.cs">
+      <DependentUpon>LSSM_S2_AuditAssignment.aspx</DependentUpon>
+    </Compile>
     <Compile Include="MarkingAndDocumentationSupervisionTestConduit.aspx.cs">
       <DependentUpon>MarkingAndDocumentationSupervisionTestConduit.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -8350,6 +8433,21 @@
     <Compile Include="MetalCookware.aspx.designer.cs">
       <DependentUpon>MetalCookware.aspx</DependentUpon>
     </Compile>
+    <Compile Include="Models\AuditReport.cs" />
+    <Compile Include="Models\ClauseAssessment.cs" />
+    <Compile Include="Models\LSSM_Attendance_Class.cs" />
+    <Compile Include="Models\LSSM_AuditAssignment_Class.cs" />
+    <Compile Include="Models\LSSM_AuditPlan_Class.cs" />
+    <Compile Include="Models\LSSM_S1_AuditFinding.cs" />
+    <Compile Include="Models\LSSM_S1_FindingVerification.cs" />
+    <Compile Include="Models\LSSM_S1_ReportGenerator.cs" />
+    <Compile Include="Models\LSSM_S1_VerificationReportGenerator.cs" />
+    <Compile Include="Models\LSSM_S2_AttendanceRegisterGenerator.cs" />
+    <Compile Include="Models\LSSM_S2_AuditAssignment.cs" />
+    <Compile Include="Models\LSSM_S2_AuditAssignmentGenerator.cs" />
+    <Compile Include="Models\LSSM_S2_AuditFinding.cs" />
+    <Compile Include="Models\LSSM_S2_AuditPlanGenerator.cs" />
+    <Compile Include="Models\LSSM_S2_AuditReportGenerator.cs" />
     <Compile Include="OrgTree.aspx.cs">
       <DependentUpon>OrgTree.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>

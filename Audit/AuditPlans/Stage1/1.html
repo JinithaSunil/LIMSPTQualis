@@ -1,0 +1,149 @@
+﻿<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8" />
+    <title>Rencana Audit - 001/RA/LSSM-Qualis/X/26</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 8mm 15mm 16mm 15mm;
+            @bottom-center {
+                content: "No Dok : TSQ-LSM-FM-01.05  |  Revisi : 00  |  Tgl Efektif : 14 Agustus 2023  |  Hal : Page " counter(page) " of " counter(pages);
+                font-family: "Book Antiqua", Palatino, Georgia, serif;
+                font-size: 10pt;
+                border: 1px solid #000;
+                padding: 1px 8px;
+            }
+        }
+
+        * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+        body {
+            margin: 0;
+            background: #e5e5e5;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 12pt;
+            color: #000;
+        }
+
+        .toolbar { text-align: center; padding: 10px; }
+        .toolbar button { padding: 6px 18px; font-size: 14px; cursor: pointer; }
+
+        .sheet { width: 180mm; margin: 0 auto 20px; background: #fff; padding: 8mm 15mm 10mm; box-sizing: content-box; }
+
+        table.wrap { width: 100%; border-collapse: collapse; }
+        table.wrap > thead > tr > td, table.wrap > tbody > tr > td { padding: 0; border: 0; }
+
+        /* letterhead (repeats on every printed page) */
+        .head { position: relative; text-align: center; padding: 2mm 0 3mm; border-bottom: 4px double #777; margin-bottom: 7mm; }
+        .head .t1 { font-weight: bold; font-size: 19pt; }
+        .head .t2 { font-weight: bold; font-style: italic; font-size: 14pt; }
+        .head .logo { position: absolute; right: 4mm; top: 0; width: 24mm; }
+
+        /* info table */
+        table.info { width: 100%; border-collapse: collapse; margin: 0 4mm; width: calc(100% - 8mm); }
+        table.info td { border: 1px solid #000; padding: 0 4px; vertical-align: top; }
+        table.info td.l { width: 40mm; background: #d9d9d9; font-weight: bold; }
+        table.info td.np { padding: 0; }
+        table.tm { width: 100%; border-collapse: collapse; }
+        table.tm td { border: 0; border-right: 1px solid #000; padding: 2px 4px; width: 33.33%; }
+        table.tm td:last-child { border-right: 0; }
+        .sig { height: 22mm; }
+        .li { padding-left: 5mm; text-indent: -5mm; text-align: justify; }
+
+        h4.waktu { margin: 8mm 4mm 2mm; font-size: 11pt; }
+
+        /* total time table */
+        table.tt { border-collapse: collapse; width: calc(100% - 8mm); margin: 0 4mm; text-align: center; }
+        table.tt td { border: 1px solid #000; padding: 0 4px; }
+        table.tt td:first-child { text-align: left; }
+        table.tt tr.hd td { background: #d9d9d9; font-size: 10pt; }
+
+        .pb { page-break-before: always; break-before: page; }
+
+        /* schedule */
+        table.sch { width: 100%; border-collapse: collapse; margin-bottom: 7mm; font-size: 10.5pt; }
+        table.sch th { background: #d9d9d9; border: 1px solid #000; font-weight: normal; padding: 1px 4px; font-size: 11pt; }
+        table.sch td { border: 1px solid #000; padding: 1px 4px; vertical-align: top; }
+        table.sch td.dt { font-weight: bold; font-size: 11pt; }
+        table.sch td.c { text-align: center; }
+        table.sch td.brk { text-align: center; }
+        table.sch tr { page-break-inside: avoid; break-inside: avoid; }
+
+        .screen-foot { text-align: center; font-size: 10pt; margin-top: 8mm; }
+        .screen-foot span { border: 1px solid #000; padding: 1px 8px; }
+
+        @media print {
+            body { background: #fff; }
+            .toolbar, .screen-foot { display: none; }
+            .sheet { width: auto; margin: 0; padding: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="toolbar">
+        <button type="button" onclick="window.print();">Print / Save as PDF</button>
+    </div>
+
+    <div class="sheet">
+        <table class="wrap">
+            <thead>
+                <tr><td>
+                    <div class="head">
+                        <img class="logo"  src="F:/Purchase Requisition/LIMSPTQualis/assets/img/logo.png" alt="Qualis" />
+                        <div class="t1">RENCANA AUDIT</div>
+                        <div class="t2">(AUDIT PLAN)</div>
+                    </div>
+                </td></tr>
+            </thead>
+            <tbody>
+                <tr><td>
+
+                    <!-- ============ Plan information ============ -->
+                    <table class="info">
+                        <tr><td class="l">Klien</td><td>PT Trina Mas Agra Indonesia</td></tr>
+                        <tr><td class="l">Lokasi</td><td>Jalan Indraprasta No 6, Kawasan Industri Kendal, Desa/Kelurahan Wonorejo, Kec. Kaliwungu, Kab. Kendal, Provinsi Jawa Tengah</td></tr>
+                        <tr><td class="l">Lingkup Sertifikasi</td><td>test</td></tr>
+                        <tr><td class="l">Kriteria Audit</td><td>SNI ISO 9001:2015</td></tr>
+                        <tr><td class="l">Tipe Audit</td><td>Sertifikasi Awal – Stage 1</td></tr>
+                        <tr><td class="l">Perwakilan Auditee</td><td>Rni solutions</td></tr>
+                        <tr><td class="l">Sasaran Audit</td><td><div class="li">1.&nbsp;Meninjau informasi terdokumentasi sistem manajemen</div><div class="li">2.&nbsp;Mengevaluasi kondisi khusus lokasi dan berdiskusi untuk menentukan persiapan tahap audit 2</div><div class="li">3.&nbsp;Meninjau pemahaman yang berkenaan dengan persyaratan standar, terutama yang berkaitan dengan aspek yang signifikan, proses, sasaran dan operasi sistem manajemen</div><div class="li">4.&nbsp;Memperoleh informasi yang diperlukan terkait lingkup sistem manajemen, lokasi, proses dan peralatan yang digunakan, persyaratan regulasi</div><div class="li">5.&nbsp;Meninjau alokasi sumber daya dan menyepakati rincian audit tahap 2</div><div class="li">6.&nbsp;Memfokuskan perencanaan audit tahap 2</div><div class="li">7.&nbsp;Mengevaluasi perencanaan dan pelaksanaan audit internal dan tinjauan manajemen, serta tingkat penerapan dari sistem manajemen terhadap kesiapan audit tahap 2</div></td></tr>
+                        <tr><td class="l">Bahasa yang digunakan</td><td>English</td></tr>
+                        <tr>
+                            <td class="l" rowspan="2">Tim Audit</td>
+                            <td class="np">
+                                <table class="tm"><tr>
+                                    <td>&#9745; Lead Auditor<br /><br />(Auditor)</td>
+                                    <td>&#9745; Auditor<br /><br />(Virihana Widad)</td>
+                                    <td>&#9744; Tenaga Ahli<br /><br />(Nama)</td>
+                                </tr></table>
+                            </td>
+                        </tr>
+                        <tr><td>No Surat Tugas : 001/STA/LSSM-Qualis/X/26</td></tr>
+                        <tr>
+                            <td class="l">Pembuatan Rencana Audit</td>
+                            <td>
+                                Tangerang, 24 Oktober 2026
+                                <div class="sig"></div>
+                                (Auditor)
+                            </td>
+                        </tr>
+                    </table>
+
+                    <h4 class="waktu">Waktu Audit Keseluruhan :</h4>
+                    <table class="tt"><tr class="hd"><td></td><td>ISO 9001<br />(waktu audit dalam jam)</td><td>Total<br />(waktu audit dalam jam)</td></tr><tr><td>Tanggal</td><td><b>23 Oktober 2026</b></td><td></td></tr><tr><td>Auditor</td><td>8</td><td>8</td></tr><tr><td>Virihana Widad</td><td>8</td><td>8</td></tr><tr><td>Total</td><td>16</td><td>16 (14 mandays)</td></tr></table>
+
+                    <!-- ============ Schedule ============ -->
+                    <div class="pb"></div>
+                    <table class="sch"><colgroup><col style="width:12%" /><col style="width:38%" /><col style="width:10%" /><col style="width:14%" /><col style="width:26%" /></colgroup><tr><th>Waktu</th><th>Unit Organisasi dan Proses</th><th>Auditor</th><th>Auditee</th><th>Referensi Klausul</th></tr><tr><td colspan="5" class="dt">Tanggal : 23 Oktober 2026</td></tr><tr><td>15.48 &ndash;<br />17.50</td><td><div>Opening Meeting :</div></td><td class="c">All</td><td>All</td><td>-</td></tr><tr><td>16.49 &ndash;<br />17.51</td><td><div>Top Management :</div><div class="li">-&nbsp;Konteks organisasi</div><div class="li">-&nbsp;Kepemimpinan</div><div class="li">-&nbsp;Kebijakan</div><div class="li">-&nbsp;Tanggung jawab &amp;</div><div>wewenang</div><div class="li">-&nbsp;Manajemen resiko &amp; peluang</div><div class="li">-&nbsp;Sasaran mutu</div><div class="li">-&nbsp;Sumber daya</div><div class="li">-&nbsp;Output tinjauan manajemen</div></td><td class="c">VW</td><td>Director MR</td><td>4.1; 5.1; 5.2; 5.3; 6.1; 6.2; 6.3; 7.1; 7.4;<br />9.1.1; 9.3</td></tr><tr><td>19.53 &ndash;<br />20.54</td><td><div>Observasi:</div><div class="li">-&nbsp;Produksi</div><div class="li">-&nbsp;Quality Control</div><div class="li">-&nbsp;Warehouse</div></td><td class="c">A</td><td>Dept. Head<br />&amp; Staff</td><td>6.1; 6.2; 6.3; 7.1; 7.2; 8.1; 8.3; 8.4; 8.5;<br />9,1; 10.1; 10.2 dan 10.3</td></tr></table>
+
+                </td></tr>
+            </tbody>
+        </table>
+
+        <div class="screen-foot"><span>No Dok : TSQ-LSM-FM-01.05 &nbsp;|&nbsp; Revisi : 00 &nbsp;|&nbsp; Tgl Efektif : 14 Agustus 2023</span></div>
+    </div>
+
+</body>
+</html>

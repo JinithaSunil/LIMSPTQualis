@@ -10,6 +10,7 @@ using System.Linq;
 using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
+using static LIMS.DAL.GLModule;
 
 namespace LIMS
 {
@@ -257,7 +258,8 @@ namespace LIMS
 
         protected void txtPayAmount_TextChanged(object sender, EventArgs e)
         {
-            CalculatePaymentAmounts();
+            //CalculatePaymentAmounts();
+            CalculatePaymentSummary();
         }
 
         protected void ddlPaymentRequisition_SelectedIndexChanged(object sender, EventArgs e)
@@ -822,24 +824,26 @@ namespace LIMS
         {
             DataTable dt = _gl.GetCOA(AccountType);
 
-            ddl.Items.Clear();
-            ddl.Items.Add(
-                new ListItem("-- Select Account --", "")
-            );
+            dt.Columns.Add("DisplayText", typeof(string));
+            dt.Columns.Add("AccountID", typeof(int));
 
             foreach (DataRow row in dt.Rows)
             {
-                string accountID = row["AccountID"].ToString();
-
-                string text =
+                row["DisplayText"] =
                     row["AccountCode"].ToString()
                     + " - "
                     + row["AccountName"].ToString();
-
-                ddl.Items.Add(
-                    new ListItem(text, accountID)
-                );
             }
+
+            ddl.DataSource = dt;
+            ddl.DataTextField = "DisplayText";
+            ddl.DataValueField = "accountID";
+            ddl.DataBind();
+
+            ddl.Items.Insert(
+                0,
+                new ListItem("-- Select Account --", "")
+            );
         }
         private void ShowMessage(string message, string type)
         {
@@ -1331,12 +1335,181 @@ namespace LIMS
 
             return selectedPRIds;
         }
+        //protected void chkPR_CheckedChanged(object sender, EventArgs e)
+        //{
+        //    decimal totalAmount = 0;
+        //    decimal amountPaid = 0;
+        //    decimal totalDebit = 0;
+        //    decimal totalCredit = 0;
+        //    decimal debitTotal = 0m;
+        //    decimal creditAmount = 0m;
+
+
+        //    CheckBox chkPR = sender as CheckBox;
+        //    if (chkPR == null)
+        //        return;
+
+        //    GridViewRow row1 = chkPR.NamingContainer as GridViewRow;
+        //    if (row1 == null)
+        //        return;
+
+        //    // Only validate when the user is CHECKING the row
+        //    if (chkPR.Checked)
+        //    {
+
+        //        TextBox txtDebitPayAmount1 =
+        //            row1.FindControl("txtDebitPayAmount") as TextBox;
+
+        //        DropDownList ddlDebitCOA =
+        //            row1.FindControl("ddlDebitCOA") as DropDownList;
+
+        //        DropDownList ddlBank =
+        //            row1.FindControl("ddlBank") as DropDownList;
+
+        //        TextBox txtCreditPayAmount1 =
+        //            row1.FindControl("txtCreditPayAmount") as TextBox;
+
+        //        DropDownList ddlCreditCOA =
+        //            row1.FindControl("ddlCreditCOA") as DropDownList;
+
+        //        decimal debitAmount = 0;
+        //        decimal creditAmount = 0;
+
+        //        bool valid = true;
+
+        //        // Debit Pay Amount
+        //        if (txtDebitPayAmount1 == null ||
+        //            !decimal.TryParse(txtDebitPayAmount1.Text.Trim(), out debitAmount) ||
+        //            debitAmount < 0)
+        //        {
+        //            valid = false;
+        //        }
+
+        //        // Debit COA
+        //        if (ddlDebitCOA == null ||
+        //            string.IsNullOrEmpty(ddlDebitCOA.SelectedValue) ||
+        //            ddlDebitCOA.SelectedValue == "0")
+        //        {
+        //            valid = false;
+        //        }
+
+        //        // Bank
+        //        if (ddlBank == null ||
+        //            string.IsNullOrEmpty(ddlBank.SelectedValue) ||
+        //            ddlBank.SelectedValue == "0")
+        //        {
+        //            valid = false;
+        //        }
+
+        //        // Credit Pay Amount
+        //        if (txtCreditPayAmount1 == null ||
+        //            !decimal.TryParse(txtCreditPayAmount1.Text.Trim(), out creditAmount) ||
+        //            creditAmount < 0)
+        //        {
+        //            valid = false;
+        //        }
+
+        //        // Credit COA
+        //        if (ddlCreditCOA == null ||
+        //            string.IsNullOrEmpty(ddlCreditCOA.SelectedValue) ||
+        //            ddlCreditCOA.SelectedValue == "0")
+        //        {
+        //            valid = false;
+        //        }
+
+        //        // Invalid row -> uncheck and DO NOT recalculate
+        //        if (!valid)
+        //        {
+        //            chkPR.Checked = false;
+
+        //            ScriptManager.RegisterStartupScript(
+        //                this,
+        //                GetType(),
+        //                "invalidPR",
+        //                "alert('Please fill all Debit, Credit and Bank fields before selecting this requisition.');",
+        //                true
+        //            );
+
+        //            return;
+        //        }
+        //    }
+        //    foreach (GridViewRow currentRow in gvPaymentRequisitions.Rows)
+        //    {
+        //        CheckBox chk =
+        //            currentRow.FindControl("chkPR") as CheckBox;
+
+        //        if (chk == null || !chk.Checked)
+        //            continue;
+
+        //        int index = currentRow.RowIndex;
+
+        //        // -----------------------------
+        //        // Total Amount
+        //        // -----------------------------
+        //        object totalObj =
+        //            gvPaymentRequisitions.DataKeys[index]["TotalAmount"];
+
+        //        object paidObj =
+        //            gvPaymentRequisitions.DataKeys[index]["AmountPaid"];
+
+        //        decimal rowTotal = 0;
+        //        decimal rowPaid = 0;
+
+        //        if (totalObj != null && totalObj != DBNull.Value)
+        //            decimal.TryParse(totalObj.ToString(), out rowTotal);
+
+        //        if (paidObj != null && paidObj != DBNull.Value)
+        //            decimal.TryParse(paidObj.ToString(), out rowPaid);
+
+        //        totalAmount += rowTotal;
+        //        amountPaid += rowPaid;
+
+        //        // -----------------------------
+        //        // Debit
+        //        // -----------------------------
+        //        TextBox txtDebit =
+        //            currentRow.FindControl("txtDebitPayAmount") as TextBox;
+
+        //        if (txtDebit != null)
+        //        {
+        //            decimal debit = 0;
+
+        //            if (decimal.TryParse(txtDebit.Text.Trim(), out debit))
+        //                totalDebit += debit;
+        //        }
+
+        //        // -----------------------------
+        //        // Credit
+        //        // -----------------------------
+        //        TextBox txtCredit =
+        //            currentRow.FindControl("txtCreditPayAmount") as TextBox;
+
+        //        if (txtCredit != null)
+        //        {
+        //            decimal credit = 0;
+
+        //            if (decimal.TryParse(txtCredit.Text.Trim(), out credit))
+        //                totalCredit += credit;
+        //        }
+        //    }
+
+        //    // -----------------------------
+        //    // Update header totals
+        //    // -----------------------------
+        //    txtTotalAmount.Text = totalAmount.ToString("0.00");
+        //    txtAmountPaid.Text = amountPaid.ToString("0.00");
+        //    txtTotalDebit.Text = totalDebit.ToString("0.00");
+        //    txtTotalCredit.Text = totalCredit.ToString("0.00");
+
+        //}
+
+
         protected void chkPR_CheckedChanged(object sender, EventArgs e)
         {
-            decimal totalAmount = 0;
-            decimal amountPaid = 0;
-            decimal totalDebit = 0;
-            decimal totalCredit = 0;
+            decimal totalAmount = 0m;
+            decimal amountPaid = 0m;
+            decimal totalDebit = 0m;
+            decimal totalCredit = 0m;
 
             CheckBox chkPR = sender as CheckBox;
             if (chkPR == null)
@@ -1346,47 +1519,80 @@ namespace LIMS
             if (row1 == null)
                 return;
 
-            // Only validate when the user is CHECKING the row
             if (chkPR.Checked)
             {
-                
-                TextBox txtDebitPayAmount1 =
-                    row1.FindControl("txtDebitPayAmount") as TextBox;
+                // Get requisition total
+                Label lblTotalAmount =
+                    row1.FindControl("lblTotalAmount") as Label;
 
-                DropDownList ddlDebitCOA =
-                    row1.FindControl("ddlDebitCOA") as DropDownList;
+                decimal requisitionAmount = 0m;
+
+                if (lblTotalAmount != null)
+                {
+                    decimal.TryParse(
+                        lblTotalAmount.Text.Trim(),
+                        out requisitionAmount);
+                }
+
+                bool valid = true;
+
+                // Get controls from the current requisition row
+                GridView gvDebitLines =
+                    row1.FindControl("gvDebitLines") as GridView;
 
                 DropDownList ddlBank =
                     row1.FindControl("ddlBank") as DropDownList;
 
-                TextBox txtCreditPayAmount1 =
+                TextBox txtCreditPayAmount =
                     row1.FindControl("txtCreditPayAmount") as TextBox;
 
                 DropDownList ddlCreditCOA =
                     row1.FindControl("ddlCreditCOA") as DropDownList;
 
-                decimal debitAmount = 0;
-                decimal creditAmount = 0;
+                decimal debitTotal = 0m;
+                decimal paymentAmount = 0m;
+                decimal creditAmount = 0m;
 
-                bool valid = true;
-
-                // Debit Pay Amount
-                if (txtDebitPayAmount1 == null ||
-                    !decimal.TryParse(txtDebitPayAmount1.Text.Trim(), out debitAmount) ||
-                    debitAmount < 0)
+                // Validate all debit lines
+                if (gvDebitLines == null || gvDebitLines.Rows.Count == 0)
                 {
                     valid = false;
                 }
-
-                // Debit COA
-                if (ddlDebitCOA == null ||
-                    string.IsNullOrEmpty(ddlDebitCOA.SelectedValue) ||
-                    ddlDebitCOA.SelectedValue == "0")
+                else
                 {
-                    valid = false;
+                    foreach (GridViewRow debitRow in gvDebitLines.Rows)
+                    {
+                        DropDownList ddlDebitCOA =
+                            debitRow.FindControl("ddlDebitCOA") as DropDownList;
+
+                        TextBox txtDebitPayAmount =
+                            debitRow.FindControl("txtDebitPayAmount") as TextBox;
+
+                        decimal debitAmount = 0m;
+
+                        if (ddlDebitCOA == null ||
+                            string.IsNullOrEmpty(ddlDebitCOA.SelectedValue) ||
+                            ddlDebitCOA.SelectedValue == "0")
+                        {
+                            valid = false;
+                        }
+
+                        if (txtDebitPayAmount == null ||
+                            !decimal.TryParse(
+                                txtDebitPayAmount.Text.Trim(),
+                                out debitAmount) ||
+                            debitAmount < 0m)
+                        {
+                            valid = false;
+                        }
+                        else
+                        {
+                            debitTotal += debitAmount;
+                        }
+                    }
                 }
 
-                // Bank
+                // Bank is mandatory
                 if (ddlBank == null ||
                     string.IsNullOrEmpty(ddlBank.SelectedValue) ||
                     ddlBank.SelectedValue == "0")
@@ -1394,23 +1600,47 @@ namespace LIMS
                     valid = false;
                 }
 
-                // Credit Pay Amount
-                if (txtCreditPayAmount1 == null ||
-                    !decimal.TryParse(txtCreditPayAmount1.Text.Trim(), out creditAmount) ||
-                    creditAmount < 0)
+             
+                // Compare requisition amount with debit total
+                bool hasDifference =
+                    Math.Abs(Math.Round(requisitionAmount - debitTotal, 2)) >= 0.01m;
+
+                // Credit fields are mandatory only when there is a difference
+                if (hasDifference)
                 {
-                    valid = false;
+                    if (txtCreditPayAmount == null ||
+                        !decimal.TryParse(
+                            txtCreditPayAmount.Text.Trim(),
+                            out creditAmount) ||
+                        creditAmount <= 0m)
+                    {
+                        valid = false;
+                    }
+
+                    if (ddlCreditCOA == null ||
+                        string.IsNullOrEmpty(ddlCreditCOA.SelectedValue) ||
+                        ddlCreditCOA.SelectedValue == "0")
+                    {
+                        valid = false;
+                    }
+                    string debitText = txtTotalDebit.Text.Trim();
+
+                    if (!decimal.TryParse(
+                            debitText,
+                            System.Globalization.NumberStyles.Number,
+                            System.Globalization.CultureInfo.CurrentCulture,
+                            out totalDebit))
+                    {
+                        throw new Exception(
+                            "Invalid Total Debit value: '" + debitText + "'");
+                    }
+
+                    txtTotalCredit.Text =
+                        (Convert.ToDecimal(txtTotalAmount.Text)
+                        - Convert.ToDecimal(txtAmountPaid.Text)
+                        - Convert.ToDecimal(txtTotalDebit.Text)).ToString();
                 }
 
-                // Credit COA
-                if (ddlCreditCOA == null ||
-                    string.IsNullOrEmpty(ddlCreditCOA.SelectedValue) ||
-                    ddlCreditCOA.SelectedValue == "0")
-                {
-                    valid = false;
-                }
-
-                // Invalid row -> uncheck and DO NOT recalculate
                 if (!valid)
                 {
                     chkPR.Checked = false;
@@ -1419,13 +1649,15 @@ namespace LIMS
                         this,
                         GetType(),
                         "invalidPR",
-                        "alert('Please fill all Debit, Credit and Bank fields before selecting this requisition.');",
+                        "alert('Please check the debit lines, payment amount and bank. Credit account details are required when debit and payment amounts differ.');",
                         true
                     );
 
                     return;
                 }
             }
+
+            // Recalculate totals for all selected requisitions
             foreach (GridViewRow currentRow in gvPaymentRequisitions.Rows)
             {
                 CheckBox chk =
@@ -1436,17 +1668,14 @@ namespace LIMS
 
                 int index = currentRow.RowIndex;
 
-                // -----------------------------
-                // Total Amount
-                // -----------------------------
                 object totalObj =
                     gvPaymentRequisitions.DataKeys[index]["TotalAmount"];
 
                 object paidObj =
                     gvPaymentRequisitions.DataKeys[index]["AmountPaid"];
 
-                decimal rowTotal = 0;
-                decimal rowPaid = 0;
+                decimal rowTotal = 0m;
+                decimal rowPaid = 0m;
 
                 if (totalObj != null && totalObj != DBNull.Value)
                     decimal.TryParse(totalObj.ToString(), out rowTotal);
@@ -1457,45 +1686,117 @@ namespace LIMS
                 totalAmount += rowTotal;
                 amountPaid += rowPaid;
 
-                // -----------------------------
-                // Debit
-                // -----------------------------
-                TextBox txtDebit =
-                    currentRow.FindControl("txtDebitPayAmount") as TextBox;
+                // Sum all debit lines in this requisition
+                GridView gvDebitLines =
+                    currentRow.FindControl("gvDebitLines") as GridView;
 
-                if (txtDebit != null)
+                if (gvDebitLines != null)
                 {
-                    decimal debit = 0;
+                    foreach (GridViewRow debitRow in gvDebitLines.Rows)
+                    {
+                        TextBox txtDebit =
+                            debitRow.FindControl("txtDebitPayAmount") as TextBox;
 
-                    if (decimal.TryParse(txtDebit.Text.Trim(), out debit))
-                        totalDebit += debit;
+                        decimal debit = 0m;
+
+                        if (txtDebit != null &&
+                            decimal.TryParse(txtDebit.Text.Trim(), out debit))
+                        {
+                            totalDebit += debit;
+                        }
+                    }
                 }
 
-                // -----------------------------
-                // Credit
-                // -----------------------------
+                // Sum credit amounts
                 TextBox txtCredit =
                     currentRow.FindControl("txtCreditPayAmount") as TextBox;
 
-                if (txtCredit != null)
-                {
-                    decimal credit = 0;
+                decimal credit = 0m;
 
-                    if (decimal.TryParse(txtCredit.Text.Trim(), out credit))
-                        totalCredit += credit;
+                if (txtCredit != null &&
+                    decimal.TryParse(txtCredit.Text.Trim(), out credit))
+                {
+                    totalCredit += credit;
                 }
             }
 
-            // -----------------------------
-            // Update header totals
-            // -----------------------------
             txtTotalAmount.Text = totalAmount.ToString("0.00");
             txtAmountPaid.Text = amountPaid.ToString("0.00");
             txtTotalDebit.Text = totalDebit.ToString("0.00");
             txtTotalCredit.Text = totalCredit.ToString("0.00");
-
         }
+        private void CalculatePaymentSummary()
+        {
+            decimal totalAmount = 0m;
+            decimal totalDebit = 0m;
+            decimal totalCredit = 0m;
+            decimal amountPaid = 0m;
 
+            foreach (GridViewRow row in gvPaymentRequisitions.Rows)
+            {
+                CheckBox chkPR = row.FindControl("chkPR") as CheckBox;
+
+                if (chkPR == null || !chkPR.Checked)
+                    continue;
+
+                // Total Amount and Amount Paid
+                decimal rowTotal = 0m;
+                decimal rowPaid = 0m;
+
+                Label lblTotalAmount =
+                    row.FindControl("lblTotalAmount") as Label;
+
+                Label lblAmountPaid =
+                    row.FindControl("lblAmountPaid") as Label;
+
+                if (lblTotalAmount != null)
+                    decimal.TryParse(lblTotalAmount.Text, out rowTotal);
+
+                if (lblAmountPaid != null)
+                    decimal.TryParse(lblAmountPaid.Text, out rowPaid);
+
+                totalAmount += rowTotal - rowPaid;
+                amountPaid += rowPaid;
+
+                // Sum every debit line in this selected requisition
+                GridView gvDebitLines =
+                    row.FindControl("gvDebitLines") as GridView;
+
+                if (gvDebitLines != null)
+                {
+                    foreach (GridViewRow debitRow in gvDebitLines.Rows)
+                    {
+                        TextBox txtDebit =
+                            debitRow.FindControl("txtDebitPayAmount") as TextBox;
+
+                        decimal debit = 0m;
+
+                        if (txtDebit != null &&
+                            decimal.TryParse(txtDebit.Text.Trim(), out debit))
+                        {
+                            totalDebit += debit;
+                        }
+                    }
+                }
+
+                // Sum credit amount for this selected requisition
+                TextBox txtCredit =
+                    row.FindControl("txtCreditPayAmount") as TextBox;
+
+                decimal credit = 0m;
+
+                if (txtCredit != null &&
+                    decimal.TryParse(txtCredit.Text.Trim(), out credit))
+                {
+                    totalCredit += credit;
+                }
+            }
+
+            txtTotalAmount.Text = totalAmount.ToString("0.00");
+            txtAmountPaid.Text = amountPaid.ToString("0.00");
+            txtTotalDebit.Text = totalDebit.ToString("0.00");
+            txtTotalCredit.Text = totalCredit.ToString("0.00");
+        }
         private void CalculatePaymentAmounts()
         {
             decimal totalAmount = 0;
@@ -1547,6 +1848,7 @@ namespace LIMS
             // Display
             txtTotalAmount.Text = totalAmount.ToString("#,##0.00");
             txtAmountPaid.Text = amountPaid.ToString("#,##0.00");
+            txtTotalCredit.Text=balanceAmount.ToString("#,##0.00");
         }
         protected void chkSelectAll_CheckedChanged(object sender, EventArgs e)
         {
@@ -1567,12 +1869,14 @@ namespace LIMS
                     }
                 }
             }
-            CalculatePaymentAmounts();
+            //CalculatePaymentAmounts();
+            CalculatePaymentSummary();
         }
 
         protected void txtTotalAmount_TextChanged(object sender, EventArgs e)
         {
-            CalculatePaymentAmounts();
+            //CalculatePaymentAmounts();
+            CalculatePaymentSummary();
         }
 
         protected void gvPaymentRequisitions_RowDataBound(
@@ -1643,7 +1947,7 @@ namespace LIMS
                 e.Row.FindControl("ddlBank")
                 as DropDownList;
 
-            BindCOA(ddlDebitCOA, "Accounts Payable");
+            //BindCOA(ddlDebitCOA, "Accounts Payable");
             BindCOA(ddlCreditCOA, "Accounts Receivable");
             LoadBanks(ddlBank);
         }
@@ -1733,6 +2037,208 @@ namespace LIMS
         protected void txtCreditPayAmount_TextChanged(object sender, EventArgs e)
         {
 
+        }
+
+        protected void gvDebitLines_RowCommand(object sender, GridViewCommandEventArgs e)
+        {
+            if (e.CommandName != "RemoveDebit")
+                return;
+
+            GridView gvDebitLines = (GridView)sender;
+
+            // Find parent Payment Requisition row
+            GridViewRow parentRow =
+                (GridViewRow)gvDebitLines.NamingContainer;
+
+            HiddenField hfPRID =
+                (HiddenField)parentRow.FindControl(
+                    "hfPaymentRequisitionID");
+
+            int prID = Convert.ToInt32(hfPRID.Value);
+            int rowIndex = Convert.ToInt32(e.CommandArgument);
+
+            string viewStateKey = "DebitLines_" + prID;
+
+            // Retrieve the existing debit lines
+            DataTable dt = ViewState[viewStateKey] as DataTable;
+
+            if (dt == null)
+                return;
+
+            // Preserve current textbox and dropdown values
+            for (int i = 0; i < gvDebitLines.Rows.Count &&
+                            i < dt.Rows.Count; i++)
+            {
+                GridViewRow row = gvDebitLines.Rows[i];
+
+                TextBox txtAmount =
+                    (TextBox)row.FindControl("txtDebitPayAmount");
+
+                DropDownList ddlCOA =
+                    (DropDownList)row.FindControl("ddlDebitCOA");
+
+                decimal amount = 0;
+
+                if (txtAmount != null)
+                {
+                    decimal.TryParse(
+                        txtAmount.Text,
+                        out amount);
+                }
+
+                dt.Rows[i]["DebitAmount"] = amount;
+
+                if (ddlCOA != null)
+                {
+                    dt.Rows[i]["AccountCode"] =
+                        ddlCOA.SelectedValue;
+                }
+            }
+
+            // Remove selected debit line
+            if (rowIndex >= 0 && rowIndex < dt.Rows.Count)
+            {
+                dt.Rows.RemoveAt(rowIndex);
+            }
+
+            // Keep at least one debit line
+            if (dt.Rows.Count == 0)
+            {
+                DataRow newRow = dt.NewRow();
+                newRow["AccountCode"] = 0;
+                newRow["DebitAmount"] = 0m;
+                dt.Rows.Add(newRow);
+            }
+
+            // Save updated data
+            ViewState[viewStateKey] = dt;
+
+            // Rebind only this requisition's debit lines
+            gvDebitLines.DataSource = dt;
+            gvDebitLines.DataBind();
+
+            // Recalculate totals after postback
+            ClientScript.RegisterStartupScript(
+                this.GetType(),
+                "RecalculateTotals",
+                "calculatePaymentTotals();",
+                true);
+        }
+
+        protected void btnAddDebitLine_Click(object sender, EventArgs e)
+        {
+            Button btn = (Button)sender;
+
+            // Get the selected Payment Requisition row
+            GridViewRow parentRow = (GridViewRow)btn.NamingContainer;
+
+            int rowIndex = parentRow.RowIndex;
+
+            if (rowIndex < 0 || rowIndex >= gvPaymentRequisitions.Rows.Count)
+                return;
+
+            string requisitionID =
+                gvPaymentRequisitions.DataKeys[rowIndex]
+                    .Values["PaymentRequisitionID"].ToString();
+
+            GridView gvDebitLines =
+                (GridView)parentRow.FindControl("gvDebitLines");
+
+            if (gvDebitLines == null)
+                return;
+
+            DataTable dt = new DataTable();
+            dt.Columns.Add("AccountCode", typeof(string));
+            dt.Columns.Add("DebitAmount", typeof(decimal));
+
+            // Preserve existing selections and amounts
+            foreach (GridViewRow debitRow in gvDebitLines.Rows)
+            {
+                DropDownList ddlDebitCOA =
+                    (DropDownList)debitRow.FindControl("ddlDebitCOA");
+
+                TextBox txtDebitPayAmount =
+                    (TextBox)debitRow.FindControl("txtDebitPayAmount");
+
+                string accountID = "";
+
+                if (ddlDebitCOA != null && ddlDebitCOA.SelectedIndex > 0)
+                {
+                    accountID = ddlDebitCOA.SelectedValue;
+                }
+                decimal amount = 0m;
+
+                if (txtDebitPayAmount != null)
+                {
+                    decimal.TryParse(txtDebitPayAmount.Text, out amount);
+                }
+
+                dt.Rows.Add(accountID, amount);
+            }
+
+            // Add a new empty debit line
+            dt.Rows.Add("", 0m);
+
+            // Save lines for this requisition
+            ViewState["DebitLines_" + requisitionID] = dt;
+
+            // Rebind only this nested GridView
+            gvDebitLines.DataSource = dt;
+            gvDebitLines.DataBind();
+        }
+
+        protected void gvDebitLines_RowDataBound(object sender, GridViewRowEventArgs e)
+        {
+            if (e.Row.RowType != DataControlRowType.DataRow)
+                return;
+
+            DropDownList ddlDebitCOA =
+                (DropDownList)e.Row.FindControl("ddlDebitCOA");
+
+            Label lblAccountCode =
+            (Label)e.Row.FindControl("lblAccountCode");
+
+            if (ddlDebitCOA == null || lblAccountCode == null)
+                return;
+
+
+            // Bind dropdown
+            BindCOA(ddlDebitCOA, "Accounts Payable");
+
+            string accountCode = Convert.ToString(DataBinder.Eval(e.Row.DataItem, "AccountCode"));
+
+            lblAccountCode.Text = accountCode;
+
+            if (!string.IsNullOrEmpty(accountCode) &&
+                ddlDebitCOA.Items.FindByValue(accountCode) != null)
+            {
+                ddlDebitCOA.SelectedValue = accountCode;
+            }
+            if (e.Row.RowType == DataControlRowType.Footer)
+            {
+                GridView gv = (GridView)sender;
+                decimal debitTotal = 0m;
+
+                foreach (GridViewRow row in gv.Rows)
+                {
+                    TextBox txt =
+                        row.FindControl("txtDebitPayAmount") as TextBox;
+
+                    decimal amount;
+
+                    if (txt != null &&
+                        decimal.TryParse(txt.Text.Trim(), out amount))
+                    {
+                        debitTotal += amount;
+                    }
+                }
+
+                Label lblTotal =
+                    e.Row.FindControl("lblDebitFooterTotal") as Label;
+
+                if (lblTotal != null)
+                    lblTotal.Text = debitTotal.ToString("N2");
+            }
         }
     }
 }

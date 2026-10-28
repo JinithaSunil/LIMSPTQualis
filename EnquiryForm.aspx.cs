@@ -1035,7 +1035,7 @@ namespace LIMS
                             _cm.QuotationStatusID = 7;
                             string VendorQuotationID = Session["VendorQuotationID"].ToString();
                             string VendorID = Request.QueryString["Ven"];
-                            DataTable dt = _cm.GetQuotationDetails(VendorQuotationID);
+                            //DataTable dt = _cm.GetQuotationDetails(VendorQuotationID);
                             if (Session["Revision"] != null)
                             {
                                 _cm.Revision = Convert.ToInt32(Session["Revision"]);
@@ -1070,16 +1070,16 @@ namespace LIMS
                     for (int i = 0; i < gvEnquiry.Rows.Count; i++)
                     {
                         Label lblVendorQuotationID = (Label)gvEnquiry.Rows[i].FindControl("lblVendorQuotationID");
-                        reference = Session["Reference"].ToString();
-                        DataTable dt = _cm.GetVendorContactPerson(reference);
-                        if (dt.Rows.Count > 0)
-                        {
-                            string VendorID = dt.Rows[0]["VendorID"].ToString();
-                            Session["VendorID"] = VendorID;
-                        }
                         Session["VendorQuotationID"] = lblVendorQuotationID.Text;
-                        Response.Redirect("GenerateVendorQuotation.aspx");
                     }
+                    reference = Session["Reference"].ToString();
+                    DataTable dt = _cm.GetVendorContactPerson(reference);
+                    if (dt.Rows.Count > 0)
+                    {
+                        string VendorID = dt.Rows[0]["VendorID"].ToString();
+                        Session["VendorID"] = VendorID;
+                    }                   
+                    Response.Redirect("GenerateVendorQuotation.aspx");
                 }
             }
             else

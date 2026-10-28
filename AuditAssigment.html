@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8" />
+    <title>Surat Tugas Tim Audit - {{NoSurat}}</title>
+    <style>
+        @page { size: A4; margin: 0; }
+
+        body { margin: 0; background: #e5e5e5; font-family: Arial, Helvetica, sans-serif; font-size: 12pt; color: #000; }
+
+        .toolbar { text-align: center; padding: 10px; }
+        .toolbar button { padding: 6px 18px; font-size: 14px; cursor: pointer; }
+
+        .page { position: relative; width: 210mm; min-height: 297mm; margin: 0 auto 20px; background: #fff; box-sizing: border-box; padding: 12mm 18mm 28mm 18mm; }
+
+        /* letterhead */
+        .head { position: relative; text-align: center; min-height: 26mm; }
+        .head .logo { position: absolute; left: 0; top: 0; width: 24mm; }
+        .head .t1 { font-weight: bold; font-size: 14pt; margin-top: 2mm; }
+        .head .t2 { font-weight: bold; font-size: 15pt; }
+        .head .addr { font-weight: bold; font-size: 9pt; }
+        .rule { border: 0; border-top: 2mm solid #000; margin: 3mm 0 8mm; }
+
+        .title { text-align: center; font-weight: bold; font-size: 14pt; margin-bottom: 8mm; }
+
+        table { border-collapse: collapse; }
+        .meta td, .info td { vertical-align: top; padding: 1px 0; }
+        .meta { margin-bottom: 6mm; margin-left: 2mm; }
+        .meta td:first-child { width: 22mm; }
+        .meta td:nth-child(2) { width: 4mm; }
+
+        .info { width: 100%; margin: 2mm 0 6mm 2mm; }
+        .info td:first-child { width: 56mm; }
+        .info td:nth-child(2) { width: 6mm; }
+        .info td:last-child { text-align: justify; }
+
+        .team { width: 100%; margin: 2mm 0 6mm; }
+        .team th, .team td { border: 1px solid #000; padding: 2px 6px; }
+        .team th { font-weight: normal; text-align: center; }
+        .team td.no { width: 12mm; text-align: center; }
+        .team td.pos { width: 62mm; text-align: center; }
+
+        .sign { width: 100%; margin-top: 4mm; }
+        .sign td { width: 50%; vertical-align: top; }
+        .sign .space { height: 24mm; }
+        .sign .name { text-decoration: underline; }
+        .sign .right { text-align: left; padding-left: 40mm; }
+
+        .footer { position: absolute; left: 18mm; right: 18mm; bottom: 10mm; font-size: 10pt; }
+        .footer table { width: 100%; }
+        .footer td { border: 1px solid #000; padding: 1px 6px; white-space: nowrap; }
+
+        @media print {
+            body { background: #fff; }
+            .toolbar { display: none; }
+            .page { margin: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="toolbar">
+        <button type="button" onclick="window.print();">Print / Save as PDF</button>
+    </div>
+
+    <div class="page">
+
+        <!-- Letterhead -->
+        <div class="head">
+            <img class="logo" src="F:/Purchase Requisition/LIMSPTQualis/assets/img/logo.png" alt="Qualis" />
+            <div class="t1">LEMBAGA SERTIFIKASI SISTEM MANAJEMEN</div>
+            <div class="t2">PT QUALIS INDONESIA</div>
+            <div class="addr">Jl. Pajajaran No.17 Kel. Gandasari, Kec. Jatiuwung, Tangerang, Banten 15137</div>
+            <div class="addr">Phone: (021) 55652583 &ndash; 55652586 &nbsp;&nbsp; Fax.: (021) 55652489</div>
+        </div>
+        <hr class="rule" />
+
+        <div class="title">SURAT TUGAS TIM AUDIT</div>
+
+        <!-- Letter number -->
+        <table class="meta">
+            <tr><td>No. Surat</td><td>:</td><td>{{NoSurat}}</td></tr>
+            <tr><td>Tanggal</td><td>:</td><td>{{Tanggal}}</td></tr>
+            <tr><td>Perihal</td><td>:</td><td>Penugasan Tim Audit</td></tr>
+        </table>
+
+        <div>Sehubungan dengan pelaksanaan audit untuk proses Sertifikasi {{StandarAcuan}} untuk :</div>
+
+        <!-- Assignment details -->
+        <table class="info">
+            <tr><td>Nama Perusahaan</td><td>:</td><td>{{Company}}</td></tr>
+            <tr><td>Alamat Perusahaan</td><td>:</td><td>{{Address}}</td></tr>
+            <tr><td>No. Telepon</td><td>:</td><td>{{Telephone}}</td></tr>
+            <tr><td>Personel Penghubung</td><td>:</td><td>{{ContactPerson}}</td></tr>
+            <tr><td>Ruang Lingkup yang disertifikasi</td><td>:</td><td>{{Scope}}</td></tr>
+            <tr><td>Standar Acuan</td><td>:</td><td>{{StandarAcuan}}</td></tr>
+            <tr><td>Tipe Sertifikasi</td><td>:</td><td>{{TipeSertifikasi}}</td></tr>
+            <tr><td>Tanggal Penugasan</td><td>:</td><td>{{TanggalPenugasan}}</td></tr>
+            <tr><td>Alamat Audit</td><td>:</td><td>{{AuditAddress}}</td></tr>
+        </table>
+
+        <div>Dengan ini LSSM PT. Qualis Indonesia menugaskan :</div>
+
+        <!-- Team -->
+        <table class="team">
+            <tr><th>No</th><th>Nama</th><th>Posisi</th></tr>
+            {{TeamRows}}
+        </table>
+
+        <div>Demikian atas perhatian dan kerjasamanya diucapkan terima kasih.</div>
+
+        <!-- Signatures -->
+        <table class="sign">
+            <tr>
+                <td>
+                    Mengetahui<br />
+                    PT. Qualis Indonesia
+                    <div class="space"></div>
+                    <span class="name">( {{ManagerName}} )</span><br />
+                    {{ManagerTitle}}
+                </td>
+                <td class="right">
+                    Hormat Kami,
+                    <div class="space"></div>
+                    <span class="name">( {{OperasiName}} )</span><br />
+                    {{OperasiTitle}}
+                </td>
+            </tr>
+        </table>
+
+        <!-- Document footer -->
+        <div class="footer">
+            <table>
+                <tr>
+                    <td>No Dok : TSQ-LSM-FM-01.04</td>
+                    <td>Revisi : 00</td>
+                    <td>Tgl Efektif : 14 Agustus 2023</td>
+                    <td>Hal : Page 1 of 1</td>
+                </tr>
+            </table>
+        </div>
+
+    </div>
+
+</body>
+</html>

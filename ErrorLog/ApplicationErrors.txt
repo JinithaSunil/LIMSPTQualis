@@ -2411,3 +2411,136 @@ InnerException: System.FormatException: Input string was not in a correct format
    at System.Web.UI.WebControls.Button.RaisePostBackEvent(String eventArgument)
    at System.Web.UI.Page.ProcessRequestMain(Boolean includeStagesBeforeAsyncPoint, Boolean includeStagesAfterAsyncPoint)
 --------------------------------------------------
+Date: 10/22/2026 11:57:43 AM
+URL: http://localhost:41413/RequisitionPayments.aspx
+User: AccountsEmployee
+Error: Exception of type 'System.Web.HttpUnhandledException' was thrown.
+StackTrace:    at System.Web.UI.Page.HandleError(Exception e)
+   at System.Web.UI.Page.ProcessRequestMain(Boolean includeStagesBeforeAsyncPoint, Boolean includeStagesAfterAsyncPoint)
+   at System.Web.UI.Page.ProcessRequest(Boolean includeStagesBeforeAsyncPoint, Boolean includeStagesAfterAsyncPoint)
+   at System.Web.UI.Page.ProcessRequest()
+   at System.Web.UI.Page.ProcessRequest(HttpContext context)
+   at ASP.requisitionpayments_aspx.ProcessRequest(HttpContext context) in c:\Users\JUPITER3\AppData\Local\Temp\Temporary ASP.NET Files\vs\17c02d5e\1336ec9d\App_Web_requisitionpayments.aspx.cdcab7d2.gt8leuto.0.cs:line 0
+   at System.Web.HttpApplication.CallHandlerExecutionStep.System.Web.HttpApplication.IExecutionStep.Execute()
+   at System.Web.HttpApplication.<>c__DisplayClass285_0.<ExecuteStepImpl>b__0()
+   at System.Web.HttpApplication.ExecuteStepImpl(IExecutionStep step)
+   at System.Web.HttpApplication.ExecuteStep(IExecutionStep step, Boolean& completedSynchronously)
+InnerException: System.Data.SqlClient.SqlException (0x80131904): Invalid column name 'AmountDr'.
+Invalid column name 'AmountCr'.
+   at System.Data.SqlClient.SqlConnection.OnError(SqlException exception, Boolean breakConnection, Action`1 wrapCloseInAction)
+   at System.Data.SqlClient.TdsParser.ThrowExceptionAndWarning(TdsParserStateObject stateObj, Boolean callerHasConnectionLock, Boolean asyncClose)
+   at System.Data.SqlClient.TdsParser.TryRun(RunBehavior runBehavior, SqlCommand cmdHandler, SqlDataReader dataStream, BulkCopySimpleResultSet bulkCopyHandler, TdsParserStateObject stateObj, Boolean& dataReady)
+   at System.Data.SqlClient.SqlCommand.FinishExecuteReader(SqlDataReader ds, RunBehavior runBehavior, String resetOptionsString, Boolean isInternal, Boolean forDescribeParameterEncryption, Boolean shouldCacheForAlwaysEncrypted)
+   at System.Data.SqlClient.SqlCommand.RunExecuteReaderTds(CommandBehavior cmdBehavior, RunBehavior runBehavior, Boolean returnStream, Boolean async, Int32 timeout, Task& task, Boolean asyncWrite, Boolean inRetry, SqlDataReader ds, Boolean describeParameterEncryptionRequest)
+   at System.Data.SqlClient.SqlCommand.RunExecuteReader(CommandBehavior cmdBehavior, RunBehavior runBehavior, Boolean returnStream, String method, TaskCompletionSource`1 completion, Int32 timeout, Task& task, Boolean& usedCache, Boolean asyncWrite, Boolean inRetry)
+   at System.Data.SqlClient.SqlCommand.InternalExecuteNonQuery(TaskCompletionSource`1 completion, String methodName, Boolean sendToPipe, Int32 timeout, Boolean& usedCache, Boolean asyncWrite, Boolean inRetry)
+   at System.Data.SqlClient.SqlCommand.ExecuteNonQuery()
+   at LIMS.DAL.APModule.AddPayment(APModule obj, DataTable dt) in D:\Projects\LIMSPTQualis\DAL\APModule.cs:line 480
+   at LIMS.RequisitionPayments.btnSave_Click1(Object sender, EventArgs e) in D:\Projects\LIMSPTQualis\RequisitionPayments.aspx.cs:line 1212
+   at System.Web.UI.WebControls.Button.OnClick(EventArgs e)
+   at System.Web.UI.WebControls.Button.RaisePostBackEvent(String eventArgument)
+   at System.Web.UI.Page.ProcessRequestMain(Boolean includeStagesBeforeAsyncPoint, Boolean includeStagesAfterAsyncPoint)
+ClientConnectionId:601ea9b6-1a6f-4213-8374-0eeb0e12d9a2
+Error Number:207,State:1,Class:16
+--------------------------------------------------
+Date: 10/23/2026 11:19:01 AM
+URL: http://localhost:41413/RequisitionPayments.aspx
+User: AccountsEmployee
+Error: Exception of type 'System.Web.HttpUnhandledException' was thrown.
+StackTrace:    at System.Web.UI.Page.HandleError(Exception e)
+   at System.Web.UI.Page.ProcessRequestMain(Boolean includeStagesBeforeAsyncPoint, Boolean includeStagesAfterAsyncPoint)
+   at System.Web.UI.Page.ProcessRequest(Boolean includeStagesBeforeAsyncPoint, Boolean includeStagesAfterAsyncPoint)
+   at System.Web.UI.Page.ProcessRequest()
+   at System.Web.UI.Page.ProcessRequest(HttpContext context)
+   at ASP.requisitionpayments_aspx.ProcessRequest(HttpContext context) in c:\Users\JUPITER3\AppData\Local\Temp\Temporary ASP.NET Files\vs\17c02d5e\1336ec9d\App_Web_requisitionpayments.aspx.cdcab7d2.w-qn46vm.0.cs:line 0
+   at System.Web.HttpApplication.CallHandlerExecutionStep.System.Web.HttpApplication.IExecutionStep.Execute()
+   at System.Web.HttpApplication.<>c__DisplayClass285_0.<ExecuteStepImpl>b__0()
+   at System.Web.HttpApplication.ExecuteStepImpl(IExecutionStep step)
+   at System.Web.HttpApplication.ExecuteStep(IExecutionStep step, Boolean& completedSynchronously)
+InnerException: System.FormatException: Input string was not in a correct format.
+   at System.Number.StringToNumber(String str, NumberStyles options, NumberBuffer& number, NumberFormatInfo info, Boolean parseDecimal)
+   at System.Number.ParseDecimal(String value, NumberStyles options, NumberFormatInfo numfmt)
+   at System.Convert.ToDecimal(String value)
+   at LIMS.RequisitionPayments.chkPR_CheckedChanged(Object sender, EventArgs e) in D:\Projects\LIMSPTQualis\RequisitionPayments.aspx.cs:line 1627
+   at System.Web.UI.WebControls.CheckBox.OnCheckedChanged(EventArgs e)
+   at System.Web.UI.Page.RaiseChangedEvents()
+   at System.Web.UI.Page.ProcessRequestMain(Boolean includeStagesBeforeAsyncPoint, Boolean includeStagesAfterAsyncPoint)
+--------------------------------------------------
+Date: 10/26/2026 4:55:33 PM
+URL: http://localhost:41413/GenerateVendorQuotation.aspx?ID=205&type=31487
+User: nova.luciana@qualis-indonesia.com
+Error: Exception of type 'System.Web.HttpUnhandledException' was thrown.
+StackTrace:    at System.Web.UI.Page.HandleError(Exception e)
+   at System.Web.UI.Page.ProcessRequestMain(Boolean includeStagesBeforeAsyncPoint, Boolean includeStagesAfterAsyncPoint)
+   at System.Web.UI.Page.ProcessRequest(Boolean includeStagesBeforeAsyncPoint, Boolean includeStagesAfterAsyncPoint)
+   at System.Web.UI.Page.ProcessRequest()
+   at System.Web.UI.Page.ProcessRequest(HttpContext context)
+   at ASP.generatevendorquotation_aspx.ProcessRequest(HttpContext context) in c:\Users\JUPITER3\AppData\Local\Temp\Temporary ASP.NET Files\vs\17c02d5e\1336ec9d\App_Web_generatevendorquotation.aspx.cdcab7d2.arddcs7h.0.cs:line 0
+   at System.Web.HttpApplication.CallHandlerExecutionStep.System.Web.HttpApplication.IExecutionStep.Execute()
+   at System.Web.HttpApplication.<>c__DisplayClass285_0.<ExecuteStepImpl>b__0()
+   at System.Web.HttpApplication.ExecuteStepImpl(IExecutionStep step)
+   at System.Web.HttpApplication.ExecuteStep(IExecutionStep step, Boolean& completedSynchronously)
+InnerException: System.InvalidCastException: Object cannot be cast from DBNull to other types.
+   at System.DBNull.System.IConvertible.ToDecimal(IFormatProvider provider)
+   at LIMS.GenerateVendorQuotation.Page_Load(Object sender, EventArgs e) in D:\Projects\LIMSPTQualis\GenerateVendorQuotation.aspx.cs:line 296
+   at System.Web.UI.Control.OnLoad(EventArgs e)
+   at System.Web.UI.Control.LoadRecursive()
+   at System.Web.UI.Page.ProcessRequestMain(Boolean includeStagesBeforeAsyncPoint, Boolean includeStagesAfterAsyncPoint)
+--------------------------------------------------
+Date: 10/27/2026 2:19:47 PM
+URL: http://localhost:41413/TestReportMicro.aspx?s=0&c=941&t=382
+User: m_aripin@qualis-indonesia.com 
+Error: Exception of type 'System.Web.HttpUnhandledException' was thrown.
+StackTrace:    at System.Web.UI.Page.HandleError(Exception e)
+   at System.Web.UI.Page.ProcessRequestMain(Boolean includeStagesBeforeAsyncPoint, Boolean includeStagesAfterAsyncPoint)
+   at System.Web.UI.Page.ProcessRequest(Boolean includeStagesBeforeAsyncPoint, Boolean includeStagesAfterAsyncPoint)
+   at System.Web.UI.Page.ProcessRequest()
+   at System.Web.UI.Page.ProcessRequest(HttpContext context)
+   at ASP.testreportmicro_aspx.ProcessRequest(HttpContext context) in c:\Users\JUPITER3\AppData\Local\Temp\Temporary ASP.NET Files\vs\17c02d5e\1336ec9d\App_Web_testreportmicro.aspx.cdcab7d2.rwlu6kjl.0.cs:line 0
+   at System.Web.HttpApplication.CallHandlerExecutionStep.System.Web.HttpApplication.IExecutionStep.Execute()
+   at System.Web.HttpApplication.<>c__DisplayClass285_0.<ExecuteStepImpl>b__0()
+   at System.Web.HttpApplication.ExecuteStepImpl(IExecutionStep step)
+   at System.Web.HttpApplication.ExecuteStep(IExecutionStep step, Boolean& completedSynchronously)
+InnerException: System.NullReferenceException: Object reference not set to an instance of an object.
+   at LIMS.TestReportMicro.Page_Load(Object sender, EventArgs e)
+   at System.Web.UI.Control.OnLoad(EventArgs e)
+   at System.Web.UI.Control.LoadRecursive()
+   at System.Web.UI.Page.ProcessRequestMain(Boolean includeStagesBeforeAsyncPoint, Boolean includeStagesAfterAsyncPoint)
+--------------------------------------------------
+Date: 10/28/2026 12:23:38 PM
+URL: http://localhost:41413/FloatEnquiry.aspx
+User: nova.luciana@qualis-indonesia.com
+Error: Exception of type 'System.Web.HttpUnhandledException' was thrown.
+StackTrace:    at System.Web.UI.Page.HandleError(Exception e)
+   at System.Web.UI.Page.ProcessRequestMain(Boolean includeStagesBeforeAsyncPoint, Boolean includeStagesAfterAsyncPoint)
+   at System.Web.UI.Page.ProcessRequest(Boolean includeStagesBeforeAsyncPoint, Boolean includeStagesAfterAsyncPoint)
+   at System.Web.UI.Page.ProcessRequest()
+   at System.Web.UI.Page.ProcessRequest(HttpContext context)
+   at ASP.floatenquiry_aspx.ProcessRequest(HttpContext context) in c:\Users\JUPITER3\AppData\Local\Temp\Temporary ASP.NET Files\vs\17c02d5e\1336ec9d\App_Web_floatenquiry.aspx.cdcab7d2.vwjac-ns.0.cs:line 0
+   at System.Web.HttpApplication.CallHandlerExecutionStep.System.Web.HttpApplication.IExecutionStep.Execute()
+   at System.Web.HttpApplication.<>c__DisplayClass285_0.<ExecuteStepImpl>b__0()
+   at System.Web.HttpApplication.ExecuteStepImpl(IExecutionStep step)
+   at System.Web.HttpApplication.ExecuteStep(IExecutionStep step, Boolean& completedSynchronously)
+InnerException: System.Data.SqlClient.SqlException (0x80131904): Conversion failed when converting the nvarchar value 'NA' to data type int.
+   at System.Data.SqlClient.SqlConnection.OnError(SqlException exception, Boolean breakConnection, Action`1 wrapCloseInAction)
+   at System.Data.SqlClient.TdsParser.ThrowExceptionAndWarning(TdsParserStateObject stateObj, Boolean callerHasConnectionLock, Boolean asyncClose)
+   at System.Data.SqlClient.TdsParser.TryRun(RunBehavior runBehavior, SqlCommand cmdHandler, SqlDataReader dataStream, BulkCopySimpleResultSet bulkCopyHandler, TdsParserStateObject stateObj, Boolean& dataReady)
+   at System.Data.SqlClient.SqlDataReader.TryHasMoreRows(Boolean& moreRows)
+   at System.Data.SqlClient.SqlDataReader.TryReadInternal(Boolean setTimeout, Boolean& more)
+   at System.Data.SqlClient.SqlDataReader.Read()
+   at System.Data.Common.DataAdapter.FillLoadDataRow(SchemaMapping mapping)
+   at System.Data.Common.DataAdapter.FillFromReader(DataSet dataset, DataTable datatable, String srcTable, DataReaderContainer dataReader, Int32 startRecord, Int32 maxRecords, DataColumn parentChapterColumn, Object parentChapterValue)
+   at System.Data.Common.DataAdapter.Fill(DataTable[] dataTables, IDataReader dataReader, Int32 startRecord, Int32 maxRecords)
+   at System.Data.Common.DbDataAdapter.FillInternal(DataSet dataset, DataTable[] datatables, Int32 startRecord, Int32 maxRecords, String srcTable, IDbCommand command, CommandBehavior behavior)
+   at System.Data.Common.DbDataAdapter.Fill(DataTable[] dataTables, Int32 startRecord, Int32 maxRecords, IDbCommand command, CommandBehavior behavior)
+   at System.Data.Common.DbDataAdapter.Fill(DataTable dataTable)
+   at LIMS.DAL.CM.GetDataUsingQuery(String sQuery, List`1 parameters) in D:\Projects\LIMSPTQualis\DAL\CM.cs:line 7699
+   at LIMS.DAL.CM.GetDetailsForFloatEnquiries(Int32 StartIndex, Int32 PageSize, String PurchaseGroupID, String PurchaseSubGroupID, String DivisionID, Nullable`1 FromDate, Nullable`1 ToDate, String PRNumber) in D:\Projects\LIMSPTQualis\DAL\CM.cs:line 11831
+   at LIMS.FloatEnquiry.BindFilteredData(Int32 index) in D:\Projects\LIMSPTQualis\FloatEnquiry.aspx.cs:line 1322
+   at LIMS.FloatEnquiry.ddlDivision_SelectedIndexChanged(Object sender, EventArgs e) in D:\Projects\LIMSPTQualis\FloatEnquiry.aspx.cs:line 1348
+   at System.Web.UI.WebControls.ListControl.OnSelectedIndexChanged(EventArgs e)
+   at System.Web.UI.Page.RaiseChangedEvents()
+   at System.Web.UI.Page.ProcessRequestMain(Boolean includeStagesBeforeAsyncPoint, Boolean includeStagesAfterAsyncPoint)
+ClientConnectionId:f3ff8b32-29c2-4285-8678-28d7e2b9cea3
+Error Number:245,State:1,Class:16
+--------------------------------------------------

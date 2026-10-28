@@ -43,6 +43,24 @@ namespace LIMS.DAL
             }
            
         }
+        public static int ExecuteNonQuery(
+        CommandType commandType,
+        string commandText,
+        params SqlParameter[] commandParameters)
+        {
+            using (SqlConnection con = new SqlConnection(connStr))
+            using (SqlCommand cmd = new SqlCommand(commandText, con))
+            {
+                cmd.CommandType = commandType;
+
+                if (commandParameters != null)
+                    cmd.Parameters.AddRange(commandParameters);
+
+                con.Open();
+
+                return cmd.ExecuteNonQuery();
+            }
+        }
         public static int ExecuteInsertWithReturn(string sql, SqlParameter[] parameters)
         {
             using (SqlConnection conn = new SqlConnection(connStr))
@@ -168,6 +186,56 @@ namespace LIMS.DAL
             }
 
             return dt;
+        }
+        public static DataTable ExecuteDataTable(
+    CommandType commandType,
+    string commandText,
+    params SqlParameter[] commandParameters)
+        {
+            DataTable dt = new DataTable();
+
+            using (SqlConnection con = new SqlConnection(connStr))
+            using (SqlCommand cmd = new SqlCommand(commandText, con))
+            {
+                cmd.CommandType = commandType;
+
+                if (commandParameters != null && commandParameters.Length > 0)
+                {
+                    cmd.Parameters.AddRange(commandParameters);
+                }
+
+                using (SqlDataAdapter da = new SqlDataAdapter(cmd))
+                {
+                    da.Fill(dt);
+                }
+            }
+
+            return dt;
+        }
+        public static object ExecuteScalar(
+                CommandType commandType,
+                string commandText,
+                params SqlParameter[] commandParameters)
+        {
+            object result = null;
+
+            using (SqlConnection con = new SqlConnection(
+                ConfigurationManager.ConnectionStrings["ConnectionString"].ConnectionString))
+            {
+                using (SqlCommand cmd = new SqlCommand(commandText, con))
+                {
+                    cmd.CommandType = commandType;
+
+                    if (commandParameters != null)
+                        cmd.Parameters.AddRange(commandParameters);
+
+                    con.Open();
+
+                    result = cmd.ExecuteScalar();
+                }
+            }
+
+            return result;
         }
         public static DataSet ExecuteDataSet(
         CommandType commandType,

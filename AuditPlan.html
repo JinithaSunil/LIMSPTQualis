@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8" />
+    <title>Rencana Audit - {{PlanNo}}</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 8mm 15mm 16mm 15mm;
+            @bottom-center {
+                content: "No Dok : TSQ-LSM-FM-01.05  |  Revisi : 00  |  Tgl Efektif : 14 Agustus 2023  |  Hal : Page " counter(page) " of " counter(pages);
+                font-family: "Book Antiqua", Palatino, Georgia, serif;
+                font-size: 10pt;
+                border: 1px solid #000;
+                padding: 1px 8px;
+            }
+        }
+
+        * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+        body {
+            margin: 0;
+            background: #e5e5e5;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 12pt;
+            color: #000;
+        }
+
+        .toolbar { text-align: center; padding: 10px; }
+        .toolbar button { padding: 6px 18px; font-size: 14px; cursor: pointer; }
+
+        .sheet { width: 180mm; margin: 0 auto 20px; background: #fff; padding: 8mm 15mm 10mm; box-sizing: content-box; }
+
+        table.wrap { width: 100%; border-collapse: collapse; }
+        table.wrap > thead > tr > td, table.wrap > tbody > tr > td { padding: 0; border: 0; }
+
+        /* letterhead (repeats on every printed page) */
+        .head { position: relative; text-align: center; padding: 2mm 0 3mm; border-bottom: 4px double #777; margin-bottom: 7mm; }
+        .head .t1 { font-weight: bold; font-size: 19pt; }
+        .head .t2 { font-weight: bold; font-style: italic; font-size: 14pt; }
+        .head .logo { position: absolute; right: 4mm; top: 0; width: 24mm; }
+
+        /* info table */
+        table.info { width: 100%; border-collapse: collapse; margin: 0 4mm; width: calc(100% - 8mm); }
+        table.info td { border: 1px solid #000; padding: 0 4px; vertical-align: top; }
+        table.info td.l { width: 40mm; background: #d9d9d9; font-weight: bold; }
+        table.info td.np { padding: 0; }
+        table.tm { width: 100%; border-collapse: collapse; }
+        table.tm td { border: 0; border-right: 1px solid #000; padding: 2px 4px; width: 33.33%; }
+        table.tm td:last-child { border-right: 0; }
+        .sig { height: 22mm; }
+        .li { padding-left: 5mm; text-indent: -5mm; text-align: justify; }
+
+        h4.waktu { margin: 8mm 4mm 2mm; font-size: 11pt; }
+
+        /* total time table */
+        table.tt { border-collapse: collapse; width: calc(100% - 8mm); margin: 0 4mm; text-align: center; }
+        table.tt td { border: 1px solid #000; padding: 0 4px; }
+        table.tt td:first-child { text-align: left; }
+        table.tt tr.hd td { background: #d9d9d9; font-size: 10pt; }
+
+        .pb { page-break-before: always; break-before: page; }
+
+        /* schedule */
+        table.sch { width: 100%; border-collapse: collapse; margin-bottom: 7mm; font-size: 10.5pt; }
+        table.sch th { background: #d9d9d9; border: 1px solid #000; font-weight: normal; padding: 1px 4px; font-size: 11pt; }
+        table.sch td { border: 1px solid #000; padding: 1px 4px; vertical-align: top; }
+        table.sch td.dt { font-weight: bold; font-size: 11pt; }
+        table.sch td.c { text-align: center; }
+        table.sch td.brk { text-align: center; }
+        table.sch tr { page-break-inside: avoid; break-inside: avoid; }
+
+        .screen-foot { text-align: center; font-size: 10pt; margin-top: 8mm; }
+        .screen-foot span { border: 1px solid #000; padding: 1px 8px; }
+
+        @media print {
+            body { background: #fff; }
+            .toolbar, .screen-foot { display: none; }
+            .sheet { width: auto; margin: 0; padding: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="toolbar">
+        <button type="button" onclick="window.print();">Print / Save as PDF</button>
+    </div>
+
+    <div class="sheet">
+        <table class="wrap">
+            <thead>
+                <tr><td>
+                    <div class="head">
+                        <img class="logo"  src="F:/Purchase Requisition/LIMSPTQualis/assets/img/logo.png" alt="Qualis" />
+                        <div class="t1">RENCANA AUDIT</div>
+                        <div class="t2">(AUDIT PLAN)</div>
+                    </div>
+                </td></tr>
+            </thead>
+            <tbody>
+                <tr><td>
+
+                    <!-- ============ Plan information ============ -->
+                    <table class="info">
+                        <tr><td class="l">Klien</td><td>{{Klien}}</td></tr>
+                        <tr><td class="l">Lokasi</td><td>{{Lokasi}}</td></tr>
+                        <tr><td class="l">Lingkup Sertifikasi</td><td>{{LingkupSertifikasi}}</td></tr>
+                        <tr><td class="l">Kriteria Audit</td><td>{{KriteriaAudit}}</td></tr>
+                        <tr><td class="l">Tipe Audit</td><td>{{TipeAudit}}</td></tr>
+                        <tr><td class="l">Perwakilan Auditee</td><td>{{PerwakilanAuditee}}</td></tr>
+                        <tr><td class="l">Sasaran Audit</td><td>{{SasaranAudit}}</td></tr>
+                        <tr><td class="l">Bahasa yang digunakan</td><td>{{Bahasa}}</td></tr>
+                        <tr>
+                            <td class="l" rowspan="2">Tim Audit</td>
+                            <td class="np">
+                                <table class="tm"><tr>
+                                    <td>{{LeadCheck}} Lead Auditor<br /><br />({{LeadName}})</td>
+                                    <td>{{AuditorCheck}} Auditor<br /><br />({{AuditorName}})</td>
+                                    <td>{{ExpertCheck}} Tenaga Ahli<br /><br />({{ExpertName}})</td>
+                                </tr></table>
+                            </td>
+                        </tr>
+                        <tr><td>No Surat Tugas : {{NoSuratTugas}}</td></tr>
+                        <tr>
+                            <td class="l">Pembuatan Rencana Audit</td>
+                            <td>
+                                Tangerang, {{TanggalPlan}}
+                                <div class="sig"></div>
+                                ({{PreparedByName}})
+                            </td>
+                        </tr>
+                    </table>
+
+                    <h4 class="waktu">Waktu Audit Keseluruhan :</h4>
+                    {{TimeTable}}
+
+                    <!-- ============ Schedule ============ -->
+                    <div class="pb"></div>
+                    {{ScheduleTables}}
+
+                </td></tr>
+            </tbody>
+        </table>
+
+        <div class="screen-foot"><span>No Dok : TSQ-LSM-FM-01.05 &nbsp;|&nbsp; Revisi : 00 &nbsp;|&nbsp; Tgl Efektif : 14 Agustus 2023</span></div>
+    </div>
+
+</body>
+</html>

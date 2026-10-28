@@ -441,12 +441,11 @@ namespace LIMS.DAL
                         string updatePRSql = @"
                             UPDATE PaymentRequisitionmaster
                             SET
-                                AmountPaid =
-                                    ISNULL(AmountPaid, 0) + 90,
+                                AmountPaid = ISNULL(AmountPaid, 0),
 
                                 RequisitionStatus =
                                     CASE
-                                        WHEN ISNULL(AmountPaid, 0) + 90
+                                        WHEN ISNULL(AmountPaid, 0)
                                              >= ISNULL(TotalAmount, 0)
                                         THEN 1017
                                         ELSE RequisitionStatus

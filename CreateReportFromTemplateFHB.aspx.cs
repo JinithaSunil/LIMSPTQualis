@@ -695,10 +695,10 @@ namespace LIMS
             }
 
             int totalColumns = dt.Columns.Count - 2; // Exclude SubItems & SubSubItems
-            
+
             WTable table = new WTable(document);
             table.ResetCells(totalRows, totalColumns);
-            
+
             paragraph.OwnerTextBody.ChildEntities.Insert(
                 paragraph.OwnerTextBody.ChildEntities.IndexOf(paragraph) + 1,
                 table);
@@ -1022,7 +1022,7 @@ namespace LIMS
 
                     picture.Width = 70;
                     picture.Height = 70;
-                }              
+                }
             }
             catch (Exception ex)
             {
@@ -1243,7 +1243,10 @@ namespace LIMS
             }
         }
 
-        private void RequirementCreateTable2(WordDocument document, string placeholder, DataTable dt)
+        private void RequirementCreateTable2(
+            WordDocument document,
+            string placeholder,
+            DataTable dt)
         {
             try
             {
@@ -1258,85 +1261,136 @@ namespace LIMS
                 // Remove placeholder
                 textRange.Text = "";
 
-                var groups = dt.AsEnumerable()
-                               .GroupBy(r => r.Field<string>("TestParameter"));
+                // Columns displayed in the Word table
+                var visibleColumns = dt.Columns
+                    .Cast<DataColumn>()
+                    .Where(c =>
+                        !string.Equals(c.ColumnName.Trim(),
+                            "TestSubParameter",
+                            StringComparison.OrdinalIgnoreCase) &&
+                        !string.Equals(c.ColumnName.Trim(),
+                            "RequirementID",
+                            StringComparison.OrdinalIgnoreCase) &&
+                        !string.Equals(c.ColumnName.Trim(),
+                            "Requirement",
+                            StringComparison.OrdinalIgnoreCase))
+                    .ToList();
 
+                // Columns written after the first cell.
+                // The first cell contains TestParameter or TestSubParameter.
+                var valueColumns = visibleColumns
+                    .Where(c =>
+                        !string.Equals(c.ColumnName.Trim(),
+                            "TestParameter",
+                            StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+
+                var groups = dt.AsEnumerable()
+                    .GroupBy(r => r.Field<string>("TestParameter"))
+                    .ToList();
+
+                // Calculate required rows:
+                // 1 header row
+                // No sub-items: 1 data row per group
+                // With sub-items: 1 group title + all sub-item rows
                 int totalRows = 1;
 
                 foreach (var group in groups)
                 {
-                    if (group.Any(r => !string.IsNullOrEmpty(r.Field<string>("TestSubParameter"))))
-                        totalRows += group.Count() + 1;
-                    else
-                        totalRows++;
+                    bool hasSubItems = group.Any(r =>
+                        !string.IsNullOrWhiteSpace(
+                            r.Field<string>("TestSubParameter")));
+
+                    totalRows += hasSubItems
+                        ? group.Count() + 1
+                        : 1;
                 }
 
-                int numColumns = dt.Columns.Count - 3;
+                int numColumns = visibleColumns.Count;
 
-                WTable table = paragraph.OwnerTextBody.AddTable() as WTable;
+                // Create the table with the correct dimensions ONCE.
+                WTable table =
+                    paragraph.OwnerTextBody.AddTable() as WTable;
+
                 table.ResetCells(totalRows, numColumns);
 
-                //-----------------------------------------
-                // Header Row
-                //-----------------------------------------
+                // -----------------------------------------
+                // Header row
+                // -----------------------------------------
 
-                string requirementHeader = dt.Rows[0]["Requirement"].ToString();
+                string requirementHeader =
+                    dt.Columns.Contains("Requirement")
+                        ? dt.Rows[0]["Requirement"].ToString()
+                        : "Requirement";
 
-                int colIndex = 0;
-
-                foreach (DataColumn col in dt.Columns)
+                for (int colIndex = 0;
+                     colIndex < visibleColumns.Count;
+                     colIndex++)
                 {
-                    if (col.ColumnName == "TestSubParameter" ||
-                        col.ColumnName == "RequirementID" ||
-                        col.ColumnName == "Requirement")
-                        continue;
+                    DataColumn col = visibleColumns[colIndex];
 
                     string header = col.ColumnName;
 
-                    if (col.ColumnName == "Specification")
+                    if (string.Equals(
+                        col.ColumnName.Trim(),
+                        "Specification",
+                        StringComparison.OrdinalIgnoreCase))
+                    {
                         header = requirementHeader;
+                    }
 
-                    IWParagraph p = table[0, colIndex].AddParagraph();
-                    WTextRange tr = p.AppendText(header) as WTextRange;
+                    IWParagraph p =
+                        table[0, colIndex].AddParagraph();
+
+                    WTextRange tr =
+                        p.AppendText(header) as WTextRange;
+
                     tr.CharacterFormat.Bold = true;
-
-                    colIndex++;
                 }
 
-                //-----------------------------------------
-                // Data Rows
-                //-----------------------------------------
+                // -----------------------------------------
+                // Data rows
+                // -----------------------------------------
 
                 int currentRow = 1;
 
                 foreach (var group in groups)
                 {
-                    string mainItem = group.Key;
+                    string mainItem = group.Key ?? "";
 
                     bool hasSubItems = group.Any(r =>
-                        !string.IsNullOrEmpty(r.Field<string>("TestSubParameter")));
+                        !string.IsNullOrWhiteSpace(
+                            r.Field<string>("TestSubParameter")));
+
+                    // Safety check: ensure the row exists
+                    if (currentRow >= table.Rows.Count)
+                    {
+                        throw new InvalidOperationException(
+                            $"Row index {currentRow} exceeds " +
+                            $"table row count {table.Rows.Count}. " +
+                            $"Group: {mainItem}");
+                    }
 
                     if (!hasSubItems)
                     {
+                        // ---------------------------------
+                        // Group without sub-items
+                        // ---------------------------------
+
                         DataRow firstRow = group.First();
 
-                        table[currentRow, 0].AddParagraph().AppendText(mainItem);
+                        table[currentRow, 0]
+                            .AddParagraph()
+                            .AppendText(mainItem);
 
-                        colIndex = 1;
+                        int colIndex = 1;
 
-                        foreach (DataColumn col in dt.Columns)
+                        foreach (DataColumn col in valueColumns)
                         {
-                            if (col.ColumnName == "TestSubParameter" ||
-                                col.ColumnName == "RequirementID" ||
-                                col.ColumnName == "Requirement")
-                                continue;
-
-                            if (col.ColumnName == "TestParameter")
-                                continue;
-
-                            string value = firstRow[col] == DBNull.Value
-                                ? ""
-                                : firstRow[col].ToString();
+                            string value =
+                                firstRow[col] == DBNull.Value
+                                    ? ""
+                                    : firstRow[col].ToString();
 
                             if (value.Contains("^"))
                                 value = _cm.ReplaceSuperScript(value);
@@ -1352,45 +1406,50 @@ namespace LIMS
                     }
                     else
                     {
-                        //-------------------------------------
-                        // Main Group
-                        //-------------------------------------
+                        // ---------------------------------
+                        // Main group heading
+                        // ---------------------------------
 
                         WTextRange title =
                             table[currentRow, 0]
-                            .AddParagraph()
-                            .AppendText(mainItem + " :") as WTextRange;
+                                .AddParagraph()
+                                .AppendText(mainItem + " :")
+                            as WTextRange;
 
                         title.CharacterFormat.Bold = true;
 
                         currentRow++;
 
-                        //-------------------------------------
-                        // Sub Items
-                        //-------------------------------------
+                        // ---------------------------------
+                        // Sub-item rows
+                        // ---------------------------------
 
                         foreach (DataRow row in group)
                         {
+                            if (currentRow >= table.Rows.Count)
+                            {
+                                throw new InvalidOperationException(
+                                    $"Row index {currentRow} exceeds " +
+                                    $"table row count {table.Rows.Count}. " +
+                                    $"Sub-item: {row["TestSubParameter"]}");
+                            }
+
                             IWParagraph para =
                                 table[currentRow, 0].AddParagraph();
 
                             para.ParagraphFormat.LeftIndent = 10;
 
-                            para.AppendText("- " + row["TestSubParameter"]);
+                            para.AppendText(
+                                "- " + row["TestSubParameter"].ToString());
 
-                            colIndex = 1;
+                            int colIndex = 1;
 
-                            foreach (DataColumn col in dt.Columns)
+                            foreach (DataColumn col in valueColumns)
                             {
-                                if (col.ColumnName == "TestParameter" ||
-                                    col.ColumnName == "TestSubParameter" ||
-                                    col.ColumnName == "RequirementID" ||
-                                    col.ColumnName == "Requirement")
-                                    continue;
-
-                                string value = row[col] == DBNull.Value
-                                    ? ""
-                                    : row[col].ToString();
+                                string value =
+                                    row[col] == DBNull.Value
+                                        ? ""
+                                        : row[col].ToString();
 
                                 if (value.Contains("^"))
                                     value = _cm.ReplaceSuperScript(value);
@@ -1407,9 +1466,9 @@ namespace LIMS
                     }
                 }
 
-                //-----------------------------------------
+                // -----------------------------------------
                 // Formatting
-                //-----------------------------------------
+                // -----------------------------------------
 
                 table.TableFormat.IsAutoResized = true;
 
@@ -1417,16 +1476,242 @@ namespace LIMS
                 {
                     foreach (WTableCell cell in row.Cells)
                     {
-                        cell.CellFormat.Borders.BorderType = BorderStyle.Single;
+                        cell.CellFormat.Borders.BorderType =
+                            BorderStyle.Single;
                     }
                 }
             }
             catch (Exception ex)
             {
-                Console.WriteLine(ex.Message);
+                System.Diagnostics.Debug.WriteLine(ex.ToString());
                 throw;
             }
         }
+
+        //    private void RequirementCreateTable2(WordDocument document, string placeholder, DataTable dt)
+        //    {
+        //        try
+        //        {
+        //            TextSelection selection = document.Find(placeholder, false, true);
+
+        //            if (selection == null || dt == null || dt.Rows.Count == 0)
+        //                return;
+
+        //            WTextRange textRange = selection.GetAsOneRange();
+        //            WParagraph paragraph = textRange.OwnerParagraph;
+
+        //            // Remove placeholder
+        //            textRange.Text = "";
+
+        //            var groups = dt.AsEnumerable()
+        //                           .GroupBy(r => r.Field<string>("TestParameter"));
+
+        //            int totalRows = 1;
+
+        //            foreach (var group in groups)
+        //            {
+        //                if (group.Any(r => !string.IsNullOrEmpty(r.Field<string>("TestSubParameter"))))
+        //                    totalRows += group.Count() + 1;
+        //                else
+        //                    totalRows++;
+        //            }
+
+        //            int numColumns = dt.Columns.Count - 3;
+
+        //            WTable table = paragraph.OwnerTextBody.AddTable() as WTable;
+        //            table.ResetCells(totalRows, numColumns);
+
+        //            //-----------------------------------------
+        //            // Header Row
+        //            //-----------------------------------------
+
+        //            string requirementHeader = dt.Rows[0]["Requirement"].ToString();
+
+        //            int colIndex = 0;
+
+        //            // Count only the columns that should appear in the Word table
+        //            int visibleColumnCount = dt.Columns
+        //                .Cast<DataColumn>()
+        //                .Count(col =>
+        //                    col.ColumnName != "TestSubParameter" &&
+        //                    col.ColumnName != "RequirementID" &&
+        //                    col.ColumnName != "Requirement");
+
+        //            // Create or resize the table before adding headers
+        //            table.ResetCells(1, visibleColumnCount);
+
+        //            // Add headers
+
+        //            var visibleColumns = dt.Columns
+        //.Cast<DataColumn>()
+        //.Where(c =>
+        //    !string.Equals(c.ColumnName.Trim(), "TestSubParameter",
+        //        StringComparison.OrdinalIgnoreCase) &&
+        //    !string.Equals(c.ColumnName.Trim(), "RequirementID",
+        //        StringComparison.OrdinalIgnoreCase) &&
+        //    !string.Equals(c.ColumnName.Trim(), "Requirement",
+        //        StringComparison.OrdinalIgnoreCase))
+        //.ToList();
+
+        //            System.Diagnostics.Debug.WriteLine(
+        //                $"Visible columns: {visibleColumns.Count}");
+
+        //            for (colIndex = 0; colIndex < visibleColumns.Count; colIndex++)
+        //            {
+        //                DataColumn col = visibleColumns[colIndex];
+
+        //                string header = col.ColumnName;
+
+        //                if (string.Equals(col.ColumnName.Trim(), "Specification",
+        //                    StringComparison.OrdinalIgnoreCase))
+        //                {
+        //                    header = requirementHeader;
+        //                }
+
+        //                IWParagraph p = table[0, colIndex].AddParagraph();
+
+        //                WTextRange tr = p.AppendText(header) as WTextRange;
+        //                tr.CharacterFormat.Bold = true;
+        //            }
+        //            foreach (DataColumn col in dt.Columns)
+        //            {
+        //                System.Diagnostics.Debug.WriteLine(
+        //                    $"Column: {col.ColumnName}");
+        //            }
+
+        //            //-----------------------------------------
+        //            // Data Rows
+        //            //-----------------------------------------
+
+        //            int currentRow = 1;
+
+        //            foreach (var group in groups)
+        //            {
+        //                string mainItem = group.Key;
+
+        //                bool hasSubItems = group.Any(r =>
+        //                    !string.IsNullOrEmpty(r.Field<string>("TestSubParameter")));
+
+        //                if (!hasSubItems)
+        //                {
+        //                    DataRow firstRow = group.First();
+
+        //                    System.Diagnostics.Debug.WriteLine(
+        //                        $"Rows: {table.Rows.Count}, " +
+        //                        $"Cells in first row: {table.Rows[0].Cells.Count}, " +
+        //                        $"colIndex: {colIndex}, " +
+        //                        $"DataTable columns: {dt.Columns.Count}");
+
+        //                    table[currentRow, 0].AddParagraph().AppendText(mainItem);
+
+
+
+        //                    colIndex = 1;
+
+        //                    foreach (DataColumn col in dt.Columns)
+        //                    {
+        //                        if (col.ColumnName == "TestSubParameter" ||
+        //                            col.ColumnName == "RequirementID" ||
+        //                            col.ColumnName == "Requirement")
+        //                            continue;
+
+        //                        if (col.ColumnName == "TestParameter")
+        //                            continue;
+
+        //                        string value = firstRow[col] == DBNull.Value
+        //                            ? ""
+        //                            : firstRow[col].ToString();
+
+        //                        if (value.Contains("^"))
+        //                            value = _cm.ReplaceSuperScript(value);
+
+        //                        table[currentRow, colIndex]
+        //                            .AddParagraph()
+        //                            .AppendText(value);
+
+        //                        colIndex++;
+
+        //                    }
+
+        //                    currentRow++;
+        //                }
+        //                else
+        //                {
+        //                    //-------------------------------------
+        //                    // Main Group
+        //                    //-------------------------------------
+
+        //                    WTextRange title =
+        //                        table[currentRow, 0]
+        //                        .AddParagraph()
+        //                        .AppendText(mainItem + " :") as WTextRange;
+
+        //                    title.CharacterFormat.Bold = true;
+
+        //                    currentRow++;
+
+        //                    //-------------------------------------
+        //                    // Sub Items
+        //                    //-------------------------------------
+
+        //                    foreach (DataRow row in group)
+        //                    {
+        //                        IWParagraph para =
+        //                            table[currentRow, 0].AddParagraph();
+
+        //                        para.ParagraphFormat.LeftIndent = 10;
+
+        //                        para.AppendText("- " + row["TestSubParameter"]);
+
+        //                        colIndex = 1;
+
+        //                        foreach (DataColumn col in dt.Columns)
+        //                        {
+        //                            if (col.ColumnName == "TestParameter" ||
+        //                                col.ColumnName == "TestSubParameter" ||
+        //                                col.ColumnName == "RequirementID" ||
+        //                                col.ColumnName == "Requirement")
+        //                                continue;
+
+        //                            string value = row[col] == DBNull.Value
+        //                                ? ""
+        //                                : row[col].ToString();
+
+        //                            if (value.Contains("^"))
+        //                                value = _cm.ReplaceSuperScript(value);
+
+        //                            table[currentRow, colIndex]
+        //                                .AddParagraph()
+        //                                .AppendText(value);
+
+        //                            colIndex++;
+        //                        }
+
+        //                        currentRow++;
+        //                    }
+        //                }
+        //            }
+
+        //            //-----------------------------------------
+        //            // Formatting
+        //            //-----------------------------------------
+
+        //            table.TableFormat.IsAutoResized = true;
+
+        //            foreach (WTableRow row in table.Rows)
+        //            {
+        //                foreach (WTableCell cell in row.Cells)
+        //                {
+        //                    cell.CellFormat.Borders.BorderType = BorderStyle.Single;
+        //                }
+        //            }
+        //        }
+        //        catch (Exception ex)
+        //        {
+        //            Console.WriteLine(ex.Message);
+        //            throw;
+        //        }
+        //    }
 
         /* Static Table data */
         public void CreateNutritionalTable(WordDocument document, string placeholder)

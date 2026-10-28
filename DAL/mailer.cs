@@ -36,7 +36,7 @@ namespace LIMS.DAL
                 smtpClient.EnableSsl = true;
                 smtpClient.UseDefaultCredentials = true;
                 smtpClient.Credentials = new System.Net.NetworkCredential("jinitha.s@rni-solutions.com", "Jinitha@2022");
-                smtpClient.Send(mail);
+                //smtpClient.Send(mail);
                 HttpContext.Current.Session["Failed"] = "0";
 
             }
@@ -71,7 +71,7 @@ namespace LIMS.DAL
                     smtpClient.EnableSsl = true;
                     smtpClient.UseDefaultCredentials = true;
                     smtpClient.Credentials = new System.Net.NetworkCredential("jinitha.s@rni-solutions.com", "Jinitha@2022");
-                    smtpClient.Send(mail);
+                    //smtpClient.Send(mail);
                     HttpContext.Current.Session["Failed"] = "0";
 
                 }
@@ -118,7 +118,7 @@ namespace LIMS.DAL
                     smtpClient.EnableSsl = true;
                     smtpClient.UseDefaultCredentials = true;
                     smtpClient.Credentials = new System.Net.NetworkCredential("jinitha.s@rni-solutions.com", "Jinitha@2022");
-                    smtpClient.Send(mail);
+                    //smtpClient.Send(mail);
                     HttpContext.Current.Session["Failed"] = "0";
 
                 }

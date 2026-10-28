@@ -50,7 +50,7 @@ namespace LIMS
             ddlPurchaseSubGroup.DataTextField = "PurchaseSubGroupName";
             ddlPurchaseSubGroup.DataValueField = "PurchaseSubGroupID";
             ddlPurchaseSubGroup.DataBind();
-            ddlPurchaseSubGroup.Items.Insert(0, new ListItem("Select Sub Group", "NA"));
+            ddlPurchaseSubGroup.Items.Insert(0, new ListItem("Select Sub Group", ""));
         }
         private void BindPurchaseGroup()
         {
@@ -61,7 +61,7 @@ namespace LIMS
                 ddlPurchaseGroup.DataTextField = "PurchaseGroupName";
                 ddlPurchaseGroup.DataValueField = "PurchaseGroupID";
                 ddlPurchaseGroup.DataBind();
-                ddlPurchaseGroup.Items.Insert(0, new ListItem("Select Purchase Group", "NA"));
+                ddlPurchaseGroup.Items.Insert(0, new ListItem("Select Purchase Group", ""));
 
             }
         }

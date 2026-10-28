@@ -5622,6 +5622,14 @@ namespace LIMS.DAL
             dt = GetDataUsingQuery(sQuery);
             return dt;
         }
+        public DataTable getEnquiryCompanies()
+        {
+            sQuery = @"select distinct c.CustomerMasterID,CompanyName from companydetails c
+                            inner join customerinquiry ci on ci.customermasterid=c.CustomerMasterID
+                            order by CompanyName asc";
+            dt = GetDataUsingQuery(sQuery);
+            return dt;
+        }
         public int checkCustomerUIDExists(int CustomerUID)
         {
             string ErrMsg = string.Empty;
@@ -7348,10 +7356,10 @@ CustomerUID,departmentname,firstname + ' ' + lastname as CustomerName,ReportName
         public DataTable getSignatoryDepartment(string SignatoryID)
         {
             DataTable dt = new DataTable();
-            string sQuery = @"select ed.departmentid,ed.EmployeeDepartmentName,a.* from authorizedsignatory a
-                                    inner join Employees e on e.EmployeeID=a.EmployeeID 
-                                    inner join employeedepartment ed on ed.EmployeeDepartmentID = e.DepartmentID
-                                    where AuthorizedSignatoryStatus =1 and a.EmployeeID = " + SignatoryID;
+            string sQuery = @"select ed.departmentid,ed.EmployeeDepartmentName,ID,EmployeeID,EmployeeName as AuthorizedSignatoryName
+                                from Employees e
+                                inner join employeedepartment ed on ed.EmployeeDepartmentID = e.DepartmentID
+                                where Signatory =1 and e.ID = " + SignatoryID;
             dt = GetDataUsingQuery(sQuery);
             return dt;
         }
@@ -25501,6 +25509,258 @@ VALUES
                          INNER JOIN ReportList r ON r.ReportID = csd.ReportID
                          INNER JOIN InquiryStatus st ON st.InquiryStatusId = csd.samplestatus
                          WHERE sd.ID = " + SampleId;
+            dt = GetDataUsingQuery(sQuery);
+            return dt;
+        }
+        public DataTable GetEnquiriesFromDatabase()
+        {
+            DataTable dt = new DataTable();
+
+            string connectionString =
+                ConfigurationManager.ConnectionStrings["CM"]
+                                    .ConnectionString;
+            string sql = @"SELECT
+                            ci.InquiryID AS EnquiryID,
+                            'R/' + CAST(ci.RequestNo AS VARCHAR(30)) AS EnquiryNo,
+
+                            cd.CustomerMasterID,
+                            cd.CompanyName AS CustomerName,
+
+                            ci.Created AS EnquiryDate,
+
+                            q.QuotationMasterid,
+                            q.QuotationDate,
+                            q.GrandTotal AS TotalAmount,
+
+                            s.SampleDate,
+                            t.TestingDate,
+                            r.ReviewedDate,
+
+                            CAST(NULL AS DATETIME) AS AcceptedDate,
+
+                            CASE
+                                WHEN r.ReviewedDate IS NOT NULL THEN 5
+                                WHEN t.TestingDate IS NOT NULL THEN 4
+                                WHEN s.SampleDate IS NOT NULL THEN 3
+                                WHEN q.QuotationDate IS NOT NULL THEN 2
+                                ELSE 1
+                            END AS CurrentStage,
+
+                            CAST(0 AS BIT) AS Rejected,
+                            CAST(NULL AS VARCHAR(50)) AS ReportNo,
+
+                            CASE
+                                WHEN r.ReviewedDate IS NOT NULL THEN 'Reviewed'
+                                WHEN t.TestingDate IS NOT NULL THEN 'In Testing'
+                                WHEN s.SampleDate IS NOT NULL THEN 'Samples Received'
+                                WHEN q.QuotationDate IS NOT NULL THEN 'Awaiting Samples'
+                                ELSE 'Awaiting Quotation'
+                            END AS ReportStatus,
+
+                            ISNULL(i.InvoiceStatus, 'Pending') AS InvoiceStatus,
+
+                            CASE
+                                WHEN pt.PaymentTermName IN (
+                                    'Advance',
+                                    'Cash Before Delivery (CBD)',
+                                    'Partial Payment / Payment in Stages'
+                                ) THEN 1
+                                WHEN CAST(NULL AS DATETIME) IS NOT NULL THEN 1
+                                ELSE 0
+                            END AS CanGenerateInvoice
+
+                        FROM CustomerInquiry ci
+
+                        LEFT JOIN CompanyDetails cd
+                            ON cd.CustomerMasterID = ci.CustomerMasterID
+
+                      OUTER APPLY
+                            (
+                                SELECT TOP 1
+                                    qm.QuotationMasterID,
+                                    qm.QuotationDate,
+                                    qm.GrandTotal,
+                                    qm.PaymentTermID
+                                FROM QuotationMaster qm
+                                WHERE qm.EnquiryID = ci.InquiryID
+                                ORDER BY
+                                    qm.QuotationDate DESC,
+                                    qm.QuotationMasterID DESC
+                            ) q
+
+                        LEFT JOIN PaymentTerms pt
+                            ON pt.PaymentTermID = q.PaymentTermID
+
+                        OUTER APPLY
+                        (
+                            SELECT MIN(sd.Created) AS SampleDate
+                            FROM CRFCloneList c
+                            INNER JOIN SampleDetails sd
+                                ON sd.ID = c.SampleID
+                            WHERE c.EnquiryID = ci.InquiryID
+                        ) s
+
+                        OUTER APPLY
+                        (
+                            SELECT MIN(tr.AnalysisCompletionDate) AS TestingDate
+                            FROM CRFCloneList c
+                            INNER JOIN TestResults tr
+                                ON tr.SampleID = c.SampleID
+                            WHERE c.EnquiryID = ci.InquiryID
+                        ) t
+
+                        OUTER APPLY
+                        (
+                            SELECT MIN(trd.IssueDate) AS ReviewedDate
+                            FROM CRFCloneList c
+                            INNER JOIN TestResultDetails trd
+                                ON trd.SampleID = c.SampleID
+                            WHERE c.EnquiryID = ci.InquiryID
+                        ) r
+
+                        OUTER APPLY
+                        (
+                            SELECT
+                                CASE
+                                    WHEN COUNT(*) > 0 THEN 'Invoiced'
+                                    ELSE 'Pending'
+                                END AS InvoiceStatus
+                            FROM Invoices inv
+                            INNER JOIN QuotationMaster qm
+                                ON qm.QuotationMasterID = inv.QuotationID
+                            WHERE qm.EnquiryID = ci.InquiryID
+                        ) i
+
+                        ORDER BY ci.Created DESC;";
+//            string sql = @"SELECT
+//    ci.InquiryID AS EnquiryID,
+//    'R/' + RequestNo AS EnquiryNo,
+
+            //    cd.CustomerMasterID,
+            //    cd.CompanyName AS CustomerName,
+
+            //    ci.Created AS EnquiryDate,
+
+            //    q.QuotationDate,
+            //    q.GrandTotal AS TotalAmount,
+
+            //    s.SampleDate,
+            //    t.TestingDate,
+            //    r.ReviewedDate,
+
+            //    CAST(NULL AS DATETIME) AS AcceptedDate,
+
+            //    CASE
+            //        WHEN r.ReviewedDate IS NOT NULL THEN 5
+            //        WHEN t.TestingDate IS NOT NULL THEN 4
+            //        WHEN s.SampleDate IS NOT NULL THEN 3
+            //        WHEN q.QuotationDate IS NOT NULL THEN 2
+            //        ELSE 1
+            //    END AS CurrentStage,
+
+            //    CAST(0 AS BIT) AS Rejected,
+
+            //    CAST(NULL AS VARCHAR(50)) AS ReportNo,
+
+            //    CASE
+            //    WHEN r.ReviewedDate IS NOT NULL THEN 'Reviewed'
+            //    WHEN t.TestingDate IS NOT NULL THEN 'In Testing'
+            //    WHEN s.SampleDate IS NOT NULL THEN 'Samples Received'
+            //    WHEN q.QuotationDate IS NOT NULL THEN 'Awaiting Samples'
+            //    ELSE 'Awaiting Quotation'
+            //END AS ReportStatus,
+
+            //    ISNULL(i.InvoiceStatus, 'Pending') AS InvoiceStatus,
+            //CASE
+            //    WHEN pt.PaymentTermName IN (
+            //        'Advance',
+            //        'Cash Before Delivery (CBD)',
+            //        'Partial Payment / Payment in Stages'
+            //    )
+            //        THEN 1
+
+            //    WHEN s.AcceptedDate IS NOT NULL
+            //        THEN 1
+
+            //    ELSE 0
+            //END AS CanGenerateInvoice
+
+            //FROM CustomerInquiry ci
+
+            //LEFT JOIN CompanyDetails cd
+            //    ON cd.CustomerMasterID = ci.CustomerMasterID
+
+            //OUTER APPLY
+            //(
+            //    SELECT
+            //        MAX(qm.QuotationDate) AS QuotationDate,
+            //        SUM(qm.GrandTotal) AS GrandTotal
+            //    FROM QuotationMaster qm
+            //    WHERE qm.EnquiryID = ci.InquiryID
+            //) q
+
+            //OUTER APPLY
+            //(
+            //    SELECT MIN(sd.Created) AS SampleDate
+            //    FROM CRFCloneList c
+            //    INNER JOIN SampleDetails sd
+            //        ON sd.ID = c.SampleID
+            //    WHERE c.EnquiryID = ci.InquiryID
+            //) s
+
+            //OUTER APPLY
+            //(
+            //    SELECT MIN(tr.AnalysisCompletionDate) AS TestingDate
+            //    FROM CRFCloneList c
+            //    INNER JOIN TestResults tr
+            //        ON tr.SampleID = c.SampleID
+            //    WHERE c.EnquiryID = ci.InquiryID
+            //) t
+
+            //OUTER APPLY
+            //(
+            //    SELECT MIN(trd.IssueDate) AS ReviewedDate
+            //    FROM CRFCloneList c
+            //    INNER JOIN TestResultDetails trd
+            //        ON trd.SampleID = c.SampleID
+            //    WHERE c.EnquiryID = ci.InquiryID
+            //) r
+
+            //OUTER APPLY
+            //(
+            //    SELECT
+            //        CASE
+            //            WHEN COUNT(*) > 0 THEN 'Invoiced'
+            //            ELSE 'Pending'
+            //        END AS InvoiceStatus
+            //    FROM Invoices inv
+            //    INNER JOIN QuotationMaster qm
+            //        ON qm.QuotationMasterID = inv.QuotationID
+            //    WHERE qm.EnquiryID = ci.InquiryID
+            //) i
+
+            //ORDER BY ci.Created DESC;";
+
+            using (SqlConnection con = new SqlConnection(connectionString))
+            using (SqlCommand cmd = new SqlCommand(sql, con))
+            using (SqlDataAdapter da = new SqlDataAdapter(cmd))
+            {
+                da.Fill(dt);
+            }
+
+            return dt;
+        }
+        public DataTable getCustomerQuotation(string CustomerMasterID)
+        {
+            DataTable dt = new DataTable();
+            string sQuery = @"select * from QuotationMaster where CustomerMasterID='" + CustomerMasterID + "'";
+            dt = GetDataUsingQuery(sQuery);
+            return dt;
+        }
+        public DataTable getCustomerAgreement(string CustomerMasterID)
+        {
+            DataTable dt = new DataTable();
+            string sQuery = @"select * from Agreement where CustomerMasterID='" + CustomerMasterID + "'";
             dt = GetDataUsingQuery(sQuery);
             return dt;
         }

@@ -68,13 +68,15 @@
                                                 </asp:TemplateField>     
                                                 <asp:TemplateField HeaderText="Report">
                                                     <ItemTemplate>   
-                                                        <asp:HyperLink ID="hypReport" runat="server" Target="_blank" NavigateUrl='<%# "~/TestReport/TestReport-" + Eval("TestResultID") + Eval("sampleID") + ".htm" %>' Visible="false">- Test Report</asp:HyperLink><br />
-                                                       <asp:HyperLink ID="hypTestResultsNN" runat="server" Text="- Test Report(Non NABL)" NavigateUrl='<%# "~/TestReport/TestReport-" + Eval("TestResultID") + Eval("sampleID") + "_NN.htm" %>' Target="_blank" Visible="false"></asp:HyperLink>
+                                                        <asp:HyperLink ID="hypReport" runat="server" Target="_blank" NavigateUrl='<%# "~/TestReport/TestReport-" + Eval("sampleID") + ".pdf" %>' Visible="false">- Test Report</asp:HyperLink><br />
+                                                       <asp:HyperLink ID="hypTestResultsNN" runat="server" Text="- Test Report(Non NABL)" NavigateUrl='<%# "~/TestReport/TestReport-" + Eval("sampleID") + "_NN.pdf" %>' Target="_blank" Visible="false"></asp:HyperLink>
                                                     </ItemTemplate>
                                                 </asp:TemplateField>     
                                                 <asp:TemplateField HeaderText="Review">
                                                     <ItemTemplate> 
-                                                        <asp:Button id="btnAccept"  Visible='<%# Eval("StatusName").ToString() == "Test Report Submitted for Review" ? true : false %>' CommandArgument='<%# DataBinder.Eval(Container, "RowIndex") %>' Text="Review" CommandName="Accept" runat="server" class="btn btn-success btn-xs" Height="30px" />                                                        
+                                                        <asp:Button id="btnAccept"  Visible='<%# Eval("StatusName").ToString() == "Test Report Submitted for Review" ? true : false %>' CommandArgument='<%# DataBinder.Eval(Container, "RowIndex") %>' Text="Accept" CommandName="Accept" runat="server" class="btn btn-success btn-xs" Height="30px" />                                                        
+                                                        &nbsp;
+                                                         <asp:Button id="btnReject"  Visible='<%# Eval("StatusName").ToString() == "Test Report Submitted for Review" ? true : false %>' CommandArgument='<%# DataBinder.Eval(Container, "RowIndex") %>' Text="Reject" CommandName="Reject" runat="server" class="btn btn-danger btn-xs" Height="30px" />                                                        
                                                     </ItemTemplate>
                                                 </asp:TemplateField>  
                                                 <asp:TemplateField>

@@ -171,11 +171,14 @@
                                         <div class="card1"><a href="Receipts.aspx" target="_blank"><i class="fa fa-cash-register"></i>Receipts</a></div>
                                         <div class="card1"><a href="CustomerList.aspx" target="_blank"><i class="fa fa-users"></i>Customer List</a></div>
                                         <div class="card1"><a href="CustomerLedgerReport.aspx" target="_blank"><i class="fa fa-file"></i>Customer Ledger</a></div>
-                                    </div>
+                                    </div><br />
+                                      <div class="grid4">
+                                           <div class="card1"><a href="enquiryprogressTracker.aspx" target="_blank"><i class="fa fa-file"></i>Request Tracker</a></div>
+                                          </div>
                                     <br />
 
-                                </div>
-                                <br />
+    </div>
+    <br />
                             </div>
                             <div class="card" style="padding: 10px">
                                 <br />
