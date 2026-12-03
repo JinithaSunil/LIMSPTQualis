@@ -16,7 +16,15 @@ namespace LIMS.BLL
         public DataTable GetStage1ReportDetails(int reportID) { return dal.GetStage1ReportDetails(reportID); }
 
         public DataTable GetAuditors() { return dal.GetAuditors(); }
+        public DataTable GetApplication(int applicationId) { return dal.GetApplication(applicationId); }
 
+        public DataTable GetCustomerByEnquiry(int enquiryId) { return dal.GetCustomerByEnquiry(enquiryId); }
+
+        public int GetAssignmentIdByApplication(int applicationId, int stage)
+        {
+            DataTable dt = dal.GetAssignmentIdByApplication(applicationId, stage);
+            return dt.Rows.Count == 0 ? 0 : Convert.ToInt32(dt.Rows[0][0]);
+        }
         public string GenerateAssignmentNo(DateTime assignmentDate)
         {
             return dal.GenerateAssignmentNo(assignmentDate);
@@ -25,7 +33,7 @@ namespace LIMS.BLL
         /// <summary>Validates and saves. Throws ApplicationException with a user-friendly message.</summary>
         public int Save(LSSM_AuditAssignment_Class obj)
         {
-            if (obj.AuditStage != 1 && obj.AuditStage != 2)
+            if (obj.AuditStage != 1 && obj.AuditStage != 2 && obj.AuditStage != 6)
                 throw new ApplicationException("Invalid audit stage.");
 
             if (obj.AuditEndDate < obj.AuditStartDate)
@@ -79,6 +87,10 @@ namespace LIMS.BLL
         {
             if (stage == 1)
                 return (certificationType == "Initial" ? "Sertifikasi Awal" : certificationType) + " – Stage 1";
+            if (stage == 6)
+                return certificationType == "Surveillance + Scope Extension"
+                    ? "Survailen dan Perluasan Ruang Lingkup"
+                    : "Survailen";
             return "Stage 2";
         }
 

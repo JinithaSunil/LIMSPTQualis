@@ -346,11 +346,18 @@ namespace LIMS
                 lblMessage.ForeColor = System.Drawing.Color.Green;
                 lblMessage.Text = "Inspection Plan saved successfully. Opening report...";
 
-                ClearForm();
-
                 string reportUrl = ResolveUrl("~/GenerateInspectionPlan.aspx?ID=" + newInspectionPlanID);
-                string script = $"setTimeout(function() {{ window.open('{reportUrl}', '_blank'); }}, 1000);";
-                ClientScript.RegisterStartupScript(this.GetType(), "openReport", script, true);
+                string script = "window.open('" + reportUrl + "', '_blank');";
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "openReport", script, true);
+
+                try
+                {
+                    ClearForm();
+                }
+                catch (Exception Ex)
+                {
+                    
+                }
             }
             catch (Exception ex)
             {

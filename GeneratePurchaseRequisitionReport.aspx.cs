@@ -56,6 +56,7 @@ namespace LIMS
                             <td style='border-top:1px solid !important;border-bottom:1px solid !important;width: 5%; text-align: center;'>No.</td>
                             <td style='border-top:1px solid !important;border-bottom:1px solid !important;width: 30%; text-align: center;'>Item Name</td>
                             <td style='border-top:1px solid !important;border-bottom:1px solid !important;width: 10%; text-align: center;'>Qty</td>
+                            <td style='border-top:1px solid !important;border-bottom:1px solid !important;width: 10%; text-align: center;'>Unit</td>
                             <td style='border-top:1px solid !important;border-bottom:1px solid !important;width: 10%; text-align: center;'>Required On</td>
                             <td style='border-top:1px solid !important;border-bottom:1px solid !important;width: 10%; text-align: center;'>Purpose</td>
                             <td style='border-top:1px solid !important;border-bottom:1px solid !important;width: 10%; text-align: center;'>Remarks</td>
@@ -92,10 +93,14 @@ namespace LIMS
                         {
                             sb.Append("<tr>");
                         }
+                        decimal qty = Convert.ToDecimal(dr["Quantity"]);
+                        string quantity = qty == 0 ? "" : qty.ToString("0.##");
+                        string UOMName = dr["UOMName"].ToString();
                         sb.Append($@"
                         <td style='text-align:center'>" + count + "</td>" +
                                   @"<td>" + dr["ItemName"].ToString() + "</td>" +
-                                  @"<td style='text-align:center'>" + dr["Quantity"].ToString() + "</td>" +
+                                  @"<td style='text-align:center'>" + quantity + "</td>" +
+                                  @"<td style='text-align:center'>" + UOMName + "</td>" +
                                   @"<td style='text-align:center'>" + Convert.ToDateTime(dr["RequiredOn"]).ToString("dd-MM-yyyy") + "</td>" +
                                   @"<td style='text-align:center'>" + dr["Purpose"].ToString() + "</td>" +
                                   @"<td style='text-align:center'>" + dr["Remarks"].ToString() + "</td>" +
@@ -210,6 +215,7 @@ namespace LIMS
                                     ApprovedDate = Convert.ToDateTime(dtApproval.Rows[0]["ApprovedDate"]).ToString("dd-MM-yyyy HH:mm");
                                     // if (dtApproval.Rows[0]["DigiSign"].ToString() != "")
                                     string signature = _cm.GetSignature(userId, "PR");
+                                    if(signature== "~/Images/no-signature.png") { signature = ""; }
 
                                     if (!string.IsNullOrEmpty(signature))
                                     {
@@ -241,8 +247,8 @@ namespace LIMS
 
                     sbApproval.Append(@"<table class='tab1' width='100%' style='font-size:10px;'>
                     <tr>
-                    <td style='width:25%; text-align:center'>Dibuat Oleh</td>
                     <td style='width:25%; text-align:center'>Mengetahui</td>
+                    <td style='width:25%; text-align:center'>Disetujui Oleh</td>
                     <td style='width:25%; text-align:center'>Disetujui Oleh</td>
                     <td style='width:25%; text-align:center'>Disetujui Oleh</td>
                     </tr>

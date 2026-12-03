@@ -220,11 +220,11 @@
 
                 <br />
 
-                <div class="text-right">
-                    <asp:Button ID="btnSave" runat="server" Text="Save Draft" CssClass="btn btn-default" OnClick="btnSave_Click" />
-                    <asp:Button ID="btnApprove" runat="server" Text="Approve Plan" CssClass="btn btn-primary" OnClick="btnApprove_Click" />
+                <div class="text-center">
+                    <asp:Button ID="btnSave" runat="server" Text="Save" CssClass="btn btn-primary" OnClick="btnSave_Click" />
+<%--                    <asp:Button ID="btnApprove" runat="server" Text="Approve Plan" CssClass="btn btn-primary" OnClick="btnApprove_Click" />--%>
                     <asp:Button ID="btnGenerate" runat="server" Text="Generate Audit Plan" CssClass="btn btn-success" OnClick="btnGenerate_Click" />
-                    <asp:Button ID="btnNext" runat="server" Text="Next >>" CssClass="btn btn-warning" OnClick="btnNext_Click" />
+<%--                    <asp:Button ID="btnNext" runat="server" Text="Next >>" CssClass="btn btn-warning" OnClick="btnNext_Click" />--%>
                 </div>
 
             </div>

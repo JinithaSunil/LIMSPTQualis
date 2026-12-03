@@ -34,6 +34,10 @@ namespace LIMS.DAL
             public decimal TotalAmount { get; set; }
             public decimal PaidAmount { get; set; }
             public decimal BalanceAmount { get; set; }
+            public string COAAccountCode { get; set; }
+            public int QuotationID { get; set; }
+            public string QuotationNo { get; set; }
+            public DateTime QuotationDate { get; set; }
         }
         string cs = ConfigurationManager.ConnectionStrings["CM"].ConnectionString;
         int _CustomerID; public int CustomerID { get { return _CustomerID; } set { _CustomerID = value; } }
@@ -46,6 +50,9 @@ namespace LIMS.DAL
         string _InvoiceARID; public string InvoiceARID { get { return _InvoiceARID; } set { _InvoiceARID = value; } }
         string _InvoiceID; public string InvoiceID { get { return _InvoiceID; } set { _InvoiceID = value; } }
         string _QuotationID; public string QuotationID { get { return _QuotationID; } set { _QuotationID = value; } }
+        int _AdvanceID; public int AdvanceID { get { return _AdvanceID; } set { _AdvanceID = value; } }
+        public string _ProformaInvoiceID; public string ProformaInvoiceID { get { return _ProformaInvoiceID; } set { _ProformaInvoiceID = value; } }
+        public string _ProformaInvoiceNumber; public string ProformaInvoiceNumber { get { return _ProformaInvoiceNumber; } set { _ProformaInvoiceNumber = value; } }
         decimal _AmountPaid; public decimal AmountPaid { get { return _AmountPaid; } set { _AmountPaid = value; } }
         string _Status; public string Status { get { return _Status; } set { _Status = value; } }
         int _PayerId; public int PayerId { get { return _PayerId; } set { _PayerId = value; } }
@@ -109,7 +116,20 @@ namespace LIMS.DAL
                                 inner join CompanyDetails c on c.CustomerMasterId = i.CompanyID
                                 where AmountPaid >= TotalAmount order by CompanyName asc";
                     break;
-                case "3"://UnInvoiced
+                case "3": // UnInvoiced
+                    sQuery = @"
+                              SELECT distinct
+                                    c.CustomerMasterId,
+                                    c.CompanyName,QuotationMasterID, QuotationNumber
+                                FROM CompanyDetails c
+                                inner join QuotationMaster q on q.CustomerMasterID = c.CustomerMasterId
+                                WHERE NOT EXISTS
+                                (
+                                    SELECT 1
+                                    FROM Invoices i
+                                    WHERE i.CompanyID = c.CustomerMasterId
+                                )
+                                ORDER BY c.CompanyName ASC";
                     break;
                 default:
                     break;
@@ -216,26 +236,63 @@ namespace LIMS.DAL
                     break;
                 case "3"://UnInvoiced
                     sQuery = @"SELECT
-                                i.InvoiceID as InvoiceARId,i.InvoiceID,i.InvoiceNumber,
-                                i.CompanyID as CustomerId,CompanyName,
-                                SUM(i.TotalAmount) AS TotalAmount,
-                                ISNULL(ir.AmountPaid, 0) AS AmountPaid,
-                                SUM(i.TotalAmount) - ISNULL(ir.AmountPaid, 0) AS BalanceAmount
-                            FROM InvoiceAR ir
-                            CROSS APPLY STRING_SPLIT(ir.InvoiceID, ',') s
-                            RIGHT JOIN Invoices i 
-                                ON i.InvoiceID = CAST(s.value AS INT)
-                            INNER JOIN CompanyDetails c 
-                                ON c.CustomerMasterID = i.CompanyID
-                            INNER JOIN QuotationMaster q 
-                                ON q.QuotationMasterID = i.QuotationID
-                            INNER JOIN CustomerInquiry ci 
-                                ON ci.InquiryID = q.EnquiryID
-							WHERE ir.InvoiceARId is null
-                            GROUP BY InvoiceARId,
-                                i.InvoiceID,i.InvoiceNumber,CompanyName,
-                                i.CompanyID,
-                                ir.AmountPaid";
+                            cd.CompanyName AS CustomerName,
+                            qm.QuotationMasterId,
+                            qm.grandTotal AS QuotationAmount,
+                            ISNULL(I.InvoicedAmount, 0) AS InvoicedAmount,
+
+                            qm.grandTotal - ISNULL(I.InvoicedAmount, 0)
+                                AS UnInvoicedAmount,
+
+                            qs.QuotationStatus,
+                            qm.QuotationNumber,
+                            qm.Revisioncount,
+                            qm.EnquiryId,
+                            MAX(qd.revisioncount) AS revisioncount,
+                            FORMAT(CAST(qm.QuotationDate AS DATETIME), 'dd-MMM-yyyy') AS FormattedDate,
+                            qm.QuotationDate,
+                            c.RequestNo,
+                            c.DepartmentID
+
+                        FROM QuotationMaster qm
+
+                        INNER JOIN QuotationDetails qd
+                            ON qd.QuotationMasterID = qm.QuotationMasterID
+
+                        INNER JOIN CompanyDetails cd
+                            ON cd.CustomerMasterId = qm.CustomerMasterID
+
+                        INNER JOIN CustomerQuotationStatus qs
+                            ON qs.QuotationStatusID = qm.QuotationStatusId
+
+                        INNER JOIN CustomerInquiry c
+                            ON c.InquiryId = qm.EnquiryId
+
+                        LEFT JOIN
+                        (
+                            SELECT
+                                QuotationId,
+                                SUM(TotalAmount) AS InvoicedAmount
+                            FROM Invoices
+                            WHERE Status <> 'Cancelled'
+                            GROUP BY QuotationId
+                        ) I
+                            ON I.QuotationId = qm.QuotationMasterId
+
+                        GROUP BY
+                            cd.CompanyName,
+                            qm.QuotationMasterId,
+                            qm.grandTotal,
+                            I.InvoicedAmount,
+                            qs.QuotationStatus,
+                            qm.QuotationNumber,
+                            qm.Revisioncount,
+                            qm.EnquiryId,
+                            qm.QuotationDate,
+                            c.RequestNo,
+                            c.DepartmentID
+
+                        ORDER BY qm.QuotationMasterID DESC;";
                     break;
                 default:
                     break;
@@ -258,15 +315,32 @@ namespace LIMS.DAL
              );
         }
 
-        public static DataTable GetPendingQuotations(string CustomerID)
+        public static DataTable GetPendingQuotations(string CustomerMasterID)
         {
-            return DbHelper.ExecuteQuery(
-                 @"SELECT QuotationMasterID,QuotationNumber
-                        FROM QuotationMaster q
-                        WHERE QuotationMasterID not in (
-                        SELECT QuotationID
-                        FROM Invoices where CompanyID='"+ CustomerID + "') and customerMasterID='" + CustomerID + "'"           
-             );
+            string query = @"
+                            SELECT Q.*
+                            FROM dbo.QuotationMaster Q
+                            WHERE Q.CustomerMasterID = @CustomerMasterID
+                              AND NOT EXISTS
+                              (
+                                  SELECT 1
+                                  FROM dbo.ProformaInvoiceMaster P
+                                  WHERE P.QuotationID = Q.QuotationMasterID
+                                    AND P.Status <> 'Cancelled'
+                              )
+                              AND NOT EXISTS
+                              (
+                                  SELECT 1
+                                  FROM dbo.Invoices I
+                                  WHERE I.QuotationID = Q.QuotationMasterID
+                              );";
+
+            SqlParameter[] parameters =
+            {
+                            new SqlParameter("@CustomerMasterID", CustomerMasterID)
+                        };
+
+            return DbHelper.ExecuteQuery(query, parameters);
         }
         public DataTable GetReceipts()
         {
@@ -281,7 +355,7 @@ namespace LIMS.DAL
             return DbHelper.ExecuteQuery(
                 @"SELECT * from Receipts r
                     inner join InvoiceAR i on r.InvoiceARId = i.InvoiceARId
-                    where r.InvoiceARId='"+ InvoiceARID + "' order by ReceiptID desc");
+                    where r.InvoiceARId='" + InvoiceARID + "' order by ReceiptID desc");
         }
         public DataTable GetInvoiceDetails(int InvoiceID)
         {
@@ -344,9 +418,9 @@ namespace LIMS.DAL
                 @"SELECT * from QuotationMaster where QuotationMasterID=" + QuotationID
             );
         }
-        public List<AdvancePayment> GetQuotationDetails(string QuotationID)
+        public List<InvoicePayment> GetQuotationDetails(string QuotationID)
         {
-            List<AdvancePayment> quotation = new List<AdvancePayment>();
+            List<InvoicePayment> quotation = new List<InvoicePayment>();
 
             string connStr = ConfigurationManager
                                 .ConnectionStrings["CM"]
@@ -374,7 +448,7 @@ namespace LIMS.DAL
                         decimal total = Convert.ToDecimal(dr["TotalAmount"]);
                         decimal paid = Convert.ToDecimal(dr["AmountPaid"]);
 
-                        quotation.Add(new AdvancePayment
+                        quotation.Add(new InvoicePayment
                         {
                             QuotationID = Convert.ToInt32(dr["QuotationMasterID"]),
                             QuotationNo = dr["QuotationNumber"].ToString(),
@@ -418,7 +492,6 @@ namespace LIMS.DAL
                 new SqlParameter("@CurrencyCode", obj.CurrencyCode),
                 new SqlParameter("@TotalAmount", obj.TotalAmount),
                 new SqlParameter("@Status", obj.Status),
-                new SqlParameter("@InvoiceID", obj.InvoiceID),
                 new SqlParameter("@AmountPaid", obj.AmountPaid),
                 new SqlParameter("@CreatedBy", obj.EmployeeID),
             new SqlParameter("@InvoiceID", obj.InvoiceID)};
@@ -489,7 +562,8 @@ namespace LIMS.DAL
                     inv.InvoiceID,
                     inv.TotalAmount,
                     paidAmount,
-                    inv.BalanceAmount - paidAmount
+                    inv.BalanceAmount - paidAmount,
+                    obj.BankAccountCode
                 );
 
                 // Update Invoice
@@ -500,7 +574,7 @@ namespace LIMS.DAL
             return receiptId;
         }
 
-        public int AddAdvanceReceipt(DAL.ARModule obj, List<AdvancePayment> quotation)
+        public int AddAdvanceReceipt(DAL.ARModule obj, List<InvoicePayment> quotation)
         {
             int prevIdentity = _cm.GetReseedIdentity("Receipts", "ReceiptID");
             _cm.ReseedIdentity("Receipts", prevIdentity);
@@ -560,7 +634,8 @@ namespace LIMS.DAL
                     inv.QuotationID,
                     inv.TotalAmount,
                     paidAmount,
-                    inv.BalanceAmount - paidAmount
+                    inv.BalanceAmount - paidAmount,
+                    obj.BankAccountCode
                 );
 
             }
@@ -596,15 +671,16 @@ namespace LIMS.DAL
                                 int invoiceId,
                                 decimal totalAmount,
                                 decimal paidAmount,
-                                decimal balanceAfter)
+                                decimal balanceAfter,
+                                string COAAccountCode)
         {
             using (SqlConnection con = new SqlConnection(cs))
             {
                 con.Open();
                 string sql = @"INSERT INTO ReceiptDetails
-                                (ReceiptID, InvoiceID, InvoiceAmount, PaidAmount, BalanceAfterPayment)
+                                (ReceiptID, InvoiceID, InvoiceAmount, PaidAmount, BalanceAfterPayment,COAAccountCode)
                                 VALUES
-                                (@ReceiptID, @InvoiceID, @InvoiceAmount, @PaidAmount, @BalanceAfter);";
+                                (@ReceiptID, @InvoiceID, @InvoiceAmount, @PaidAmount, @BalanceAfter,@COAAccountCode);";
 
                 using (SqlCommand cmd = new SqlCommand(sql, con))
                 {
@@ -613,9 +689,10 @@ namespace LIMS.DAL
                     cmd.Parameters.AddWithValue("@InvoiceAmount", totalAmount);
                     cmd.Parameters.AddWithValue("@PaidAmount", paidAmount);
                     cmd.Parameters.AddWithValue("@BalanceAfter", balanceAfter);
+                    cmd.Parameters.AddWithValue("@COAAccountCode", COAAccountCode);
 
                     cmd.ExecuteNonQuery();
-                   con.Close();
+                    con.Close();
                 }
             }
         }
@@ -718,10 +795,116 @@ namespace LIMS.DAL
             DbHelper.ExecuteNonQuery(
                 @"Update Receipts set VoucherID=" + obj.VoucherID + " where ReceiptID=" + obj.ReceiptID);
         }
+        public void UpdateVoucherIDCustomerAdvance(DAL.ARModule obj)
+        {
+            DbHelper.ExecuteNonQuery(
+                @"Update CustomerAdvance set VoucherID=" + obj.VoucherID + " where AdvanceID=" + obj.AdvanceID);
+        }
         public DataTable GetBankFromCode(string AccountCode)
         {
             return DbHelper.ExecuteQuery(
-                @"select * from BankAccount where accountcode like '%"+AccountCode+"%'");
+                @"select * from BankAccount where accountcode like '%" + AccountCode + "%'");
+        }
+        public DataTable GetProformaInvoice(int InvoiceID)
+        {
+            DataTable dt = new DataTable();
+            string sQuery = @"Select * from ProformaInvoiceMaster i
+                                inner join CompanyDetails cd on cd.CustomerMasterId = i.CompanyID
+                                left join ContactPersonDetails cp on cp.CustomerMasterId = cd.CustomerMasterID
+                                left join ContactDetails c on c.CustomerMasterId = cd.CustomerMasterID
+                                left join LocationDetails l on l.CustomerMasterId = cd.CustomerMasterID
+                                inner join QuotationMaster q on q.QuotationMasterID = i.QuotationID
+                                left join PaymentTerms p on p.paymenttermid=i.paymenttermid
+                                inner join Currency cu on cu.CurrencyID = q.CurrencyID
+                                inner join CustomerInquiry ci on ci.InquiryId = q.EnquiryId
+                                where i.ProformaInvoiceId=" + InvoiceID;
+            dt = _cm.GetDataUsingQuery(sQuery);
+            return dt;
+        }
+        public DataTable GetProformaInvoiceDetails(int InvoiceID)
+        {
+            DataTable dt = new DataTable();
+            string sQuery = @"Select * from ProformaInvoiceDetails i
+                                inner join quotationdetails qd on i.quotationdetailsID = qd.quotationdetailID
+                                inner join quotationmaster qm on qm.QuotationMasterID=qd.QuotationMasterID
+                                inner join CustomerInquiry c on c.InquiryID= qm.EnquiryID
+                                where ProformaInvoiceId=" + InvoiceID;
+            dt = _cm.GetDataUsingQuery(sQuery);
+            return dt;
+        }
+        public DataTable GetCustomerQuotation(string CustomerMasterID)
+        {
+            DataTable dt = new DataTable();
+            string sQuery = @"select * from QuotationMaster 
+                                where CustomerMasterID = '" + CustomerMasterID + "'";
+            dt = _cm.GetDataUsingQuery(sQuery);
+            return dt;
+        }
+        public DataTable GetProformaInvoiceForQuotation(int QuotationID)
+        {
+            DataTable dt = new DataTable();
+            string sQuery = @"select * from QuotationMaster q
+                                inner join ProformaInvoiceMaster p on q.QuotationMasterID = p.QuotationID
+                                where p.QuotationID = " + QuotationID;
+            dt = _cm.GetDataUsingQuery(sQuery);
+            return dt;
+        }
+        public void UpdateQuotationPayment(
+                        int QuotationID,
+                        decimal paidAmount)
+        {
+            using (SqlConnection con = new SqlConnection(cs))
+            {
+                con.Open();
+                string sql = @"
+                    UPDATE dbo.QuotationMaster
+                            SET
+                                AmountPaid = ISNULL(AmountPaid, 0) + @Amount,
+                                BalanceDue = ISNULL(GrandTotal, 0)
+                                            - (ISNULL(AmountPaid, 0) + @Amount)
+                            WHERE QuotationMasterID = @QuotationID;";
+
+                using (SqlCommand cmd = new SqlCommand(sql, con))
+                {
+                    cmd.Parameters.AddWithValue("@Amount", paidAmount);
+                    cmd.Parameters.AddWithValue("@QuotationID", QuotationID);
+
+                    cmd.ExecuteNonQuery();
+                    con.Close();
+                }
+            }
+        }
+        public void UpdateProformaPayment(
+                        int proformainvoiceId,
+                        decimal paidAmount)
+        {
+            using (SqlConnection con = new SqlConnection(cs))
+            {
+                con.Open();
+                string sql = @"
+                    UPDATE dbo.ProformaInvoiceMaster
+                        SET
+                            DownPayment = ISNULL(AmountPaid, 0) + @Amount,
+                            BalanceDue = ISNULL(TotalAmount, 0)
+                                        - (ISNULL(AmountPaid, 0) + @Amount),
+                            Status = CASE
+                                WHEN ISNULL(TotalAmount, 0)
+                                     <= ISNULL(AmountPaid, 0) + @Amount
+                                    THEN 'Paid'
+                                ELSE 'Partially Paid'
+                            END
+                        WHERE ProformaInvoiceID = @ProformaInvoiceID
+                          AND Status <> 'Cancelled'";
+
+                using (SqlCommand cmd = new SqlCommand(sql, con))
+                {
+                    cmd.Parameters.AddWithValue("@Amount", paidAmount);
+                    cmd.Parameters.AddWithValue("@ProformaInvoiceID", proformainvoiceId);
+
+                    cmd.ExecuteNonQuery();
+                    con.Close();
+                }
+            }
         }
 
     }

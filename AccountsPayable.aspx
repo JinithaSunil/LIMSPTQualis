@@ -32,15 +32,32 @@
                                             <b>Vendors</b>
                                             <div class="form-line">
                                                 <asp:DropDownList ID="ddlVendors" runat="server" CssClass="form-control" OnSelectedIndexChanged="ddlVendors_SelectedIndexChanged" AutoPostBack="true"></asp:DropDownList>
+                                                <asp:HiddenField ID="hdVAT" runat="server" />
                                             </div>
                                         </div>
                                     </div>
-                                    <div class="col-sm-3">
+                                    <div class="col-sm-4">
                                         <div class="form-group">
                                             <b>PO List</b>
-                                            <div class="form-line">
-                                                <asp:DropDownList ID="ddlPO" runat="server" CssClass="form-control" OnSelectedIndexChanged="ddlPO_SelectedIndexChanged" AutoPostBack="true"></asp:DropDownList>
-                                            </div>
+                                            <table>
+                                                <tr>
+                                                    <td>
+                                                        <asp:DropDownList ID="ddlPO" runat="server"
+                                                            CssClass="form-control"
+                                                            AutoPostBack="true"
+                                                            OnSelectedIndexChanged="ddlPO_SelectedIndexChanged">
+                                                        </asp:DropDownList>
+                                                    </td>
+                                                    <td>
+                                                        <asp:LinkButton ID="btnViewPO" runat="server"
+                                                            CssClass="btn btn-outline-primary ml-2"
+                                                            OnClick="btnViewPO_Click"
+                                                            CausesValidation="false">
+                                                           <i class="fa fa-eye"></i>
+                                                       </asp:LinkButton>
+                                                    </td>
+                                                </tr>
+                                            </table>
                                         </div>
                                     </div>
                                     <div class="col-sm-2">
@@ -51,6 +68,9 @@
                                             </div>
                                         </div>
                                     </div>
+
+                                </div>
+                                <div class="row">
                                     <div class="col-sm-2">
                                         <div class="form-group">
                                             <b>TOP</b>
@@ -67,14 +87,26 @@
                                             </div>
                                         </div>
                                     </div>
-                                </div>
-                                <div class="row">
                                     <div class="col-sm-4">
                                         <div class="form-group">
                                             <b>GRN List</b>
                                             <div class="form-line">
-                                                <asp:DropDownList ID="ddlGRN" runat="server" CssClass="form-control"></asp:DropDownList>
-                                                <asp:HiddenField ID="hdGRNID" runat="server" />
+                                                <table>
+                                                    <tr>
+                                                        <td>
+                                                            <asp:DropDownList ID="ddlGRN" runat="server" CssClass="form-control"></asp:DropDownList>
+                                                            <asp:HiddenField ID="hdGRNID" runat="server" />
+                                                        </td>
+                                                        <td>
+                                                            <asp:LinkButton ID="btnViewGRN" runat="server"
+                                                                CssClass="btn btn-outline-primary ml-2"
+                                                                OnClick="btnViewGRN_Click"
+                                                                CausesValidation="false">
+                                                            <i class="fa fa-eye"></i> 
+                                                            </asp:LinkButton>
+                                                        </td>
+                                                    </tr>
+                                                </table>
                                             </div>
                                         </div>
                                     </div>

@@ -58,6 +58,7 @@ namespace LIMS
             switch (RoleID)
             {
                 case "2":
+                case "7":
                 case "9":
                 case "16":
                     Role = "Manager";
@@ -108,7 +109,7 @@ namespace LIMS
                         LEFT JOIN Employees e ON e.ID = pr.RequisitionBy
                          inner JOIN EmployeeDepartment d ON d.EmployeeDepartmentID = pr.DepartmentID 
                         where pr.PaymentRequisitionID in(
-                        select distinct PaymentRequisitionID from paymentrequisitionhistory ph
+                        select distinct pd.PaymentRequisitionID from paymentrequisitionhistory ph
                         inner join PaymentRequisitionDetails pd on ph.PaymentRequisitionDetailsID = pd.PaymentRequisitionDetailsID
                         where ph.employeeid=@EmployeeID) ";
 

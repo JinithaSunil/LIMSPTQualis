@@ -438,6 +438,19 @@ namespace LIMS
                     Session["SampleId"] = SampleId;
                     Session["TestResultId"] = TestResultId;
                     // Response.Redirect("TestReportFood.aspx?s=" + SampleId);
+                    DataTable dtClone = _cm.getCloneCRFIDFromSampleID(SampleId);
+                    if (dtClone.Rows.Count > 0)
+                    {
+                        int CloneCRFSampleID = Convert.ToInt32(dtClone.Rows[0]["CloneCRFSampleID"].ToString());
+                        //change CloneCRF status to 'Test Report Submitted for Review '
+                        _cm.CRFStatusID = 12;
+                        _cm.CloneCRFSampleID = CloneCRFSampleID;
+                        _cm.UpdateCRFStatus(_cm);
+
+                        _cm.sampleStatusID = 12;//Test Report Submitted for Review
+                        _cm.sampleId = Convert.ToInt32(SampleId);
+                        _cm.updateSampleStatus(_cm);
+                    }
                     if (hdReportID.Value != ddlReportFormat.SelectedValue)
                     {
                         _cm.ReportID = ddlReportFormat.SelectedValue;

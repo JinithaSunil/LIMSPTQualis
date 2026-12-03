@@ -110,6 +110,7 @@
                                                     <b>Vendor Name : </b>
                                                     <asp:Label runat="server" ID="lblVendorName"></asp:Label>
                                                     <asp:HiddenField ID="hdVendorID" runat="server" />
+                                                    <asp:HiddenField ID="hdVAT" runat="server" />
                                                     <br />
                                                     <b>Vendor Company : </b>
                                                     <asp:Label runat="server" ID="lblVendorCompany"></asp:Label>

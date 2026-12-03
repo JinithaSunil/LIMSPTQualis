@@ -244,7 +244,7 @@
                                 <!-- Active Role -->
                                 <li class="dropdown-header">
                                     <i class="material-icons">admin_panel_settings</i>
-                                    Active Role: <strong><%= Session["ActiveRole"] %></strong>
+                                    Active Role: <strong><%= Session["ActiveRole"] + "-" + Session["Department"] %></strong>
                                 </li>
                                 <li role="separator" class="divider"></li>
                                 <asp:PlaceHolder ID="phSwitchRoleSection" runat="server">

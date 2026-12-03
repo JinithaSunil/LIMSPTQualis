@@ -1,213 +1,10 @@
-﻿//using System;
-//using System.Data;
-//using System.Web.UI;
-//using System.Web.UI.WebControls;
-//using LIMS.BLL;
-//using LIMS.Models;
-
-//namespace LIMS
-//{
-//    public partial class LSSM_S2_AuditAssignment : System.Web.UI.Page
-//    {
-//        // For the Stage I page copy this file and change this to 1.
-//        private const int AuditStage = 2;
-
-//        LSSM_AuditAssignmentBLL objBLL = new LSSM_AuditAssignmentBLL();
-
-//        protected void Page_Load(object sender, EventArgs e)
-//        {
-//            if (!IsPostBack)
-//            {
-//                txtAssignmentDate.Text = DateTime.Today.ToString("yyyy-MM-dd");
-//                LoadStage1Reports();
-//                ViewState["Employees"] = objBLL.GetAuditors();
-//                txtAssignmentNo.Text = objBLL.GenerateAssignmentNo(DateTime.Today);
-//                CreateAuditTeamTable();
-//            }
-//        }
-
-//        private void LoadStage1Reports()
-//        {
-//            ddlStage1Report.DataSource = objBLL.GetStage1Reports();
-//            ddlStage1Report.DataTextField = "ReportNo";
-//            ddlStage1Report.DataValueField = "ReportID";
-//            ddlStage1Report.DataBind();
-//            ddlStage1Report.Items.Insert(0, new ListItem("-- Select Report --", "0"));
-//        }
-
-//        protected void ddlStage1Report_SelectedIndexChanged(object sender, EventArgs e)
-//        {
-//            if (ddlStage1Report.SelectedIndex == 0) return;
-
-//            DataTable dt = objBLL.GetStage1ReportDetails(Convert.ToInt32(ddlStage1Report.SelectedValue));
-//            if (dt.Rows.Count == 0) return;
-
-//            DataRow r = dt.Rows[0];
-//            txtCompany.Text = r["CustomerName"].ToString();
-//            txtAddress.Text = r["CompanyAddress"].ToString();
-//            txtTelephone.Text = r["Telephone"].ToString();
-//            txtContactPerson.Text = r["ContactPerson"].ToString();
-//            txtScope.Text = r["CertificationScope"].ToString();
-//            txtAuditLocation.Text = r["AuditLocation"].ToString();
-
-//            SetIfExists(ddlStandard, r["StandardCode"].ToString());
-//            SetIfExists(ddlCertificationType, r["CertificationType"].ToString());
-//        }
-
-//        private void SetIfExists(DropDownList ddl, string value)
-//        {
-//            ListItem item = ddl.Items.FindByValue(value);
-//            if (item != null) ddl.SelectedValue = value;
-//        }
-
-//        #region Audit Team
-
-//        private void CreateAuditTeamTable()
-//        {
-//            DataTable dt = new DataTable();
-//            dt.Columns.Add("Role");
-//            dt.Columns.Add("EmployeeID");
-
-//            DataRow dr = dt.NewRow();
-//            dr["Role"] = "Lead Auditor";
-//            dr["EmployeeID"] = "0";
-//            dt.Rows.Add(dr);
-
-//            ViewState["AuditTeam"] = dt;
-//            BindAuditTeam();
-//        }
-
-//        private void BindAuditTeam()
-//        {
-//            gvAuditTeam.DataSource = (DataTable)ViewState["AuditTeam"];
-//            gvAuditTeam.DataBind();
-//        }
-
-//        // FIX: this must be wired in the aspx:  OnRowDataBound="gvAuditTeam_RowDataBound"
-//        protected void gvAuditTeam_RowDataBound(object sender, GridViewRowEventArgs e)
-//        {
-//            if (e.Row.RowType != DataControlRowType.DataRow) return;
-
-//            DataRowView drv = (DataRowView)e.Row.DataItem;
-
-//            DropDownList ddlEmp = (DropDownList)e.Row.FindControl("ddlEmployee");
-//            ddlEmp.DataSource = (DataTable)ViewState["Employees"];
-//            ddlEmp.DataTextField = "EmployeeName";
-//            ddlEmp.DataValueField = "EmployeeID";
-//            ddlEmp.DataBind();
-//            ddlEmp.Items.Insert(0, new ListItem("--Select--", "0"));
-
-//            // restore previous selections after rebind
-//            SetIfExists(ddlEmp, Convert.ToString(drv["EmployeeID"]));
-//            SetIfExists((DropDownList)e.Row.FindControl("ddlRole"), Convert.ToString(drv["Role"]));
-//        }
-
-//        protected void btnAddMember_Click(object sender, EventArgs e)
-//        {
-//            SaveAuditTeam();
-//            DataTable dt = (DataTable)ViewState["AuditTeam"];
-//            DataRow dr = dt.NewRow();
-//            dr["Role"] = "Auditor";
-//            dr["EmployeeID"] = "0";
-//            dt.Rows.Add(dr);
-//            ViewState["AuditTeam"] = dt;
-//            BindAuditTeam();
-//        }
-
-//        private void SaveAuditTeam()
-//        {
-//            DataTable dt = (DataTable)ViewState["AuditTeam"];
-//            dt.Rows.Clear();
-
-//            foreach (GridViewRow row in gvAuditTeam.Rows)
-//            {
-//                DataRow dr = dt.NewRow();
-//                dr["Role"] = ((DropDownList)row.FindControl("ddlRole")).SelectedValue;
-//                dr["EmployeeID"] = ((DropDownList)row.FindControl("ddlEmployee")).SelectedValue;
-//                dt.Rows.Add(dr);
-//            }
-//            ViewState["AuditTeam"] = dt;
-//        }
-
-//        #endregion
-
-//        protected void btnSave_Click(object sender, EventArgs e) { SaveAssignment("Draft"); }
-
-//        protected void btnSubmit_Click(object sender, EventArgs e) { SaveAssignment("Assigned"); }
-
-//        private void SaveAssignment(string status)
-//        {
-//            try
-//            {
-//                SaveAuditTeam();
-
-//                LSSM_AuditAssignment_Class obj = new LSSM_AuditAssignment_Class();
-
-//                obj.AssignmentID = hfAssignmentID.Value == "" ? 0 : Convert.ToInt32(hfAssignmentID.Value);
-//                obj.AssignmentNo = txtAssignmentNo.Text;
-//                obj.AuditStage = AuditStage;
-//                obj.Stage1ReportID = Convert.ToInt32(ddlStage1Report.SelectedValue);
-//                obj.AssignmentDate = Convert.ToDateTime(txtAssignmentDate.Text);
-//                obj.CompanyName = txtCompany.Text;
-//                obj.CompanyAddress = txtAddress.Text;
-//                obj.Telephone = txtTelephone.Text;
-//                obj.ContactPerson = txtContactPerson.Text;
-//                obj.CertificationScope = txtScope.Text;
-//                obj.StandardCode = ddlStandard.SelectedValue;
-//                obj.CertificationType = ddlCertificationType.SelectedValue;
-//                obj.AuditStartDate = Convert.ToDateTime(txtAuditStart.Text);
-//                obj.AuditEndDate = Convert.ToDateTime(txtAuditEnd.Text);
-//                obj.AuditLocation = txtAuditLocation.Text;
-//                obj.Instructions = txtInstructions.Text;
-//                obj.Status = status;
-//                obj.CreatedBy = Convert.ToInt32(Session["UserID"]);
-
-//                foreach (DataRow dr in ((DataTable)ViewState["AuditTeam"]).Rows)
-//                {
-//                    obj.Members.Add(new LSSM_AuditAssignmentMember_Class
-//                    {
-//                        Role = dr["Role"].ToString(),
-//                        EmployeeID = Convert.ToInt32(dr["EmployeeID"])
-//                    });
-//                }
-
-//                hfAssignmentID.Value = objBLL.Save(obj).ToString();
-//                Alert("Assignment saved successfully");
-//            }
-//            catch (ApplicationException ex)
-//            {
-//                Alert(ex.Message);
-//            }
-//            catch (FormatException)
-//            {
-//                Alert("Please fill the dates and select a Stage I report.");
-//            }
-//        }
-
-//        protected void btnGenerate_Click(object sender, EventArgs e)
-//        {
-//            if (string.IsNullOrEmpty(hfAssignmentID.Value))
-//            {
-//                Alert("Please save the assignment before generating the letter.");
-//                return;
-//            }
-//            Response.Redirect(objBLL.GenerateAssignmentLetter(Convert.ToInt32(hfAssignmentID.Value)));
-//        }
-
-//        private void Alert(string message)
-//        {
-//            ScriptManager.RegisterStartupScript(this, GetType(), "msg",
-//                "alert('" + message.Replace("'", "\\'") + "');", true);
-//        }
-//    }
-//}
-
+﻿using LIMS.BLL;
+using LIMS.DAL;
+using LIMS.Models;
 using System;
 using System.Data;
 using System.Web.UI;
 using System.Web.UI.WebControls;
-using LIMS.BLL;
-using LIMS.Models;
 
 namespace LIMS
 {
@@ -215,16 +12,40 @@ namespace LIMS
     {
         LSSM_AuditAssignmentBLL objBLL = new LSSM_AuditAssignmentBLL();
 
-        // ?stage=1 -> Stage I, anything else -> Stage II
+        private int? _stage;
         private int AuditStage
         {
-            get { return Request.QueryString["stage"] == "1" ? 1 : 2; }
+            get
+            {
+                if (_stage.HasValue) return _stage.Value;
+
+                int appId;
+                if (int.TryParse(Request.QueryString["id"], out appId))
+                {
+                    int s = ResolveStage(appId);
+                    if (s != 0) { _stage = s; return s; }
+                }
+
+                _stage = Request.QueryString["stage"] == "1" ? 1 : 2;
+                return _stage.Value;
+            }
         }
 
         protected void Page_Load(object sender, EventArgs e)
         {
+            int applicationId;
+            bool hasId = int.TryParse(Request.QueryString["id"], out applicationId);
+
+            if (!IsPostBack && hasId && ResolveStage(applicationId) == 0)
+            {
+                btnSave.Enabled = false;
+                btnAddMember.Enabled = false;
+                Alert("This application is not ready for audit assignment.");
+                return;
+            }
+
             pnlS2Source.Visible = AuditStage == 2;
-            txtCompany.ReadOnly = AuditStage == 2;   // Stage I: typed manually
+            txtCompany.ReadOnly = AuditStage == 2;
             lblTitle.Text = "Stage " + AuditStage + " Audit Team Assignment";
 
             if (IsPostBack) return;
@@ -234,15 +55,34 @@ namespace LIMS
 
             if (AuditStage == 2) LoadStage1Reports();
 
-            int id;
-            if (int.TryParse(Request.QueryString["id"], out id))
-                LoadExisting(id);
+            if (hasId)
+                LoadByApplication(applicationId);
             else
-            {
-                txtAssignmentNo.Text = objBLL.GenerateAssignmentNo(DateTime.Today);
-                CreateAuditTeamTable();
-            }
+                NewAssignment();
         }
+
+        #region Stage resolution (ApplicationstatusID)
+
+        // Stage I -> 1, Stage II -> 2, not ready -> 0
+        private int? _resolvedStage;
+        private int ResolveStage(int applicationId)
+        {
+            if (_resolvedStage.HasValue) return _resolvedStage.Value;
+
+            CM cm = new CM();
+            int saved = cm.GetStepStatus(applicationId, 19, 25);   // from assignment table (AuditStatusId)
+            int appStatus = cm.GetApplicationStatus(applicationId); // used for a NEW assignment
+
+            if (saved == 25) _resolvedStage = 2;   // Stage II row already saved
+            else if (appStatus == 24) _resolvedStage = 2;   // Stage I verified, new Stage II assignment
+            else if (saved == 19) _resolvedStage = 1;   // Stage I row already saved
+            else if (appStatus == 18) _resolvedStage = 1;   // Service agreement done, new Stage I assignment
+            else _resolvedStage = 0;   // not ready
+
+            return _resolvedStage.Value;
+        }
+
+        #endregion
 
         #region Source (Stage I report - Stage II only)
 
@@ -264,7 +104,7 @@ namespace LIMS
 
             FillOrganization(dt.Rows[0]);
             hfApplicationID.Value = dt.Columns.Contains("ApplicationID")
-                ? Convert.ToString(dt.Rows[0]["ApplicationID"]) : "";
+                ? Convert.ToString(dt.Rows[0]["ApplicationID"]) : hfApplicationID.Value;
         }
 
         private void FillOrganization(DataRow r)
@@ -293,25 +133,103 @@ namespace LIMS
             return i;
         }
 
+        private static string Val(DataRow r, string column)
+        {
+            return r.Table.Columns.Contains(column) ? Convert.ToString(r[column]) : "";
+        }
+
         #endregion
 
-        #region Load existing
+        #region Load (by ApplicationID / existing assignment)
+
+        private void NewAssignment()
+        {
+            txtAssignmentNo.Text = objBLL.GenerateAssignmentNo(DateTime.Today);
+            CreateAuditTeamTable();
+        }
+
+        private void LoadByApplication(int applicationId)
+        {
+            hfApplicationID.Value = applicationId.ToString();
+
+            int assignmentId = objBLL.GetAssignmentIdByApplication(applicationId, AuditStage);
+            if (assignmentId > 0)
+            {
+                LoadExisting(assignmentId);
+                return;
+            }
+
+            NewAssignment();
+
+            DataTable app = objBLL.GetApplication(applicationId);
+            if (app.Rows.Count > 0)
+            {
+                DataRow a = app.Rows[0];
+                txtScope.Text = Convert.ToString(a["Scope"]);
+                SetIfExists(ddlStandard, Convert.ToString(a["StandardCode"]));
+                SetIfExists(ddlCertificationType, Convert.ToString(a["CertificationType"]));
+
+                DataTable cust = objBLL.GetCustomerByEnquiry(ToInt(Convert.ToString(a["EnquiryID"])));
+                if (cust.Rows.Count > 0) FillCustomer(cust.Rows[0], a);
+            }
+
+            if (AuditStage == 2) FillFromStage1(applicationId);
+        }
+        private void FillFromStage1(int applicationId)
+        {
+            int stage1Id = objBLL.GetAssignmentIdByApplication(applicationId, 1);
+            if (stage1Id > 0)
+            {
+                DataSet ds = objBLL.LoadAssignment(stage1Id);
+                if (ds.Tables.Count > 0 && ds.Tables[0].Rows.Count > 0)
+                {
+                    DataRow r = ds.Tables[0].Rows[0];
+                    txtCompany.Text = r["CompanyName"].ToString();
+                    txtAddress.Text = r["CompanyAddress"].ToString();
+                    txtTelephone.Text = r["Telephone"].ToString();
+                    txtContactPerson.Text = r["ContactPerson"].ToString();
+                    txtScope.Text = r["CertificationScope"].ToString();
+                    txtAuditLocation.Text = r["AuditLocation"].ToString();
+                    SetIfExists(ddlStandard, r["StandardCode"].ToString());
+                    SetIfExists(ddlCertificationType, r["CertificationType"].ToString());
+                }
+            }
+
+            foreach (ListItem item in ddlStage1Report.Items)
+            {
+                int reportId = ToInt(item.Value);
+                if (reportId <= 0) continue;
+
+                DataTable dt = objBLL.GetStage1ReportDetails(reportId);
+                if (dt.Rows.Count == 0 || !dt.Columns.Contains("ApplicationID")) continue;
+                if (ToInt(Convert.ToString(dt.Rows[0]["ApplicationID"])) != applicationId) continue;
+
+                ddlStage1Report.SelectedValue = item.Value;
+                FillOrganization(dt.Rows[0]);
+                break;
+            }
+
+            hfApplicationID.Value = applicationId.ToString();
+        }
+        private void FillCustomer(DataRow c, DataRow a)
+        {
+            txtCompany.Text = Val(c, "CompanyName");
+            txtContactPerson.Text = Val(c, "ContactPerson");
+            txtTelephone.Text = Val(c, "Mobile") != "" ? Val(c, "Mobile") : Val(c, "Telephone");
+            txtAddress.Text = Val(c, "Address");
+            txtAuditLocation.Text = Convert.ToString(a["MainSiteAddress"]);
+        }
 
         private void LoadExisting(int id)
         {
             DataSet ds = objBLL.LoadAssignment(id);
             if (ds.Tables[0].Rows.Count == 0)
             {
-                txtAssignmentNo.Text = objBLL.GenerateAssignmentNo(DateTime.Today);
-                CreateAuditTeamTable();
+                NewAssignment();
                 return;
             }
 
             DataRow r = ds.Tables[0].Rows[0];
-
-            int stage = Convert.ToInt32(r["AuditStage"]);
-            if (stage != AuditStage)
-                Response.Redirect(Request.Path + "?stage=" + stage + "&id=" + id);
 
             hfAssignmentID.Value = id.ToString();
             hfApplicationID.Value = Convert.ToString(r["ApplicationID"]);
@@ -408,41 +326,56 @@ namespace LIMS
 
         #endregion
 
-        #region Save / Generate
+        #region Save / Cancel
 
-        protected void btnSave_Click(object sender, EventArgs e) { SaveAssignment("Draft"); }
+        protected void btnSave_Click(object sender, EventArgs e)
+        {
+            if (!SaveAssignment("Assigned")) return;
 
-        protected void btnSubmit_Click(object sender, EventArgs e) { SaveAssignment("Assigned"); }
+            ScriptManager.RegisterStartupScript(this, GetType(), "saved",
+                "alert('Assignment saved successfully');window.open('LSSM_GenerateAssignment.aspx?id="
+                + hfAssignmentID.Value + "');", true);
+        }
 
-        private void SaveAssignment(string status)
+        protected void btnCancel_Click(object sender, EventArgs e)
+        {
+            Response.Redirect("LSSM_ApplicationList.aspx");
+        }
+
+        private bool SaveAssignment(string status)
         {
             try
             {
                 SaveAuditTeam();
+
+                string error = ValidateAssignment();
+                if (error != "")
+                {
+                    Alert(error);
+                    return false;
+                }
 
                 LSSM_AuditAssignment_Class obj = new LSSM_AuditAssignment_Class();
 
                 obj.AssignmentID = ToInt(hfAssignmentID.Value);
                 obj.AssignmentNo = txtAssignmentNo.Text;
                 obj.AuditStage = AuditStage;
+                obj.ApplicationID = ToInt(hfApplicationID.Value);
 
                 if (AuditStage == 2)
-                {
                     obj.Stage1ReportID = ToInt(ddlStage1Report.SelectedValue);
-                    obj.ApplicationID = ToInt(hfApplicationID.Value);
-                }
 
                 obj.AssignmentDate = Convert.ToDateTime(txtAssignmentDate.Text);
-                obj.CompanyName = txtCompany.Text;
-                obj.CompanyAddress = txtAddress.Text;
-                obj.Telephone = txtTelephone.Text;
-                obj.ContactPerson = txtContactPerson.Text;
-                obj.CertificationScope = txtScope.Text;
+                obj.CompanyName = txtCompany.Text.Trim();
+                obj.CompanyAddress = txtAddress.Text.Trim();
+                obj.Telephone = txtTelephone.Text.Trim();
+                obj.ContactPerson = txtContactPerson.Text.Trim();
+                obj.CertificationScope = txtScope.Text.Trim();
                 obj.StandardCode = ddlStandard.SelectedValue;
                 obj.CertificationType = ddlCertificationType.SelectedValue;
                 obj.AuditStartDate = Convert.ToDateTime(txtAuditStart.Text);
                 obj.AuditEndDate = Convert.ToDateTime(txtAuditEnd.Text);
-                obj.AuditLocation = txtAuditLocation.Text;
+                obj.AuditLocation = txtAuditLocation.Text.Trim();
                 obj.Instructions = txtInstructions.Text;
                 obj.Status = status;
                 obj.CreatedBy = Convert.ToInt32(Session["UserID"]);
@@ -458,30 +391,95 @@ namespace LIMS
 
                 hfAssignmentID.Value = objBLL.Save(obj).ToString();
                 SetIfExists(ddlStatus, status);
-                Alert("Assignment saved successfully");
+
+                UpdateStatuses(ToInt(hfAssignmentID.Value), obj.ApplicationID);
+                return true;
             }
             catch (ApplicationException ex)
             {
-                // the number may have been taken by someone else
                 if (hfAssignmentID.Value == "")
                     txtAssignmentNo.Text = objBLL.GenerateAssignmentNo(DateTime.Today);
                 Alert(ex.Message);
             }
             catch (FormatException)
             {
-                Alert("Please fill the dates (and select the Stage I report for Stage II).");
+                Alert("Please enter valid dates.");
             }
+            return false;
         }
 
-        protected void btnGenerate_Click(object sender, EventArgs e)
+        private void UpdateStatuses(int assignmentId, int applicationId)
         {
-            if (string.IsNullOrEmpty(hfAssignmentID.Value))
+            int target = AuditStage == 1 ? 19 : 25;
+            CM cm = new CM();
+
+            if (assignmentId > 0)
+                cm.UpdateAuditAssignmentStatus(assignmentId, target);
+
+            if (applicationId > 0 && cm.GetApplicationStatus(applicationId) < target)
+                cm.UpdateApplicationStatus(applicationId, target);
+        }
+
+        private string ValidateAssignment()
+        {
+            DateTime assignDate, start, end;
+            string fmt = "yyyy-MM-dd";
+            System.Globalization.CultureInfo ci = System.Globalization.CultureInfo.InvariantCulture;
+            System.Globalization.DateTimeStyles ds = System.Globalization.DateTimeStyles.None;
+
+            if (ToInt(hfApplicationID.Value) <= 0)
+                return "Application is not identified. Please open this page from the application list.";
+
+            //if (AuditStage == 2 && ToInt(ddlStage1Report.SelectedValue) <= 0)
+            //    return "Please select the Stage I report.";
+
+            if (txtCompany.Text.Trim() == "")
+                return "Company name is required.";
+
+            if (txtScope.Text.Trim() == "")
+                return "Certification scope is required.";
+
+            if (!DateTime.TryParseExact(txtAssignmentDate.Text.Trim(), fmt, ci, ds, out assignDate))
+                return "Please enter a valid assignment date.";
+
+            if (!DateTime.TryParseExact(txtAuditStart.Text.Trim(), fmt, ci, ds, out start))
+                return "Please enter a valid audit start date.";
+
+            if (!DateTime.TryParseExact(txtAuditEnd.Text.Trim(), fmt, ci, ds, out end))
+                return "Please enter a valid audit end date.";
+
+            if (end < start)
+                return "Audit end date cannot be before the audit start date.";
+
+            if (start < assignDate)
+                return "Audit start date cannot be before the assignment date.";
+
+            if (txtAuditLocation.Text.Trim() == "")
+                return "Audit location is required.";
+
+            DataTable team = (DataTable)ViewState["AuditTeam"];
+            if (team == null || team.Rows.Count == 0)
+                return "Please add at least one team member.";
+
+            int leads = 0;
+            System.Collections.Generic.HashSet<string> seen = new System.Collections.Generic.HashSet<string>();
+
+            foreach (DataRow dr in team.Rows)
             {
-                Alert("Please save the assignment before generating the letter.");
-                return;
+                string emp = dr["EmployeeID"].ToString();
+                if (emp == "0" || emp == "")
+                    return "Please select an employee for every team member.";
+
+                if (!seen.Add(emp))
+                    return "The same employee cannot be added more than once.";
+
+                if (dr["Role"].ToString() == "Lead Auditor") leads++;
             }
-            ScriptManager.RegisterStartupScript(this, GetType(), "letter",
-                "window.open('LSSM_GenerateAssignment.aspx?id=" + hfAssignmentID.Value + "');", true);
+
+            if (leads != 1)
+                return "Exactly one Lead Auditor is required.";
+
+            return "";
         }
 
         private void Alert(string message)

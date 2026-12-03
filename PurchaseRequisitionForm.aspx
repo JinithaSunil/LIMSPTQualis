@@ -297,15 +297,15 @@
 
                                         <!-- Heading -->
                                         <div class="approval-title">
-                                            HIGHEST LEVEL OF APPROVAL
+                                            APPROVAL LEVELS
 
                                         </div>
 
-                                        <div class="approval-description">
+                                       <%-- <div class="approval-description">
                                             Select the highest organizational level required
                                                         for approval.
 
-                                        </div>
+                                        </div>--%>
 
 
                                         <!-- ================================================= -->
@@ -361,7 +361,7 @@
                                         <!-- HIGHEST APPROVAL RADIO BUTTON LIST -->
                                         <!-- ================================================= -->
 
-                                        <div class="approval-selection">
+                                        <div class="approval-selection" style="visibility:hidden">
 
                                             <div class="approval-selection-title">
                                                 Select Highest Approval Level
@@ -389,7 +389,16 @@
                                                 Display="Dynamic"
                                                 ValidationGroup="PRSave">
                                                     </asp:RequiredFieldValidator>
+                                             <div class="approval-info">
 
+     <span class="approval-info-icon">i
+             </span>
+
+     <span>The approval will be routed from your position
+                 up to and including the selected level.
+             </span>
+
+ </div>
                                         </div>
 
 
@@ -397,16 +406,7 @@
                                         <!-- INFORMATION -->
                                         <!-- ================================================= -->
 
-                                        <div class="approval-info">
-
-                                            <span class="approval-info-icon">i
-                                                    </span>
-
-                                            <span>The approval will be routed from your position
-                                                        up to and including the selected level.
-                                                    </span>
-
-                                        </div>
+                                       
 
                                     </div>
 

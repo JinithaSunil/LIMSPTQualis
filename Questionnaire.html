@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8" />
+    <title>Kuesioner - {{NamaPerusahaan}}</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 10mm 15mm 16mm 15mm;
+            @bottom-center {
+                content: "No Dok : TSQ-LSM-FM-10.03  |  No. Rev : 02  |  Tgl Efektif : 8 Januari 2025  |  Hal : Page " counter(page) " of " counter(pages);
+                font-family: "Book Antiqua", Palatino, Georgia, serif;
+                font-size: 10pt;
+                border: 1px solid #000;
+                padding: 1px 8px;
+            }
+        }
+
+        * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+        body {
+            margin: 0;
+            background: #e5e5e5;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 12pt;
+            color: #000;
+        }
+
+        .toolbar { text-align: center; padding: 10px; }
+        .toolbar button { padding: 6px 18px; font-size: 14px; cursor: pointer; }
+
+        .sheet { width: 180mm; margin: 0 auto 20px; background: #fff; padding: 10mm 15mm; box-sizing: content-box; }
+
+        /* form header: title box + logo box */
+        table.hdr { width: 100%; border-collapse: collapse; margin-bottom: 6mm; }
+        table.hdr td { border: 1px solid #000; height: 28mm; vertical-align: middle; }
+        table.hdr td.ttl { text-align: center; font-weight: bold; font-size: 18pt; line-height: 1.5; }
+        table.hdr td.lg { width: 55mm; text-align: center; }
+        table.hdr td.lg img { width: 30mm; }
+
+        /* Nama / Nama Perusahaan / Tanggal */
+        table.info { width: 100%; border-collapse: collapse; margin-bottom: 4mm; }
+        table.info td { border: 1px solid #000; padding: 1px 6px; }
+        table.info td.l { width: 38mm; font-weight: bold; border-right: 0; }
+        table.info td.cl { width: 4mm; border-left: 0; border-right: 0; }
+        table.info td.v { border-left: 0; }
+
+        h4.sec { margin: 4mm 0 1.5mm; font-size: 11pt; }
+
+        /* score tables */
+        table.q { width: 100%; border-collapse: collapse; }
+        table.q th { border: 1px solid #000; font-size: 11pt; padding: 1px 4px; }
+        table.q th.no { width: 9mm; }
+        table.q th.n { width: 8mm; }
+        table.q th.ket { width: 30mm; }
+        table.q td { border: 1px solid #000; padding: 1px 5px; vertical-align: top; }
+        table.q td.c { text-align: center; }
+        table.q tr { page-break-inside: avoid; break-inside: avoid; }
+
+        .note { margin: 1mm 0 3mm; }
+
+        .saran { border: 1px solid #000; padding: 2mm 3mm; min-height: 20mm; font-size: 10pt; }
+
+        table.bottom { width: 100%; border-collapse: collapse; margin-top: 6mm; }
+        table.bottom td { vertical-align: top; font-size: 10.5pt; }
+        table.bottom td.sign { width: 70mm; text-align: center; }
+        .sigspace { height: 20mm; }
+
+        .screen-foot { text-align: center; font-size: 10pt; margin-top: 8mm; }
+        .screen-foot span { border: 1px solid #000; padding: 1px 8px; }
+
+        @media print {
+            body { background: #fff; }
+            .toolbar, .screen-foot { display: none; }
+            .sheet { width: auto; margin: 0; padding: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="toolbar">
+        <button type="button" onclick="window.print();">Print / Save as PDF</button>
+    </div>
+
+    <div class="sheet">
+
+        <table class="hdr">
+            <tr>
+                <td class="ttl">FORM<br />KUESIONER</td>
+                <td class="lg"><img src="assets/img/logo.png" alt="Qualis" /></td>
+            </tr>
+        </table>
+
+        <table class="info">
+            <tr><td class="l">Nama</td><td class="cl">:</td><td class="v">{{Nama}}</td></tr>
+            <tr><td class="l">Nama Perusahaan</td><td class="cl">:</td><td class="v">{{NamaPerusahaan}}</td></tr>
+            <tr><td class="l">Tanggal</td><td class="cl">:</td><td class="v">{{Tanggal}}</td></tr>
+        </table>
+
+        <h4 class="sec">A. UMUM</h4>
+        <table class="q">
+            <thead>
+                <tr>
+                    <th rowspan="2" class="no">No</th>
+                    <th rowspan="2">PERNYATAAN</th>
+                    <th colspan="4">NILAI</th>
+                    <th rowspan="2" class="ket">Keterangan</th>
+                </tr>
+                <tr><th class="n">1</th><th class="n">2</th><th class="n">3</th><th class="n">4</th></tr>
+            </thead>
+            <tbody>{{SectionARows}}</tbody>
+        </table>
+
+        <h4 class="sec">B. TIM AUDIT</h4>
+        <table class="q">
+            <thead>
+                <tr>
+                    <th rowspan="2" class="no">No</th>
+                    <th rowspan="2">PERNYATAAN</th>
+                    <th colspan="4">NILAI</th>
+                    <th rowspan="2" class="ket">Keterangan</th>
+                </tr>
+                <tr><th class="n">1</th><th class="n">2</th><th class="n">3</th><th class="n">4</th></tr>
+            </thead>
+            <tbody>{{SectionBRows}}</tbody>
+        </table>
+
+        <div class="note">*Beri tanda (&#10003;)</div>
+
+        <div class="saran">
+            Saran &ndash; Saran dalam Peningkatan Kinerja LSM PT Qualis Indonesia :<br />
+            {{Saran}}
+        </div>
+
+        <table class="bottom">
+            <tr>
+                <td>
+                    Keterangan:<br />
+                    1 = Kurang Baik<br />
+                    2 = Cukup<br />
+                    3 = Baik<br />
+                    4 = Sangat Baik
+                </td>
+                <td class="sign">
+                    Tanggal penilaian :<br />
+                    {{TanggalPenilaian}}
+                    <div class="sigspace"></div>
+                    ({{NamaPenilai}})
+                </td>
+            </tr>
+        </table>
+
+        <div class="screen-foot"><span>No Dok : TSQ-LSM-FM-10.03 &nbsp;|&nbsp; No. Rev : 02 &nbsp;|&nbsp; Tgl Efektif : 8 Januari 2025</span></div>
+    </div>
+
+</body>
+</html>

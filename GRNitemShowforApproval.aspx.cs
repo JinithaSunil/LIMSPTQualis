@@ -85,13 +85,14 @@ namespace LIMS
                             if (roleId == "1" || roleId == "7" || roleId == "15")
                             {
                                 DataTable dt = dal.GRNDetailsShowNew(decodedEventListId3);
-                               
+
                                 if (dt.Rows.Count > 0)
                                 {
                                     //GRNMasterData selectedItem = filteredData2[0];
 
                                     lblVendorName.Text = dt.Rows[0]["VendorName"].ToString();
                                     hdVendorID.Value = dt.Rows[0]["VendorID"].ToString();
+                                    hdVAT.Value = dt.Rows[0]["VAT"].ToString();
                                     lblVendorCompany.Text = "";// dt.Rows[0]["VendorCompanyName"].ToString();
                                     lblPoNo.Text = dt.Rows[0]["GRN_PoNumber"].ToString();
                                     lblGRNDate.Text = dt.Rows[0]["GRN_CreatedDateTime"].ToString();
@@ -100,7 +101,7 @@ namespace LIMS
 
                                     string poCurrency = "";
 
-                                    DataTable dtPO = _cm.GetPODetails(gdPoId.ToString(),hdVendorID.Value);
+                                    DataTable dtPO = _cm.GetPODetails(gdPoId.ToString(), hdVendorID.Value);
 
                                     if (dtPO.Rows.Count > 0)
                                     {
@@ -145,7 +146,7 @@ namespace LIMS
                             {
                                 foreach (var item in resdata)
                                 {
-                                    string DocumentName = item.GRNDocumentName.ToString(); 
+                                    string DocumentName = item.GRNDocumentName.ToString();
                                     string fileName = item.GRNFileName.ToString();
                                     string weburl = Session["WebsiteURL"].ToString();
 
@@ -189,9 +190,9 @@ namespace LIMS
                                     if (data2 != null && data2.Count > 0)
                                     {
                                         GRNMasterData selectData = data2[0];
-                                        
+
                                         string AfirstName = selectData.FirstName.ToString();
-                                        
+
                                         /*string AlastName = selectData.LastName.ToString();*/
                                         lblApprovedBy.Text = AfirstName;
                                         lblApprovedDate.Text = selectedItem4.GRN_ApprovedDateTime.ToString();
@@ -339,69 +340,69 @@ namespace LIMS
                             }
 
                             bool success = false;
-                        //foreach (GridViewRow row in GridView1.Rows)
-                        //{
-                        //    int ITId = Convert.ToInt32(GridView1.DataKeys[row.RowIndex]["IT_Id"]);
+                            //foreach (GridViewRow row in GridView1.Rows)
+                            //{
+                            //    int ITId = Convert.ToInt32(GridView1.DataKeys[row.RowIndex]["IT_Id"]);
 
-                        //    using (SqlConnection con22 = new SqlConnection(constr))
-                        //    {
-                        //        string str11 = @"UPDATE ItemTransactionMaster set IT_Status = @IT_Status, 
-                        //                            IT_CreatedEmployeeId = @IT_CreatedEmployeeId, IT_MasterCompanyId = @IT_MasterCompanyId,
-                        //                            IT_UpdatedDateTime = @IT_UpdatedDateTime
-                        //                            WHERE IT_Id = @IT_Id";
+                            //    using (SqlConnection con22 = new SqlConnection(constr))
+                            //    {
+                            //        string str11 = @"UPDATE ItemTransactionMaster set IT_Status = @IT_Status, 
+                            //                            IT_CreatedEmployeeId = @IT_CreatedEmployeeId, IT_MasterCompanyId = @IT_MasterCompanyId,
+                            //                            IT_UpdatedDateTime = @IT_UpdatedDateTime
+                            //                            WHERE IT_Id = @IT_Id";
 
-                        //        SqlCommand cmd22 = new SqlCommand(str11, con22);
-                        //        cmd22.Parameters.AddWithValue("@IT_Id", ITId);
-                        //        cmd22.Parameters.AddWithValue("@IT_Status", 13);
-                        //        cmd22.Parameters.AddWithValue("@IT_MasterCompanyId", Session["MasterCompanyId"].ToString());
-                        //        cmd22.Parameters.AddWithValue("@IT_CreatedEmployeeId", Session["EmployeeID"].ToString());
-                        //        cmd22.Parameters.AddWithValue("@IT_UpdatedDateTime", GetDateTime);
+                            //        SqlCommand cmd22 = new SqlCommand(str11, con22);
+                            //        cmd22.Parameters.AddWithValue("@IT_Id", ITId);
+                            //        cmd22.Parameters.AddWithValue("@IT_Status", 13);
+                            //        cmd22.Parameters.AddWithValue("@IT_MasterCompanyId", Session["MasterCompanyId"].ToString());
+                            //        cmd22.Parameters.AddWithValue("@IT_CreatedEmployeeId", Session["EmployeeID"].ToString());
+                            //        cmd22.Parameters.AddWithValue("@IT_UpdatedDateTime", GetDateTime);
 
-                        //        con22.Open();
-                        //        int k = cmd22.ExecuteNonQuery();
-                        //        con22.Close();
+                            //        con22.Open();
+                            //        int k = cmd22.ExecuteNonQuery();
+                            //        con22.Close();
 
-                        //        if (k > 0)
-                        //        {
-                        //            var TableRowId2 = ITId.ToString();
-                        //            bool successes2 = dal.AuditLogData("Update Item Transaction Status for Approved", "ItemTransactionMaster", TableRowId2, "");
-                        //            if (successes2)
-                        //            {
-                        //            }
-                        //            else
-                        //            {
-                        //                Page.ClientScript.RegisterStartupScript(this.GetType(), "Scripts", "<script> alert('Audit Log failed!.'); </script>");
-                        //            }
+                            //        if (k > 0)
+                            //        {
+                            //            var TableRowId2 = ITId.ToString();
+                            //            bool successes2 = dal.AuditLogData("Update Item Transaction Status for Approved", "ItemTransactionMaster", TableRowId2, "");
+                            //            if (successes2)
+                            //            {
+                            //            }
+                            //            else
+                            //            {
+                            //                Page.ClientScript.RegisterStartupScript(this.GetType(), "Scripts", "<script> alert('Audit Log failed!.'); </script>");
+                            //            }
 
-                        //            success = true;
-                        //            /*  Response.Redirect(Request.RawUrl);
-                        //            Page.ClientScript.RegisterStartupScript(this.GetType(), "Scripts", "<script> alert('ADD Successfully'); setTimeout(function() { window.location = 'ItemTransactionAdd.aspx'; }, 100);</script>");   */
-                        //        }
-                        //        else
-                        //        {
-                        //            Page.ClientScript.RegisterStartupScript(this.GetType(), "Scripts", "<script> alert(' something went wrong try later! '); </script>");
-                        //        }
-                        //    }
-                        //}
+                            //            success = true;
+                            //            /*  Response.Redirect(Request.RawUrl);
+                            //            Page.ClientScript.RegisterStartupScript(this.GetType(), "Scripts", "<script> alert('ADD Successfully'); setTimeout(function() { window.location = 'ItemTransactionAdd.aspx'; }, 100);</script>");   */
+                            //        }
+                            //        else
+                            //        {
+                            //            Page.ClientScript.RegisterStartupScript(this.GetType(), "Scripts", "<script> alert(' something went wrong try later! '); </script>");
+                            //        }
+                            //    }
+                            //}
 
-                        //if (success)
-                        //{
-                        //    //bool notificationSent = dal.NotificationSend("Department", "GRN Successfully Approved", "GRN No: " + lblGRNShow.Text + " -GRN Approval successfully, you can now proceed to item(s) store in Warehouse.", ViewState["GRN_EmployeeIdForNotification"].ToString());
-                        //    //if (notificationSent)
-                        //    //{
-                        //    Page.ClientScript.RegisterStartupScript(this.GetType(), "SuccessScript", "<script> alert('Successfully Approve'); setTimeout(function() { window.location = 'GRNShowforApproved.aspx'; }, 100); </script>");
-                        //    //}
-                        //    //else
-                        //    //{
-                        //    //    Page.ClientScript.RegisterStartupScript(this.GetType(), "SuccessScript", "<script> alert('Approval was successful, but the notification was not sent!'); setTimeout(function() { window.location = 'GRNShowforApproved.aspx'; }, 100); </script>");
-                        //    //}
-                        //    /*Page.ClientScript.RegisterStartupScript(this.GetType(), "SuccessScript", "<script> alert('Successfully Approve'); </script>");*/
-                        //    //Page.ClientScript.RegisterStartupScript(this.GetType(), "SuccessScript", "<script> alert('Successfully Approve'); setTimeout(function() { window.location = 'GRNShowforApproved.aspx'; }, 100); </script>");
-                        //}
-                        //else
-                        //{
-                        //    Page.ClientScript.RegisterStartupScript(this.GetType(), "ErrorScript", "<script> alert('Update Failed for all rows'); </script>");
-                        //}
+                            //if (success)
+                            //{
+                            //    //bool notificationSent = dal.NotificationSend("Department", "GRN Successfully Approved", "GRN No: " + lblGRNShow.Text + " -GRN Approval successfully, you can now proceed to item(s) store in Warehouse.", ViewState["GRN_EmployeeIdForNotification"].ToString());
+                            //    //if (notificationSent)
+                            //    //{
+                            //    Page.ClientScript.RegisterStartupScript(this.GetType(), "SuccessScript", "<script> alert('Successfully Approve'); setTimeout(function() { window.location = 'GRNShowforApproved.aspx'; }, 100); </script>");
+                            //    //}
+                            //    //else
+                            //    //{
+                            //    //    Page.ClientScript.RegisterStartupScript(this.GetType(), "SuccessScript", "<script> alert('Approval was successful, but the notification was not sent!'); setTimeout(function() { window.location = 'GRNShowforApproved.aspx'; }, 100); </script>");
+                            //    //}
+                            //    /*Page.ClientScript.RegisterStartupScript(this.GetType(), "SuccessScript", "<script> alert('Successfully Approve'); </script>");*/
+                            //    //Page.ClientScript.RegisterStartupScript(this.GetType(), "SuccessScript", "<script> alert('Successfully Approve'); setTimeout(function() { window.location = 'GRNShowforApproved.aspx'; }, 100); </script>");
+                            //}
+                            //else
+                            //{
+                            //    Page.ClientScript.RegisterStartupScript(this.GetType(), "ErrorScript", "<script> alert('Update Failed for all rows'); </script>");
+                            //}
                         }
                         else
                         {
@@ -568,8 +569,35 @@ namespace LIMS
 
             if (e.Row.RowType == DataControlRowType.Footer)
             {
-                grnPPN = grnSubTotal * poPPNPercentage / 100;
-                grnTotal = grnSubTotal + grnPPN;
+
+                if (hdVAT.Value == "1")
+                {
+                    grnPPN = grnSubTotal * poPPNPercentage / 100;
+                    grnTotal = grnSubTotal + grnPPN;
+
+                    e.Row.Cells[0].Text =
+                   "<strong>Sub Total</strong><br/>" +
+                   "<strong>PPN (" + poPPNPercentage.ToString("0.##") + "%)</strong><br/>" +
+                   "<strong>Total</strong>";
+                    e.Row.Cells[8].Text =
+                 grnSubTotal.ToString("N2") + "<br/>" +
+                 grnPPN.ToString("N2") + "<br/>" +
+                 "<strong>" + grnTotal.ToString("N2") + "</strong>";
+
+                }
+                else
+                {
+                    grnTotal = grnSubTotal;
+
+                    e.Row.Cells[0].Text =
+                   "<strong>Sub Total</strong><br/>" +
+                   "<strong>Total</strong>";
+                    e.Row.Cells[8].Text = "<strong>" + grnTotal.ToString("N2") + "</strong>";
+                    e.Row.Cells[8].Text =
+                 grnSubTotal.ToString("N2") + "<br/>" +
+                 "<strong>" + grnTotal.ToString("N2") + "</strong>";
+                }
+
 
                 // Merge the first 8 cells
                 e.Row.Cells[0].ColumnSpan = 8;
@@ -581,17 +609,11 @@ namespace LIMS
 
                 e.Row.Cells[0].HorizontalAlign = HorizontalAlign.Right;
 
-                e.Row.Cells[0].Text =
-                    "<strong>Sub Total</strong><br/>" +
-                    "<strong>PPN (" + poPPNPercentage.ToString("0.##") + "%)</strong><br/>" +
-                    "<strong>Total</strong>";
+
 
                 e.Row.Cells[8].HorizontalAlign = HorizontalAlign.Right;
 
-                e.Row.Cells[8].Text =
-                    grnSubTotal.ToString("N2") + "<br/>" +
-                    grnPPN.ToString("N2") + "<br/>" +
-                    "<strong>" + grnTotal.ToString("N2") + "</strong>";
+
             }
         }
     }

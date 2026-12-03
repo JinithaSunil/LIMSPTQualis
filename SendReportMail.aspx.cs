@@ -202,34 +202,34 @@ namespace LIMS
                 if (validPaths.Count > 0)
                 {
                     // Pass the List<string> directly
-                    eml.ReportSentWithMultipleAttachments(eml, validPaths);
+                   // eml.ReportSentWithMultipleAttachments(eml, validPaths);
                 }
                 else
                 {
                     // Send without attachments
-                    eml.ReportSent(eml);
+                    //eml.ReportSent(eml);
                 }
 
                 // Mark as sent
-                _cm.GetDataUsingQuery("UPDATE SampleDetails SET IsReportSent = 1 WHERE ID = " + sampleID);
+                //_cm.GetDataUsingQuery("UPDATE SampleDetails SET IsReportSent = 1 WHERE ID = " + sampleID);
 
-                int SampleId = Convert.ToInt32(sampleID);
+                //int SampleId = Convert.ToInt32(sampleID);
 
-                DataTable dtSID = _cm.GetRevisionCountSampleIdWise(SampleId);
-                if (dtSID != null && dtSID.Rows.Count > 0)
-                {
-                    DataRow row = dtSID.Rows[0];
-                    int IsEmailSent = Convert.ToInt32(row["IsEmailSent"].ToString());
-                    int TotalEamilCount = IsEmailSent + 1;
+                //DataTable dtSID = _cm.GetRevisionCountSampleIdWise(SampleId);
+                //if (dtSID != null && dtSID.Rows.Count > 0)
+                //{
+                //    DataRow row = dtSID.Rows[0];
+                //    int IsEmailSent = Convert.ToInt32(row["IsEmailSent"].ToString());
+                //    int TotalEamilCount = IsEmailSent + 1;
 
-                    bool updateSuccess = _cm.SendReportViaEmail(SampleId, TotalEamilCount);
-                    if (!updateSuccess)
-                    {
-                        Debug.WriteLine($"Failed to update database for SampleId: {sampleID}");
-                    }
-                }
+                //    bool updateSuccess = _cm.SendReportViaEmail(SampleId, TotalEamilCount);
+                //    if (!updateSuccess)
+                //    {
+                //        Debug.WriteLine($"Failed to update database for SampleId: {sampleID}");
+                //    }
+                //}
 
-                ScriptManager.RegisterStartupScript(this, GetType(), "success", "alert('Report Sent Successfully!'); window.location='SendReport.aspx';", true);
+                ScriptManager.RegisterStartupScript(this, GetType(), "success", "alert('Report Not Sent!'); window.location='SendReport.aspx';", true);
             }
             catch (Exception ex)
             {

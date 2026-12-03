@@ -24,13 +24,13 @@ namespace LIMS
         protected global::System.Web.UI.WebControls.DropDownList ddlCustomers;
 
         /// <summary>
-        /// chkInvoice control.
+        /// rptInvoice control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.CheckBoxList chkInvoice;
+        protected global::System.Web.UI.WebControls.Repeater rptInvoice;
 
         /// <summary>
         /// hdInvoiceNumber control.
@@ -130,5 +130,14 @@ namespace LIMS
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::System.Web.UI.WebControls.Button btnReceipt;
+
+        /// <summary>
+        /// gvQuotation control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.GridView gvQuotation;
     }
 }

@@ -24,6 +24,15 @@ namespace LIMS
         protected global::System.Web.UI.WebControls.TextBox txtDate;
 
         /// <summary>
+        /// ddlCustomers control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.DropDownList ddlCustomers;
+
+        /// <summary>
         /// txtReference control.
         /// </summary>
         /// <remarks>
@@ -42,15 +51,6 @@ namespace LIMS
         protected global::System.Web.UI.WebControls.HiddenField hdQuotationID;
 
         /// <summary>
-        /// ddlCustomers control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.DropDownList ddlCustomers;
-
-        /// <summary>
         /// ddlQuotation control.
         /// </summary>
         /// <remarks>
@@ -58,6 +58,15 @@ namespace LIMS
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::System.Web.UI.WebControls.DropDownList ddlQuotation;
+
+        /// <summary>
+        /// ddlProformaInvoice control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.DropDownList ddlProformaInvoice;
 
         /// <summary>
         /// ddlCurrency control.
@@ -103,15 +112,6 @@ namespace LIMS
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::System.Web.UI.WebControls.HiddenField hdAccountID;
-
-        /// <summary>
-        /// txtAdvanceAmount control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.TextBox txtAdvanceAmount;
 
         /// <summary>
         /// radPaymentMode control.
@@ -195,6 +195,24 @@ namespace LIMS
         protected global::System.Web.UI.WebControls.TextBox txtTransferDate;
 
         /// <summary>
+        /// txtAmountPaid control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtAmountPaid;
+
+        /// <summary>
+        /// txtAdvanceAmount control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtAdvanceAmount;
+
+        /// <summary>
         /// txtNotes control.
         /// </summary>
         /// <remarks>
@@ -229,5 +247,14 @@ namespace LIMS
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::System.Web.UI.WebControls.HiddenField hdAmountPaid;
+
+        /// <summary>
+        /// gvAdvanceReceipts control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.GridView gvAdvanceReceipts;
     }
 }

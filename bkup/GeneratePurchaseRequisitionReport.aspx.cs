@@ -234,8 +234,8 @@ namespace LIMS
 
                     sbApproval.Append(@"<table class='tab1' width='100%' style='font-size:10px;'>
                     <tr>
-                    <td style='width:25%; text-align:center'>Dibuat Oleh</td>
                     <td style='width:25%; text-align:center'>Mengetahui</td>
+                    <td style='width:25%; text-align:center'>Disetujui Oleh</td>
                     <td style='width:25%; text-align:center'>Disetujui Oleh</td>
                     <td style='width:25%; text-align:center'>Disetujui Oleh</td>
                     </tr>

@@ -1007,7 +1007,7 @@ namespace LIMS.DAL
                  @ParafName, @ParafDate, @RevisionNo, @OrganizationID, @CreatedBy);
                 SELECT CAST(SCOPE_IDENTITY() AS INT);";
 
-            using (SqlConnection con = new SqlConnection(ConfigurationManager.ConnectionStrings["LIMSConnection"].ConnectionString))
+            using (SqlConnection con = new SqlConnection(ConfigurationManager.ConnectionStrings["CM"].ConnectionString))
             using (SqlCommand cmd = new SqlCommand(query, con))
             {
                 cmd.Parameters.AddWithValue("@DeptCode", deptCode);

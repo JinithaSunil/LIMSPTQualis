@@ -87,6 +87,15 @@ namespace LIMS
         protected global::System.Web.UI.WebControls.HiddenField hdNextApprovalLevel;
 
         /// <summary>
+        /// hdPRApprovalID control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.HiddenField hdPRApprovalID;
+
+        /// <summary>
         /// divDir control.
         /// </summary>
         /// <remarks>

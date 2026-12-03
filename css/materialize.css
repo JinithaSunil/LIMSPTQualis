@@ -143,11 +143,11 @@ form p:last-child {
 [type="checkbox"]:not(:checked),
 [type="checkbox"]:checked {
   position: absolute;
-  /*left: -9999px;
-  opacity: 0;*/
-  left: 32px;
+  left: -9999px;
+  opacity: 0;
+  /*left: 32px;
   visibility: visible;
-  margin-left :1px;
+  margin-left :1px;*/
 }
 
 [type="checkbox"] {

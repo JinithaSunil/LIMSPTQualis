@@ -43,52 +43,177 @@ namespace LIMS
         }
         protected void btnGet_Click(object sender, EventArgs e)
         {
-            string sQueryAddFrom = "", sQueryAddTo = "", sQueryAddPONumber = "",
-                   sQueryAddProjecID = "", sQueryAddUnit = "", sQueryAddVendorID = "",
-                   sQueryStoreType = "", sQueryAddAmount = "";
+            try
+            {
+                string from = "";
+                string to = "";
+                string code = "";
+                string description = "";
+                string unit = "";
+                string vendorID = "";
+                string poStatus = "";
+                string storeType = "";
+                string amountFilter = "";
 
-            DateTime FromDate, ToDate;
-            string poNumber = "";
-            decimal amount = 0;
+                DateTime fromDate = DateTime.MinValue;
+                DateTime toDate = DateTime.MinValue;
+                decimal amount;
 
-            if (!string.IsNullOrWhiteSpace(txtFromDate.Text))
-            {
-                FromDate = Convert.ToDateTime(txtFromDate.Text);
-                sQueryAddFrom = " po.CreatedDate >= '" + FromDate.ToString("yyyy-MM-dd") + "'";
-            }
-            if (!string.IsNullOrWhiteSpace(txtToDate.Text))
-            {
-                ToDate = Convert.ToDateTime(txtToDate.Text);
-                sQueryAddTo = " po.CreatedDate <= '" + ToDate.ToString("yyyy-MM-dd") + "'";
-            }
+                // From Date
+                if (!string.IsNullOrWhiteSpace(txtFromDate.Text))
+                {
+                    if (!DateTime.TryParseExact(txtFromDate.Text.Trim(),
+                        "dd/MMM/yyyy",
+                        System.Globalization.CultureInfo.InvariantCulture,
+                        System.Globalization.DateTimeStyles.None,
+                        out fromDate))
+                    {
+                        lblRecords.Text = "Invalid From Date.";
+                        return;
+                    }
 
-            if (!string.IsNullOrWhiteSpace(txtponumber.Text))
-            {
-                poNumber = txtponumber.Text;
-                sQueryAddPONumber = " po.PONumber LIKE '%" + poNumber + "%'";
-            }
-            
-            if (!string.IsNullOrWhiteSpace(txtAmountGreaterThan.Text))
-            {
-                amount = Convert.ToDecimal(txtAmountGreaterThan.Text);
-                sQueryAddAmount = " (pd.rate * pd.quantity) >= " + amount;
-            }
-            if (ddlVendor1.SelectedIndex != 0)
-            {
-                sQueryAddVendorID = " vd.VendorID = '" + ddlVendor1.SelectedValue + "'";
-            }
-            if (Session["StoreType"] != null)
-            {
-                sQueryStoreType = " po.StoreType IN('" + Session["StoreType"].ToString() + "')";
-            }
+                    from = $"po.CreatedDate >= '{fromDate:yyyy-MM-dd}'";
+                }
 
-            DataTable dt = _cm.GetAllPO(sQueryAddFrom, sQueryAddTo, sQueryAddPONumber,
-                                        sQueryAddUnit, sQueryAddVendorID, sQueryStoreType, sQueryAddAmount, sQueryAddProjecID);
+                // To Date
+                if (!string.IsNullOrWhiteSpace(txtToDate.Text))
+                {
+                    if (!DateTime.TryParseExact(txtToDate.Text.Trim(),
+                        "dd/MMM/yyyy",
+                        System.Globalization.CultureInfo.InvariantCulture,
+                        System.Globalization.DateTimeStyles.None,
+                        out toDate))
+                    {
+                        lblRecords.Text = "Invalid To Date.";
+                        return;
+                    }
 
-            gvPO.DataSource = dt;
-            gvPO.DataBind();
-            lblRecords.Text = $"{gvPO.Rows.Count} records found";
+                    if (!string.IsNullOrEmpty(from) &&
+                        toDate.Date < fromDate.Date)
+                    {
+                        lblRecords.Text = "To Date cannot be earlier than From Date.";
+                        return;
+                    }
+
+                    to = $"po.CreatedDate < '{toDate.AddDays(1):yyyy-MM-dd}'";
+                }
+
+                // PO Number
+                if (!string.IsNullOrWhiteSpace(txtponumber.Text))
+                {
+                    code = $"po.PONumber LIKE '%{txtponumber.Text.Trim().Replace("'", "''")}%'";
+                }
+
+                // Vendor
+                if (ddlVendor1.SelectedIndex > 0)
+                {
+                    vendorID = $"po.VendorID = '{ddlVendor1.SelectedValue.Replace("'", "''")}'";
+                }
+
+                // PO Status
+                if (!string.IsNullOrWhiteSpace(ddlPOStatus.SelectedValue))
+                {
+                    poStatus = $"po.PurchaseOrderStatus = '{ddlPOStatus.SelectedValue.Replace("'", "''")}'";
+                }
+
+                // Store Type
+                if (Session["StoreType"] != null)
+                {
+                    storeType = $"po.StoreType = '{Session["StoreType"].ToString().Replace("'", "''")}'";
+                }
+
+                // Amount
+                if (!string.IsNullOrWhiteSpace(txtAmountGreaterThan.Text))
+                {
+                    if (!decimal.TryParse(txtAmountGreaterThan.Text.Trim(),
+                        out amount))
+                    {
+                        lblRecords.Text = "Invalid Amount.";
+                        return;
+                    }
+
+                    amountFilter = $@"
+                po.PurchaseOrderID IN
+                (
+                    SELECT PurchaseOrderID
+                    FROM PurchaseOrderDetails
+                    GROUP BY PurchaseOrderID
+                    HAVING SUM(Rate * Quantity) >= {amount.ToString(System.Globalization.CultureInfo.InvariantCulture)}
+                )";
+                }
+
+                // Call GetAllPO with correctly ordered conditions
+                DataTable dt = _cm.GetAllPO(
+                    from,
+                    to,
+                    code,
+                    description,
+                    unit,
+                    vendorID,
+                    poStatus,
+                    storeType,
+                    amountFilter
+                );
+
+                gvPO.PageIndex = 0;
+                gvPO.DataSource = dt;
+                gvPO.DataBind();
+
+                lblRecords.Text = $"{dt.Rows.Count:N0} records found";
+            }
+            catch (Exception ex)
+            {
+                lblRecords.Text = Server.HtmlEncode(ex.Message);
+            }
         }
+        //protected void btnGet_Click(object sender, EventArgs e)
+        //{
+        //    string sQueryAddFrom = "", sQueryAddTo = "", sQueryAddPONumber = "",
+        //           sQueryAddProjecID = "", sQueryAddUnit = "", sQueryAddVendorID = "",
+        //           sQueryStoreType = "", sQueryAddAmount = "";
+
+        //    DateTime FromDate, ToDate;
+        //    string poNumber = "";
+        //    decimal amount = 0;
+
+        //    if (!string.IsNullOrWhiteSpace(txtFromDate.Text))
+        //    {
+        //        FromDate = Convert.ToDateTime(txtFromDate.Text);
+        //        sQueryAddFrom = " po.CreatedDate >= '" + FromDate.ToString("yyyy-MM-dd") + "'";
+        //    }
+        //    if (!string.IsNullOrWhiteSpace(txtToDate.Text))
+        //    {
+        //        ToDate = Convert.ToDateTime(txtToDate.Text);
+        //        sQueryAddTo = " po.CreatedDate <= '" + ToDate.ToString("yyyy-MM-dd") + "'";
+        //    }
+
+        //    if (!string.IsNullOrWhiteSpace(txtponumber.Text))
+        //    {
+        //        poNumber = txtponumber.Text;
+        //        sQueryAddPONumber = " po.PONumber LIKE '%" + poNumber + "%'";
+        //    }
+
+        //    if (!string.IsNullOrWhiteSpace(txtAmountGreaterThan.Text))
+        //    {
+        //        amount = Convert.ToDecimal(txtAmountGreaterThan.Text);
+        //        sQueryAddAmount = " (pd.rate * pd.quantity) >= " + amount;
+        //    }
+        //    if (ddlVendor1.SelectedIndex != 0)
+        //    {
+        //        sQueryAddVendorID = " vd.VendorID = '" + ddlVendor1.SelectedValue + "'";
+        //    }
+        //    if (Session["StoreType"] != null)
+        //    {
+        //        sQueryStoreType = " po.StoreType IN('" + Session["StoreType"].ToString() + "')";
+        //    }
+
+        //    DataTable dt = _cm.GetAllPO(sQueryAddFrom, sQueryAddTo, sQueryAddPONumber,
+        //                                sQueryAddUnit, sQueryAddVendorID, sQueryStoreType, sQueryAddAmount, sQueryAddProjecID);
+
+        //    gvPO.DataSource = dt;
+        //    gvPO.DataBind();
+        //    lblRecords.Text = $"{gvPO.Rows.Count} records found";
+        //}
         protected void btnClear_Click(object sender, EventArgs e)
         {
             txtFromDate.Text = "";
@@ -112,7 +237,7 @@ namespace LIMS
             {
                 // Get current filter values
                 string sQueryAddFrom = "", sQueryAddTo = "", sQueryAddPONumber = "",
-                       sQueryAddProjecID = "", sQueryAddUnit = "", sQueryAddVendorID = "",
+                       sQueryAddProjecID = "", sQueryAddUnit = "", sQueryAddVendorID = "", sQueryAddPOStatus="",
                        sQueryStoreType = "", sQueryAddAmount = "";
                 DateTime FromDate, ToDate;
                 decimal amount = 0;
@@ -144,7 +269,10 @@ namespace LIMS
                 {
                     sQueryAddVendorID = " vd.VendorID = '" + ddlVendor1.SelectedValue + "'";
                 }
-
+                if (ddlPOStatus.SelectedIndex != 0)
+                {
+                    sQueryAddPOStatus = " po.PurchaseOrderStatus = '" + ddlPOStatus.SelectedValue + "'";
+                }
                 if (Session["StoreType"] != null)
                 {
                     sQueryStoreType = " po.StoreType IN('" + Session["StoreType"].ToString() + "')";
@@ -152,7 +280,7 @@ namespace LIMS
 
                 // Get fresh data
                 DataTable dt = _cm.GetAllPO(sQueryAddFrom, sQueryAddTo, sQueryAddPONumber,
-                                        sQueryAddUnit, sQueryAddVendorID, sQueryStoreType, sQueryAddAmount, sQueryAddProjecID);
+                                        sQueryAddUnit, sQueryAddVendorID, sQueryAddPOStatus, sQueryStoreType, sQueryAddAmount);
 
                 // Create a new GridView for export to avoid affecting the page GridView
                 GridView gvExport = new GridView();
@@ -459,6 +587,11 @@ namespace LIMS
                     Response.Redirect("PurchaseOrder.aspx?ID=A");
                 }
             }
+        }
+
+        protected void ddlPOStatus_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            btnGet_Click(sender, e);
         }
     }
 }

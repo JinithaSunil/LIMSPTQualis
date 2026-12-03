@@ -78,6 +78,15 @@ namespace LIMS
         protected global::System.Web.UI.WebControls.DropDownList ddlVendor1;
 
         /// <summary>
+        /// ddlPOStatus control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.DropDownList ddlPOStatus;
+
+        /// <summary>
         /// txtponumber control.
         /// </summary>
         /// <remarks>

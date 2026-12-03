@@ -177,13 +177,19 @@
 
                 <br />
 
-                <div class="text-right">
+                <%--  <div class="text-right">
                     <asp:Button ID="btnSave" runat="server" Text="Save Draft"
                         CssClass="btn btn-default" OnClick="btnSave_Click" />
                     <asp:Button ID="btnSubmit" runat="server" Text="Assign Team"
                         CssClass="btn btn-primary" OnClick="btnSubmit_Click" />
                     <asp:Button ID="btnGenerate" runat="server" Text="Generate Assignment Letter"
                         CssClass="btn btn-success" OnClick="btnGenerate_Click" />
+                </div>--%>
+                <div class="text-center">
+                    <asp:Button ID="btnSave" runat="server" Text="Save"
+                        CssClass="btn btn-primary" OnClick="btnSave_Click" />
+                    <asp:Button ID="btnCancel" runat="server" Text="Cancel"
+                        CssClass="btn btn-default" OnClick="btnCancel_Click" CausesValidation="false" />
                 </div>
 
             </div>

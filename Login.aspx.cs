@@ -23,7 +23,10 @@ namespace LIMS
         SqlConnection con = new SqlConnection(ConfigurationManager.ConnectionStrings["CM"].ToString());
         protected void Page_Load(object sender, EventArgs e)
         {
-            Session.Clear();           
+            if (!IsPostBack)
+            {
+                // Do not clear session here.
+            }
         }
 
         protected void btnSubmit_Click(object sender, EventArgs e)
@@ -54,7 +57,7 @@ namespace LIMS
                     
                         Session["OrganizationID"] = dt.Rows[0]["OrganizationID"].ToString();
                         Session["UserID"] = dt.Rows[0]["UserID"].ToString();
-                        Session["UserName"] = dt.Rows[0]["UserName"].ToString();
+                    Session["UserName"] = dt.Rows[0]["UserName"].ToString();
                         Session["RoleID"] = dt.Rows[0]["RoleID"].ToString();
                         Session["ActiveRole"] = dt.Rows[0]["RoleName"].ToString();
                         RoleID = Convert.ToInt16(dt.Rows[0]["RoleID"].ToString());
@@ -113,8 +116,14 @@ namespace LIMS
                         con.Open();
                         DataTable dt1 = new DataTable();
                         sda.Fill(dt1);
+                    Session["SessionTest"] = "LOGIN_OK";
 
-                        if (dt1.Rows.Count > 0)
+                    System.Diagnostics.Debug.WriteLine(
+                        "SESSION ID: " + Session.SessionID);
+
+                    System.Diagnostics.Debug.WriteLine(
+                        "SESSION COUNT: " + Session.Count);
+                    if (dt1.Rows.Count > 0)
                         {
                             int ModuleId = Convert.ToInt32(dt1.Rows[0]["ModuleId"].ToString());
                             Session["ModuleID"] = dt1.Rows[0]["ModuleId"].ToString();

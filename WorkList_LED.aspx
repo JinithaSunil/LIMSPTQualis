@@ -97,6 +97,13 @@
                                             <ItemStyle Width="50px"></ItemStyle>
                                         </asp:TemplateField>
                                         <asp:BoundField DataField="SampleIdSeries" HeaderText="SampleId Series" />
+                                        <asp:TemplateField HeaderText="Work Order No.">
+                                            <ItemTemplate>
+                                                <%# Eval("SampleIdSeries") != DBNull.Value
+                                                 ? Eval("SampleIdSeries").ToString().Replace("smp/", "WO/")
+                                                 : "" %>
+                                            </ItemTemplate>
+                                        </asp:TemplateField>
                                         <asp:BoundField DataField="ID" HeaderText="SampleId" Visible="false" />
                                         <asp:TemplateField HeaderText="Test Name">
                                             <ItemTemplate>
@@ -115,7 +122,8 @@
 
                                         <asp:TemplateField HeaderText="Action">
                                             <ItemTemplate>
-                                                <asp:HyperLink ID="hlAllocation" runat="server" Target="_blank">View Allocation</asp:HyperLink><br />
+                                                <asp:HyperLink ID="hlAllocation" runat="server" Target="_blank">- Allocation</asp:HyperLink><br />
+                                                <asp:HyperLink ID="hypWO" runat="server" Target="_blank" NavigateUrl='<%# "~/generateWorkOrder.aspx?i=" + Eval("InquiryID") + "&s=" + Eval("ID") %>'>- WO</asp:HyperLink>
                                             </ItemTemplate>
                                         </asp:TemplateField>
                                         <asp:ButtonField ButtonType="Button" ControlStyle-CssClass="btn btn-primary waves-effect" Text="Chat" CommandName="Chat" Visible="false" />

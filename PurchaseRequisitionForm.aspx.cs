@@ -521,8 +521,8 @@ namespace LIMS
 
         protected void btnSave_Click(object sender, EventArgs e)
         {
-            string LocalOrImport = ""; int PRNumber = 0; string PRYear = ""; 
-            int highestApprovalOrgTreeID = 0; 
+            string LocalOrImport = ""; int PRNumber = 0; string PRYear = "";
+            int highestApprovalOrgTreeID = 0;
             if (Session["Saving"] != null)
                 return;
             try
@@ -556,14 +556,14 @@ namespace LIMS
                     string project = null;
                     //if (divProject.Visible)
                     //{
-                        if (ddlProject.SelectedItem != null)
-                        {
-                            project = ddlProject.SelectedItem.Text;
-                        }
-                        else
-                        {
-                            throw new Exception("Please select a Project");
-                        }
+                    if (ddlProject.SelectedItem != null)
+                    {
+                        project = ddlProject.SelectedItem.Text;
+                    }
+                    else
+                    {
+                        throw new Exception("Please select a Project");
+                    }
                     //  }
                     if (rblHighestApproval.SelectedIndex == -1)
                     {
@@ -700,31 +700,46 @@ namespace LIMS
                                 }
                             }
                         }
-                        string EmployeeID = "";
-                        DataTable dtReporting = new DataTable();
                         if (Session["EmployeeID"] != null)
                         {
-                           
-                            EmployeeID = Session["EmployeeID"].ToString();
-                            dtReporting = _cm.GetReportingTo(EmployeeID);
+                            string employeeID = Session["EmployeeID"].ToString();
+
+                            DataTable dtReporting = _cm.GetReportingTo(employeeID);
+
                             if (dtReporting.Rows.Count > 0)
                             {
-                                if (dtReporting.Rows[0]["PID"].ToString() == "1")
-                                {
-                                    _cm.CurrentTier = 4;
-                                    _cm.CurrentApproverRole = "Director";
-                                    _cm.PurchaserequisitionSetApprover(_cm);
-                                }
-                                else
-                                {
-                                    _cm.CurrentTier = 1;
-                                    _cm.CurrentApproverRole = "Manager";
-                                    _cm.PurchaserequisitionSetApprover(_cm);
-                                }
+                                // These fields should be returned by GetReportingTo()
+                                _cm.CurrentTier = 1; //Convert.ToInt32(dtReporting.Rows[0]["ApproverLevel1"]);
+
+                                _cm.CurrentApproverRole =
+                                    dtReporting.Rows[0]["RoleName"].ToString();
+
+                                _cm.PurchaserequisitionSetApprover(_cm);
                             }
-
-
                         }
+                        //DataTable dtReporting = new DataTable();
+                        //if (Session["EmployeeID"] != null)
+                        //{                             
+                        //    EmployeeID = Session["EmployeeID"].ToString();
+                        //    dtReporting = _cm.GetReportingTo(EmployeeID);
+                        //    if (dtReporting.Rows.Count > 0)
+                        //    {
+                        //        if (dtReporting.Rows[0]["PID"].ToString() == "1")
+                        //        {
+                        //            _cm.CurrentTier = 4;
+                        //            _cm.CurrentApproverRole = "Director";
+                        //            _cm.PurchaserequisitionSetApprover(_cm);
+                        //        }
+                        //        else
+                        //        {
+                        //            _cm.CurrentTier = 1;
+                        //            _cm.CurrentApproverRole = "Manager";
+                        //            _cm.PurchaserequisitionSetApprover(_cm);
+                        //        }
+                        //    }
+
+
+                        //}
 
 
                     }
@@ -805,8 +820,11 @@ namespace LIMS
                                     User.RoleID = Session["RoleID"]?.ToString();
                                     User.Remarks = "New PR";
                                     User.PRStatus = statusId.ToString();
+                                    User.PRID = prid;
                                     User.PurchaseRequisitionDetailsID = prdetailsid.ToString();
                                     _cm.AddPRHistory(User);
+
+                                    _cm.AddPRApprovalHistory(User);
                                 }
                             }
 
@@ -818,11 +836,11 @@ namespace LIMS
                     _cm.highestApprovalOrgTreeID = highestApprovalOrgTreeID;
                     _cm.UpdateHighestApproval(_cm);
                 }
-                catch(Exception ex)
+                catch (Exception ex)
                 {
 
                 }
-                
+
 
                 ClearFields();
 
@@ -843,6 +861,7 @@ namespace LIMS
                 Session["Saving"] = null;
             }
         }
+
         protected void btnClear_Click(object sender, EventArgs e)
         {
             ClearFields();

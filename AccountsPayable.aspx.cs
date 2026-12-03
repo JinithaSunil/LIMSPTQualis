@@ -73,73 +73,271 @@ namespace LIMS
                 ViewState["sortdr"] = "Asc";
             }
         }
+        private DataTable CalculateGRNAllocations(
+    DataTable dtGRN,
+    decimal subTotal,
+    decimal ppn,
+    decimal percentage)
+        {
+            DataTable dtAllocation = new DataTable();
 
+            dtAllocation.Columns.Add("InwardID", typeof(int));
+            dtAllocation.Columns.Add("SubTotalAmount", typeof(decimal));
+            dtAllocation.Columns.Add("VATPercentage", typeof(decimal));
+            dtAllocation.Columns.Add("VATAmount", typeof(decimal));
+            dtAllocation.Columns.Add("InvoiceAmount", typeof(decimal));
+
+            var grnGroups = dtGRN.AsEnumerable()
+                .GroupBy(r => Convert.ToInt32(r["InwardID"]))
+                .Select(g => new
+                {
+                    InwardID = g.Key,
+                    Amount = g.Sum(r => Convert.ToDecimal(r["amount"]))
+                })
+                .OrderBy(x => x.InwardID)
+                .ToList();
+
+            decimal allocatedVAT = 0;
+
+            for (int i = 0; i < grnGroups.Count; i++)
+            {
+                var grn = grnGroups[i];
+
+                decimal grnVAT = 0;
+
+                if (subTotal > 0 && i == grnGroups.Count - 1)
+                {
+                    grnVAT = ppn - allocatedVAT;
+                }
+                else if (subTotal > 0)
+                {
+                    grnVAT = Math.Round(
+                        grn.Amount / subTotal * ppn,
+                        2,
+                        MidpointRounding.AwayFromZero);
+
+                    allocatedVAT += grnVAT;
+                }
+
+                DataRow dr = dtAllocation.NewRow();
+
+                dr["InwardID"] = grn.InwardID;
+                dr["SubTotalAmount"] = grn.Amount;
+                dr["VATPercentage"] = percentage;
+                dr["VATAmount"] = grnVAT;
+                dr["InvoiceAmount"] = grn.Amount + grnVAT;
+
+                dtAllocation.Rows.Add(dr);
+            }
+
+            return dtAllocation;
+        }
         protected void btnAddInvoice_Click(object sender, EventArgs e)
         {
             int flag = 0;
-            if (gvGRN.Rows.Count == 0)
+
+            DataTable dtGRN = Session["DT"] as DataTable;
+
+            if (dtGRN == null || dtGRN.Rows.Count == 0)
             {
-                // No rows in GridView
                 ScriptManager.RegisterStartupScript(
                     this, GetType(), "msg",
-                    "alert('No items found. Please add at least one row.');",
+                    "alert('No items found. Please add at least one GRN.');",
                     true);
 
                 return;
             }
-            else
+
+            if (txtVendorTaxInvoiceNumber.Text == "")
             {
-                if (txtVendorTaxInvoiceNumber.Text == "") { flag = 1; txtVendorTaxInvoiceNumber.BackColor = Color.LightPink; } else { txtVendorTaxInvoiceNumber.BackColor = Color.Empty; }
-                if (txtInvoiceNumber.Text == "") { flag = 1; txtInvoiceNumber.BackColor = Color.LightPink; } else { txtInvoiceNumber.BackColor = Color.Empty; }
-                if (txtInvoiceDate.Text == "") { flag = 1; txtInvoiceDate.BackColor = Color.LightPink; } else { txtInvoiceDate.BackColor = Color.Empty; }
-                if (txtDueDate.Text == "") { flag = 1; txtDueDate.BackColor = Color.LightPink; } else { txtDueDate.BackColor = Color.Empty; }
-                //Only GR Total to be considered//if (txtAmount.Text == "") { flag = 1; txtAmount.BackColor = Color.LightPink; } else { txtAmount.BackColor = Color.Empty; }
-                if (ddlPO.SelectedIndex == 0) { flag = 1; ddlPO.BackColor = Color.LightPink; } else { ddlPO.BackColor = Color.Empty; }
-                if (ddlCurrency.SelectedIndex == 0) { flag = 1; ddlCurrency.BackColor = Color.LightPink; } else { ddlCurrency.BackColor = Color.Empty; }
-                if (flag == 0)
-                {
-                    if (Session["EmployeeID"] != null) { _ap.EmployeeID = Convert.ToInt32(Session["EmployeeID"]);  }
-                    _ap.VendorID = int.Parse(ddlVendors.SelectedValue);
-                    _ap.VendorTaxInvoiceNumber = txtVendorTaxInvoiceNumber.Text;
-                    _ap.InvoiceNumber = txtInvoiceNumber.Text;
-                    _ap.InvoiceDate = DateTime.Parse(txtInvoiceDate.Text);
-                    _ap.DueDate = DateTime.Parse(txtDueDate.Text);
-                    _ap.CurrencyCode = ddlCurrency.SelectedItem.ToString();
-                    _ap.TotalAmount = decimal.Parse(hdTotal.Value); //Only GR Total to be considered. decimal.Parse(txtAmount.Text);
-                    _ap.TotalVAT = decimal.Parse(hdTotalVAT.Value);
-                    _ap.Status = "Pending";
-                    _ap.PurchaseOrderID = int.Parse(ddlPO.SelectedValue);
-                    _ap.AmountPaid = 0;
-                    _ap.Year = _ap.InvoiceDate.ToString("yyyy");
-                    hdGRNID.Value = hdGRNID.Value?.TrimEnd(',');
-                    _ap.GRNIDs = hdGRNID.Value.ToString();
-                    DataTable dtLast = _ap.GetLast("InvoiceAP", "PIYear", _ap.Year);
-                    if (dtLast.Rows.Count == 0) { _ap.Counter = 1; }
-                    else
-                    {
-                        _ap.Counter = dtLast.Rows.Count + 1;
-                    }
-                    _ap.Number = _ap.Counter.ToString("D4") + "-" + _ap.PaymentDate.ToString("MM") + "-" + _ap.Year + "/PQI-PI";
-                    int InvoiceID = _ap.AddInvoice(_ap);
-                    Clear();
-                    LoadInvoices();
-                    //string url = $"generatePurchaseInvoice.aspx?i=" + InvoiceID;
-                    //Response.Write("<script> window.open( '" + url + "','_blank' ); </script>");
-
-                    string url = "generatePurchaseInvoice.aspx?i=" + InvoiceID;
-
-                    ScriptManager.RegisterStartupScript(
-                        this,
-                        this.GetType(),
-                        "OpenInvoice",
-                        $"window.open('{url}', '_blank');",
-                        true
-                    );
-                    
-                }
+                flag = 1;
+                txtVendorTaxInvoiceNumber.BackColor = Color.LightPink;
             }
+            else
+                txtVendorTaxInvoiceNumber.BackColor = Color.Empty;
 
+            if (txtInvoiceNumber.Text == "")
+            {
+                flag = 1;
+                txtInvoiceNumber.BackColor = Color.LightPink;
+            }
+            else
+                txtInvoiceNumber.BackColor = Color.Empty;
 
+            if (txtInvoiceDate.Text == "")
+            {
+                flag = 1;
+                txtInvoiceDate.BackColor = Color.LightPink;
+            }
+            else
+                txtInvoiceDate.BackColor = Color.Empty;
+
+            if (txtDueDate.Text == "")
+            {
+                flag = 1;
+                txtDueDate.BackColor = Color.LightPink;
+            }
+            else
+                txtDueDate.BackColor = Color.Empty;
+
+            if (ddlPO.SelectedIndex == 0)
+            {
+                flag = 1;
+                ddlPO.BackColor = Color.LightPink;
+            }
+            else
+                ddlPO.BackColor = Color.Empty;
+
+            if (ddlCurrency.SelectedIndex == 0)
+            {
+                flag = 1;
+                ddlCurrency.BackColor = Color.LightPink;
+            }
+            else
+                ddlCurrency.BackColor = Color.Empty;
+
+            if (flag != 0)
+                return;
+
+            try
+            {
+                // 1. Recalculate subtotal from selected GRN records
+
+                decimal subTotal = dtGRN.AsEnumerable()
+                    .Sum(r => Convert.ToDecimal(r["amount"]));
+
+                // 2. Calculate VAT
+
+                decimal percentage = Convert.ToDecimal(hdPercentage.Value);
+
+                decimal ppn = 0;
+
+                if (hdVAT.Value == "1")
+                {
+                    ppn = Math.Round(
+                        subTotal * percentage / 100,
+                        2,
+                        MidpointRounding.AwayFromZero);
+                }
+
+                decimal total = subTotal + ppn;
+
+                // 3. Update invoice amounts
+
+                hdTotal.Value = total.ToString();
+                hdTotalVAT.Value = ppn.ToString();
+
+                // 4. Calculate GRN-wise allocations
+
+                DataTable dtAllocation = CalculateGRNAllocations(
+                    dtGRN,
+                    subTotal,
+                    ppn,
+                    percentage
+                );
+
+                // 5. Assign existing PI properties
+
+                if (Session["EmployeeID"] != null)
+                {
+                    _ap.EmployeeID = Convert.ToInt32(
+                        Session["EmployeeID"]);
+                }
+
+                _ap.VendorID = int.Parse(ddlVendors.SelectedValue);
+
+                _ap.VendorTaxInvoiceNumber =
+                    txtVendorTaxInvoiceNumber.Text;
+
+                _ap.InvoiceNumber = txtInvoiceNumber.Text;
+
+                _ap.InvoiceDate = DateTime.Parse(txtInvoiceDate.Text);
+
+                _ap.DueDate = DateTime.Parse(txtDueDate.Text);
+
+                _ap.CurrencyCode = ddlCurrency.SelectedItem.ToString();
+
+                _ap.TotalAmount = total;
+
+                _ap.TotalVAT = ppn;
+
+                _ap.Status = "Pending";
+
+                _ap.PurchaseOrderID = int.Parse(ddlPO.SelectedValue);
+
+                _ap.AmountPaid = 0;
+
+                _ap.Year = _ap.InvoiceDate.ToString("yyyy");
+
+                // 6. Generate GRN IDs from Session data
+                // Do not depend on hidden field values.
+
+                string grnIDs = string.Join(",",
+                    dtGRN.AsEnumerable()
+                        .Select(r => Convert.ToInt32(r["InwardID"]))
+                        .Distinct()
+                        .OrderBy(id => id));
+
+                _ap.GRNIDs = grnIDs;
+
+                // 7. Generate PI number
+
+                DataTable dtLast = _ap.GetLast("InvoiceAP", "PIYear", _ap.Year);
+
+                if (dtLast.Rows.Count == 0)
+                    _ap.Counter = 1;
+                else
+                    _ap.Counter = dtLast.Rows.Count + 1;
+
+                _ap.Number =
+                    _ap.Counter.ToString("D4") + "-" +
+                    _ap.InvoiceDate.ToString("MM") + "-" +
+                    _ap.Year + "/PQI-PI";
+
+                // 8. Save PI and allocations together
+                // Implement this method in your AP data-access class.
+
+                int InvoiceID = _ap.AddInvoiceWithGRNAllocations(
+                    _ap,
+                    dtGRN,
+                    dtAllocation
+                );
+
+                if (InvoiceID <= 0)
+                {
+                    throw new Exception("Purchase Invoice could not be saved.");
+                }
+
+                // 9. Clear session only after successful save
+
+                Session.Remove("DT");
+
+                Clear();
+
+                LoadInvoices();
+
+                string url = "generatePurchaseInvoice.aspx?i=" + InvoiceID;
+
+                ScriptManager.RegisterStartupScript(
+                    this,
+                    this.GetType(),
+                    "OpenInvoice",
+                    $"window.open('{url}', '_blank');",
+                    true
+                );
+            }
+            catch (Exception ex)
+            {
+                ScriptManager.RegisterStartupScript(
+                    this,
+                    GetType(),
+                    "Error",
+                    "alert('Error saving Purchase Invoice: " +
+                    HttpUtility.JavaScriptStringEncode(ex.Message) +
+                    "');",
+                    true
+                );
+            }
         }
         protected void Clear()
         {
@@ -155,6 +353,21 @@ namespace LIMS
             Session.Remove("DT");
             gvGRN.DataSource = null;
             gvGRN.DataBind();
+        }
+        protected void getVendorDetails(string VendorID)
+        {
+            DataTable dt = _cm.GetVendor(VendorID);
+            if (dt.Rows.Count > 0)
+            {
+                if (dt.Rows[0]["VAT"].ToString() == "")
+                {
+
+                }
+                else
+                {
+                    hdVAT.Value = dt.Rows[0]["VAT"].ToString();
+                }
+            }
         }
         protected void getPOList(string VendorID)
         {
@@ -343,7 +556,7 @@ namespace LIMS
                 {
                     dtSession = (DataTable)Session["DT"];
                     bool grnExists = dtSession.AsEnumerable()
-                       .Any(r => r.Field<string>("GRNNumber") == ddlGRN.SelectedItem.ToString());
+                       .Any(r => r.Field<string>("InwardID") == ddlGRN.SelectedItem.ToString());
 
                     if (!grnExists)
                     {
@@ -411,11 +624,20 @@ namespace LIMS
             if (e.Row.RowType == DataControlRowType.Footer)
             {
                 decimal ppn = 0; decimal total = 0;
-                decimal Percentage = Convert.ToDecimal(hdPercentage.Value);
-                ppn = Math.Round(subTotal * (Percentage/100), 2);                
-                total = subTotal + ppn;
-                hdTotal.Value = total.ToString();
-                hdTotalVAT.Value = ppn.ToString();
+                if (hdVAT.Value == "1")
+                {
+                    decimal Percentage = Convert.ToDecimal(hdPercentage.Value);
+                    ppn = Math.Round(subTotal * (Percentage / 100), 2);
+                    total = subTotal + ppn;
+                    hdTotal.Value = total.ToString();
+                    hdTotalVAT.Value = ppn.ToString();
+                }
+                else
+                {
+                    total = subTotal;
+                    hdTotal.Value = total.ToString();
+                    hdTotalVAT.Value = "0";
+                }
 
                 // --- MERGE columns 0 to 6 (up to Price-1) ---
                 e.Row.Cells[0].ColumnSpan = 8;
@@ -442,12 +664,39 @@ namespace LIMS
         {
             if ((ddlVendors.SelectedIndex != 0)&& (ddlVendors.SelectedIndex != -1))
             {
+                getVendorDetails(ddlVendors.SelectedValue);
                 getPOList(ddlVendors.SelectedValue);
             }            
         }
         protected string ToIDR(decimal value)
         {
             return _cm.ToAnyCurrency("IDR", value);
+        }
+        protected void btnViewPO_Click(object sender, EventArgs e)
+        {
+            if (ddlPO.SelectedIndex <= 0)
+                return;
+
+            int poID = Convert.ToInt32(ddlPO.SelectedValue);
+
+            string url = ResolveUrl("~/GeneratePO.aspx?POID=" + poID);
+
+            ScriptManager.RegisterStartupScript(
+                this, GetType(), "ViewPO",
+                "window.open('" + url + "', '_blank');", true);
+        }
+        protected void btnViewGRN_Click(object sender, EventArgs e)
+        {
+            if (ddlGRN.SelectedIndex <= 0)
+                return;
+
+            string grnID = ddlGRN.SelectedValue;
+            string encodedEventID = _cm.Encode(grnID);
+            string url = ResolveUrl("~/GenerateGRN.aspx?ID=" + encodedEventID);
+
+            ScriptManager.RegisterStartupScript(
+                this, GetType(), "ViewGRN",
+                "window.open('" + url + "', '_blank');", true);
         }
     }
 }

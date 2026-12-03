@@ -68,6 +68,9 @@
     <Reference Include="ClosedXML.Parser, Version=1.0.0.0, Culture=neutral, PublicKeyToken=1d5f7376574c51ec, processorArchitecture=MSIL">
       <HintPath>packages\ClosedXML.Parser.2.0.0\lib\netstandard2.0\ClosedXML.Parser.dll</HintPath>
     </Reference>
+    <Reference Include="Dapper, Version=2.0.0.0, Culture=neutral, processorArchitecture=MSIL">
+      <HintPath>packages\Dapper.2.1.89\lib\net461\Dapper.dll</HintPath>
+    </Reference>
     <Reference Include="DocumentFormat.OpenXml, Version=3.3.0.0, Culture=neutral, PublicKeyToken=8fb06cb64d019a17, processorArchitecture=MSIL">
       <HintPath>packages\DocumentFormat.OpenXml.3.3.0\lib\net46\DocumentFormat.OpenXml.dll</HintPath>
     </Reference>
@@ -87,6 +90,9 @@
     </Reference>
     <Reference Include="HarfBuzzSharp, Version=1.0.0.0, Culture=neutral, PublicKeyToken=0738eb9f132ed756, processorArchitecture=MSIL">
       <HintPath>packages\HarfBuzzSharp.8.3.1.5\lib\net48\HarfBuzzSharp.dll</HintPath>
+    </Reference>
+    <Reference Include="Irony, Version=1.5.3.0, Culture=neutral, PublicKeyToken=ca48ace7223ead47, processorArchitecture=MSIL">
+      <HintPath>packages\Irony.1.5.3\lib\netstandard2.0\Irony.dll</HintPath>
     </Reference>
     <Reference Include="itextsharp, Version=5.5.13.6, Culture=neutral, PublicKeyToken=8354ae6d2174ddca, processorArchitecture=MSIL">
       <HintPath>packages\iTextSharp.5.5.13.6\lib\net461\itextsharp.dll</HintPath>
@@ -140,8 +146,8 @@
     <Reference Include="Microsoft.AspNetCore.SignalR.Protocols.MessagePack, Version=10.0.6.0, Culture=neutral, PublicKeyToken=adb9793829ddae60, processorArchitecture=MSIL">
       <HintPath>packages\Microsoft.AspNetCore.SignalR.Protocols.MessagePack.10.0.6\lib\net462\Microsoft.AspNetCore.SignalR.Protocols.MessagePack.dll</HintPath>
     </Reference>
-    <Reference Include="Microsoft.Bcl.AsyncInterfaces, Version=10.0.0.7, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
-      <HintPath>packages\Microsoft.Bcl.AsyncInterfaces.10.0.7\lib\net462\Microsoft.Bcl.AsyncInterfaces.dll</HintPath>
+    <Reference Include="Microsoft.Bcl.AsyncInterfaces, Version=10.0.0.8, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
+      <HintPath>packages\Microsoft.Bcl.AsyncInterfaces.10.0.8\lib\net462\Microsoft.Bcl.AsyncInterfaces.dll</HintPath>
     </Reference>
     <Reference Include="Microsoft.Bcl.HashCode, Version=1.0.0.0, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
       <HintPath>packages\Microsoft.Bcl.HashCode.1.1.1\lib\net461\Microsoft.Bcl.HashCode.dll</HintPath>
@@ -366,11 +372,35 @@
     <Content Include="AllocateMultiple_Certification.aspx" />
     <Content Include="AllocateMultiple_PhysicalSoftline.aspx" />
     <Content Include="AllocateMultiple_ToyAndBabyWear.aspx" />
+    <Content Include="ApplicationList.aspx" />
+    <Content Include="AssetAcquisition.aspx" />
+    <Content Include="AssetAllocation.aspx" />
+    <Content Include="AssetBarcode.aspx" />
+    <Content Include="AssetCategory.aspx" />
+    <Content Include="AssetDashboard.aspx" />
+    <Content Include="AssetDepreciation.aspx" />
+    <Content Include="AssetDepreciationMethod.aspx" />
+    <Content Include="AssetDisposal.aspx" />
+    <Content Include="AssetGLMapping.aspx" />
+    <Content Include="AssetLocation.aspx" />
+    <Content Include="AssetMaintenance.aspx" />
+    <Content Include="AssetMaintenanceSchedule.aspx" />
+    <Content Include="AssetMaintenanceType.aspx" />
+    <Content Include="AssetMenu.aspx" />
+    <Content Include="AssetRegister.aspx" />
+    <Content Include="AssetReports.aspx" />
     <Content Include="assets\css\coretab.css" />
+    <Content Include="assets\css\lspro.css" />
+    <Content Include="assets\css\LSPro_Styles.css" />
     <Content Include="assets\img\logo-3.png" />
     <Content Include="assets\img\logo-6.png" />
     <Content Include="assets\img\logo-7.png" />
+    <Content Include="assets\js\LSPro_Scripts.js" />
+    <Content Include="AssetTransfer.aspx" />
+    <Content Include="AssetType.aspx" />
+    <Content Include="AssetVerification.aspx" />
     <Content Include="AttendanceList.aspx" />
+    <Content Include="AttendanceRegister.html" />
     <Content Include="AuditAssigment.html" />
     <Content Include="AuditPlan.html" />
     <Content Include="Audit\AuditPlans\Stage1\1.html" />
@@ -423,13 +453,170 @@
     <Content Include="CustomerFMN_ToyAndBabyWear.aspx" />
     <Content Include="CustomerLedger.aspx" />
     <Content Include="CustomerLedgerReport.aspx" />
+    <Compile Include="ApplicationList.aspx.cs">
+      <DependentUpon>ApplicationList.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="ApplicationList.aspx.designer.cs">
+      <DependentUpon>ApplicationList.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="AssetAcquisition.aspx.cs">
+      <DependentUpon>AssetAcquisition.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="AssetAcquisition.aspx.designer.cs">
+      <DependentUpon>AssetAcquisition.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="AssetAllocation.aspx.cs">
+      <DependentUpon>AssetAllocation.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="AssetAllocation.aspx.designer.cs">
+      <DependentUpon>AssetAllocation.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="AssetBarcode.aspx.cs">
+      <DependentUpon>AssetBarcode.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="AssetBarcode.aspx.designer.cs">
+      <DependentUpon>AssetBarcode.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="AssetCategory.aspx.cs">
+      <DependentUpon>AssetCategory.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="AssetCategory.aspx.designer.cs">
+      <DependentUpon>AssetCategory.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="AssetDashboard.aspx.cs">
+      <DependentUpon>AssetDashboard.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="AssetDashboard.aspx.designer.cs">
+      <DependentUpon>AssetDashboard.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="AssetDepreciation.aspx.cs">
+      <DependentUpon>AssetDepreciation.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="AssetDepreciation.aspx.designer.cs">
+      <DependentUpon>AssetDepreciation.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="AssetDepreciationMethod.aspx.cs">
+      <DependentUpon>AssetDepreciationMethod.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="AssetDepreciationMethod.aspx.designer.cs">
+      <DependentUpon>AssetDepreciationMethod.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="AssetDisposal.aspx.cs">
+      <DependentUpon>AssetDisposal.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="AssetDisposal.aspx.designer.cs">
+      <DependentUpon>AssetDisposal.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="AssetGLMapping.aspx.cs">
+      <DependentUpon>AssetGLMapping.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="AssetGLMapping.aspx.designer.cs">
+      <DependentUpon>AssetGLMapping.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="AssetLocation.aspx.cs">
+      <DependentUpon>AssetLocation.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="AssetLocation.aspx.designer.cs">
+      <DependentUpon>AssetLocation.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="AssetMaintenance.aspx.cs">
+      <DependentUpon>AssetMaintenance.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="AssetMaintenance.aspx.designer.cs">
+      <DependentUpon>AssetMaintenance.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="AssetMaintenanceSchedule.aspx.cs">
+      <DependentUpon>AssetMaintenanceSchedule.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="AssetMaintenanceSchedule.aspx.designer.cs">
+      <DependentUpon>AssetMaintenanceSchedule.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="AssetMaintenanceType.aspx.cs">
+      <DependentUpon>AssetMaintenanceType.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="AssetMaintenanceType.aspx.designer.cs">
+      <DependentUpon>AssetMaintenanceType.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="AssetMenu.aspx.cs">
+      <DependentUpon>AssetMenu.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="AssetMenu.aspx.designer.cs">
+      <DependentUpon>AssetMenu.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="AssetRegister.aspx.cs">
+      <DependentUpon>AssetRegister.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="AssetRegister.aspx.designer.cs">
+      <DependentUpon>AssetRegister.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="AssetReports.aspx.cs">
+      <DependentUpon>AssetReports.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="AssetReports.aspx.designer.cs">
+      <DependentUpon>AssetReports.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="AssetTransfer.aspx.cs">
+      <DependentUpon>AssetTransfer.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="AssetTransfer.aspx.designer.cs">
+      <DependentUpon>AssetTransfer.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="AssetType.aspx.cs">
+      <DependentUpon>AssetType.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="AssetType.aspx.designer.cs">
+      <DependentUpon>AssetType.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="AssetVerification.aspx.cs">
+      <DependentUpon>AssetVerification.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="AssetVerification.aspx.designer.cs">
+      <DependentUpon>AssetVerification.aspx</DependentUpon>
+    </Compile>
     <Compile Include="BLL\AuditReportBLL.cs" />
+    <Compile Include="BLL\LSPro_ApplicationBLL.cs" />
+    <Compile Include="BLL\LSPro_AuditFindingBLL.cs" />
+    <Compile Include="BLL\LSPro_AuditPlanBLL.cs" />
+    <Compile Include="BLL\LSPro_CorrectiveActionBLL.cs" />
+    <Compile Include="BLL\LSPro_FactoryAssessmentBLL.cs" />
+    <Compile Include="BLL\LSPro_PanelBLL.cs" />
+    <Compile Include="BLL\LSSM_CARBLL.cs" />
+    <Compile Include="BLL\LSSM_QuestionnaireBLL.cs" />
+    <Compile Include="DAL\LSPro_PanelDAL.cs" />
     <Compile Include="BLL\LSSM_ApplicationBLL.cs" />
     <Compile Include="BLL\LSSM_AttendanceBLL.cs" />
     <Compile Include="BLL\LSSM_AuditAssignmentBLL.cs" />
     <Compile Include="BLL\LSSM_AuditPlanBLL.cs" />
+    <Compile Include="BLL\LSSM_DeclarationBLL.cs" />
+    <Compile Include="BLL\LSSM_S2_AuditAssignmentBLL.cs" />
     <Compile Include="BLL\LSSM_S2_AuditReportBLL.cs" />
+    <Compile Include="BLL\LSSM_VerificationBLL.cs" />
     <Compile Include="DAL\AuditReportDAL.cs" />
+    <Compile Include="DAL\LSPro_ApplicationDAL.cs" />
+    <Compile Include="DAL\LSPro_AuditFindingDAL.cs" />
+    <Compile Include="DAL\LSPro_AuditPlanDAL.cs" />
+    <Compile Include="DAL\LSPro_CorrectiveActionDAL.cs" />
+    <Compile Include="DAL\LSPro_FactoryAssessmentDAL.cs" />
     <Compile Include="DAL\LSSM_AttendanceDAL.cs" />
     <Content Include="DashboardIncomeExpense.aspx" />
     <Content Include="DashboardLab.aspx" />
@@ -441,6 +628,7 @@
     <Content Include="DimensionCheckVerificationTest.aspx" />
     <Content Include="DimensionTesting.aspx" />
     <Content Include="DimensionTesting.html" />
+    <Content Include="DocumentEvaluation.aspx" />
     <Content Include="EditPurchasegroupAndSubgroup.aspx" />
     <Content Include="EditTemplateUpload.aspx" />
     <Content Include="Electricaccessories.aspx" />
@@ -464,6 +652,7 @@
     <Content Include="GenerateGRNReceipt.aspx" />
     <Content Include="GenerateInspectionPlan.aspx" />
     <Content Include="GenerateInspectionReport.aspx" />
+    <Content Include="GenerateProformaInvoice.aspx" />
     <Content Include="generatePurchaseInvoice.aspx" />
     <Content Include="GenerateTestAllocation_Battery.aspx" />
     <Content Include="GenerateTestAllocation_PhysicalSoftline.aspx" />
@@ -499,13 +688,66 @@
     <Content Include="InsulationResistanceAndStrengthElectricity.aspx" />
     <Content Include="InsulatioResistanceAndElectricStrengthVerificationTest.aspx" />
     <Content Include="InterlockingSwitchBox.aspx" />
-    <Content Include="LSSM_Application.aspx" />
+    <Content Include="LEDRecordsUpload.aspx" />
+    <Content Include="LSPro_ApplicationEntry.aspx" />
+    <Content Include="LSPro_ApplicationList.aspx" />
+    <Content Include="LSPRO_ApplicationRequestForm.aspx" />
+    <Content Include="LSPro_ApplicationVerification.aspx" />
+    <Content Include="LSPro_AttendanceList.aspx" />
+    <Content Include="LSPro_AuditFinding.aspx" />
+    <Content Include="LSPro_AuditPlan.aspx" />
+    <Content Include="LSPRO_Certificate.aspx" />
+    <Content Include="LSPro_CorrectiveAction.aspx" />
+    <Content Include="LSPro_CorrectiveActionVerification.aspx" />
+    <Content Include="LSPro_FactoryAssessment.aspx" />
+    <Content Include="LSPRO_LuminaireEvaluation.aspx" />
+    <Content Include="LSPRO_MeetingAttendance.aspx" />
+    <Content Include="LSPro_NonConformityReport.aspx" />
+    <Content Include="LSPro_PanelAssignment.aspx" />
+    <Content Include="LSPro_PanelDecision.aspx" />
+    <Content Include="LSPro_PanelMeeting.aspx" />
+    <Content Include="LSPro_PanelMemberReview.aspx" />
+    <Content Include="LSPro_PanelReview.aspx" />
+    <Content Include="LSPRO_PanelTeamEvaluation.aspx" />
+    <Content Include="LSPRO_PanelTeamMinutes.aspx" />
+    <Content Include="LSPro_PreparationSPK.aspx" />
+    <Content Include="LSPRO_Sample_ApplicationVerification.aspx" />
+    <Content Include="LSPro_SamplingPlan.aspx" />
+    <Content Include="LSPRO_SamplingReport.aspx" />
+    <Content Include="LSPro_SummaryReport.aspx" />
+    <Content Include="LSSM_ApplicationVerification.aspx" />
     <Content Include="LSSM_AttendanceRegister.aspx" />
     <Content Include="LSSM_AuditPlan.aspx" />
+    <Content Include="LSSM_AuditReportTemplate.aspx" />
+    <Content Include="LSSM_CooperationAgreement.aspx" />
+    <Content Include="LSSM_Declaration.aspx" />
+    <Content Include="LSSM_GenerateCAR.aspx" />
+    <Content Include="LSSM_GenerateQuestionnaire.aspx" />
+    <Content Include="LSSM_GenerateVerification.aspx" />
+    <Content Include="LSSM_IMSCertificate.aspx" />
+    <Content Include="LSSM_PanelAssignment.aspx" />
+    <Content Include="LSSM_PanelMeeting.aspx" />
+    <Content Include="LSSM_S1_VerificationOfFindings.aspx" />
+    <Content Include="LSSM_S2_AuditAssignment.aspx" />
+    <Content Include="LSSM_S2_CorrectiveActionRequest.aspx" />
+    <Content Include="LSSM_SV_AttendanceRegister.aspx" />
+    <Content Include="LSSM_SV_AuditAssignment.aspx" />
+    <Content Include="LSSM_SV_AuditPlan.aspx" />
+    <Content Include="LSSM_SV_AuditReportTemplate.aspx" />
+    <Content Include="LSSM_SV_Declaration.aspx" />
+    <Content Include="LSSM_SV_Questionnaire.aspx" />
+    <Content Include="MenusLSPro.aspx" />
+    <Content Include="MenusLSSM.aspx" />
+    <Content Include="PanelInvitation.aspx" />
+    <Content Include="PanelTeamAssignmentLetter.aspx" />
+    <Content Include="PaymentAgainstPR.aspx" />
+    <Content Include="PRApprovalTimeLine.aspx" />
+    <Content Include="ProformaInvoiceGenerate.aspx" />
+    <Content Include="LSSM_Application.aspx" />
     <Content Include="LSSM_GenerateAssignment.aspx" />
     <Content Include="LSSM_GenerateAttendance.aspx" />
     <Content Include="LSSM_GenerateAuditPlan.aspx" />
-    <Content Include="LSSM_S2_AuditAssignment.aspx" />
+    <Content Include="LSSM_GenerateDeclaration.aspx" />
     <Content Include="MarkingAndDocumentationSupervisionTestConduit.aspx" />
     <Content Include="MarkingAndDocumentationTypeTestConduit.aspx" />
     <Content Include="MarkingAndDocumentationVarianceTestConduit.aspx" />
@@ -542,11 +784,13 @@
     <Content Include="PurchaseGroupManagement.aspx" />
     <Content Include="PurchaseInvoice.html" />
     <Content Include="PurchaseRequisitionFormNew.aspx" />
+    <Content Include="PurchaseTracking.aspx" />
     <Content Include="PVUpload.aspx" />
     <Content Include="QualityRequirementsLampFittingSupervisionTest.aspx" />
     <Content Include="QualityRequirementsLampFittingTypeTest.aspx" />
     <Content Include="QualityRequirementsLampFittingVarianceTest.aspx" />
     <Content Include="QualityRequirementsLampFittingVerificationTest.aspx" />
+    <Content Include="Questionnaire.html" />
     <Content Include="QuotationVarianceAnalysis.aspx" />
     <Content Include="ReceiptAdvance.aspx" />
     <Content Include="AccountsReceivable.aspx" />
@@ -743,7 +987,6 @@
     <Content Include="bin\itextsharp.dll" />
     <Content Include="bin\itextsharp.xmlworker.dll" />
     <Content Include="bin\LIMS.dll" />
-    <Content Include="bin\LIMS.etwManifests.lst" />
     <Content Include="bin\LIMS.pdb" />
     <Content Include="bin\Microsoft.AI.Agent.Intercept.dll" />
     <Content Include="bin\Microsoft.AspNet.TelemetryCorrelation.dll" />
@@ -1019,7 +1262,7 @@
     <Content Include="GenerateCoverLetter.aspx" />
     <Content Include="GenerateInvoice.aspx" />
     <Content Include="GeneratePO.aspx" />
-    <Content Include="GenerateProformaInvoice.aspx" />
+    <Content Include="GenerateProformaInvoiceOld.aspx" />
     <Content Include="GeneratePurchaseRequisitionReport.aspx" />
     <Content Include="GenerateQuotation.aspx" />
     <Content Include="CreateRequestCustomerFMN.aspx" />
@@ -2161,8 +2404,6 @@
     <Content Include="packages\Microsoft.ApplicationInsights.JavaScript.0.22.9-build00167\tools\prefix.html" />
     <Content Include="packages\Microsoft.AspNet.TelemetryCorrelation.1.0.8\lib\net45\Microsoft.AspNet.TelemetryCorrelation.dll" />
     <Content Include="packages\Microsoft.AspNet.TelemetryCorrelation.1.0.8\lib\net45\Microsoft.AspNet.TelemetryCorrelation.xml" />
-    <Content Include="packages\Microsoft.Diagnostics.Tracing.EventRegister.1.1.28\build\eventRegister.exe" />
-    <Content Include="packages\Microsoft.Diagnostics.Tracing.EventRegister.1.1.28\build\Microsoft.Diagnostics.Tracing.EventSource.dll" />
     <Content Include="packages\Microsoft.Diagnostics.Tracing.EventSource.Redist.6.0.0\Icon.png" />
     <Content Include="packages\Microsoft.Diagnostics.Tracing.EventSource.Redist.6.0.0\lib\net461\Microsoft.Diagnostics.Tracing.EventSource.dll" />
     <Content Include="packages\Microsoft.Diagnostics.Tracing.EventSource.Redist.6.0.0\lib\net461\Microsoft.Diagnostics.Tracing.EventSource.xml" />
@@ -2825,6 +3066,27 @@
     <Content Include="InputFiles\ToysAndBabyWear_Template4_BH.docx" />
     <Content Include="InputFiles\Transport.docx" />
     <Content Include="InputFiles\PVTestRecordTemplate.docx" />
+    <Content Include="InputFiles\LSSM_Application_Template.docx" />
+    <Content Include="InputFiles\LLSM_Verification.docx" />
+    <Content Include="InputFiles\IAT_InspectionReportTemplate.docx" />
+    <Content Include="InputFiles\PanelTeamAssignmentLetterTemplate1.docx" />
+    <Content Include="InputFiles\PanelTeamAssignmentPanelMinutesOfTheMeeting.docx" />
+    <Content Include="InputFiles\LSSM_CooperationAgreement_Template.docx" />
+    <Content Include="InputFiles\AuditReport_Stage1.docx" />
+    <Content Include="InputFiles\AuditReport_Stage2.docx" />
+    <Content Include="InputFiles\LSPRO_EvaPanelTeam.docx" />
+    <Content Include="InputFiles\LSPRO_PanelTeamMinutes.docx" />
+    <Content Include="InputFiles\PanelTeamAssignmentLetter_Template.docx" />
+    <Content Include="InputFiles\Panel_Invitation_Template.docx" />
+    <Content Include="InputFiles\LSPRO_NCR_Template.docx" />
+    <Content Include="InputFiles\LSPRO_SamplingPlan_Template.docx" />
+    <Content Include="InputFiles\LSPRO_SamplingReport_Template.docx" />
+    <Content Include="InputFiles\LSPRO_SPK_AuditAndPPC_Template.docx" />
+    <Content Include="InputFiles\LSPRO_Summary_Template.docx" />
+    <Content Include="InputFiles\LSPRO_AditPlanTemplate1.docx" />
+    <Content Include="InputFiles\LSPRO_Attendance_Template.docx" />
+    <Content Include="InputFiles\LSPRO_Certificate_Template.docx" />
+    <Content Include="InputFiles\LSPRO_ApplicationRequest_Template.docx" />
     <None Include="Scripts\jquery-1.6.4-vsdoc.js" />
     <Content Include="Scripts\ai.0.22.9-build00167.js" />
     <Content Include="Scripts\ai.0.22.9-build00167.min.js" />
@@ -3294,6 +3556,7 @@
     <Content Include="Voucher\BK-8.html" />
     <Content Include="Voucher\BK-9.html" />
     <Content Include="Weightofgrease.aspx" />
+    <Content Include="WhatsApp.aspx" />
     <Content Include="WithoutRequirementCrea.txt" />
     <Content Include="Work-Order-TSQ-CAL-FM-002-SPK.aspx" />
     <Content Include="WorkListCompleted.aspx" />
@@ -3360,20 +3623,6 @@
     <Content Include="packages\OpenPop.NET.2.0.6.1120\OpenPop.NET.2.0.6.1120.nupkg" />
     <Content Include="Quotation\Quotation.pdf" />
     <Content Include="Quotation\Quotation1.pdf" />
-    <Content Include="packages\Microsoft.Diagnostics.Tracing.EventRegister.1.1.28\.signature.p7s" />
-    <Content Include="packages\Microsoft.Diagnostics.Tracing.EventRegister.1.1.28\build\Microsoft.Diagnostics.Tracing.EventRegister.targets" />
-    <Content Include="packages\Microsoft.Diagnostics.Tracing.EventRegister.1.1.28\content\net35\_EventRegisterUsersGuide.docx" />
-    <Content Include="packages\Microsoft.Diagnostics.Tracing.EventRegister.1.1.28\content\net40\_EventRegisterUsersGuide.docx" />
-    <Content Include="packages\Microsoft.Diagnostics.Tracing.EventRegister.1.1.28\content\portable-net45+win8+wpa81\_EventRegisterUsersGuide.docx" />
-    <Content Include="packages\Microsoft.Diagnostics.Tracing.EventRegister.1.1.28\License-Stable.rtf" />
-    <Content Include="packages\Microsoft.Diagnostics.Tracing.EventRegister.1.1.28\Microsoft.Diagnostics.Tracing.EventRegister.1.1.28.nupkg" />
-    <Content Include="packages\Microsoft.Diagnostics.Tracing.EventSource.1.1.28\.signature.p7s" />
-    <Content Include="packages\Microsoft.Diagnostics.Tracing.EventSource.1.1.28\content\_EventSourceUsersGuide.docx" />
-    <Content Include="packages\Microsoft.Diagnostics.Tracing.EventSource.1.1.28\lib\net35\_._" />
-    <Content Include="packages\Microsoft.Diagnostics.Tracing.EventSource.1.1.28\lib\net40\_._" />
-    <Content Include="packages\Microsoft.Diagnostics.Tracing.EventSource.1.1.28\lib\portable-net45+win8+wpa81\_._" />
-    <Content Include="packages\Microsoft.Diagnostics.Tracing.EventSource.1.1.28\License-Stable.rtf" />
-    <Content Include="packages\Microsoft.Diagnostics.Tracing.EventSource.1.1.28\Microsoft.Diagnostics.Tracing.EventSource.1.1.28.nupkg" />
     <Content Include="packages\Microsoft.Diagnostics.Tracing.EventSource.Redist.6.0.0\.signature.p7s" />
     <Content Include="packages\Microsoft.Diagnostics.Tracing.EventSource.Redist.6.0.0\Microsoft.Diagnostics.Tracing.EventSource.Redist.6.0.0.nupkg" />
     <Content Include="InputFiles\29.pdf" />
@@ -4095,9 +4344,8 @@
     <Content Include="WorkOrder\WorkOrder-333.html" />
     <Content Include="WorkOrder\WorkOrder-363.html" />
     <Content Include="Workorder_IAT.aspx" />
+    <Content Include="WorkOrder_IAT.html" />
     <Content Include="WorkOrder_TSQ-CAL-FM-002-SPK.html" />
-    <Content Include="_EventRegisterUsersGuide.docx" />
-    <Content Include="_EventSourceUsersGuide.docx" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="assets\img\del.ico" />
@@ -7811,8 +8059,13 @@
     <Compile Include="DAL\LSSM_ApplicationDAL.cs" />
     <Compile Include="DAL\LSSM_AuditAssignmentDAL.cs" />
     <Compile Include="DAL\LSSM_AuditPlanDAL.cs" />
+    <Compile Include="DAL\LSSM_CARDAL.cs" />
+    <Compile Include="DAL\LSSM_DeclarationDAL.cs" />
+    <Compile Include="DAL\LSSM_QuestionnaireDAL.cs" />
+    <Compile Include="DAL\LSSM_S2_AuditAssignmentDAL.cs" />
     <Compile Include="DAL\LSSM_S2_AuditReport.cs" />
     <Compile Include="DAL\LSSM_S2_AuditReportDAL.cs" />
+    <Compile Include="DAL\LSSM_VerificationDAL.cs" />
     <Compile Include="DAL\Model.cs" />
     <Compile Include="DAL\PaymentRequisition.cs" />
     <Compile Include="BLL\PurchaseBLL.cs" />
@@ -7881,6 +8134,13 @@
     </Compile>
     <Compile Include="DimensionTesting.aspx.designer.cs">
       <DependentUpon>DimensionTesting.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="DocumentEvaluation.aspx.cs">
+      <DependentUpon>DocumentEvaluation.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="DocumentEvaluation.aspx.designer.cs">
+      <DependentUpon>DocumentEvaluation.aspx</DependentUpon>
     </Compile>
     <Compile Include="EditPurchasegroupAndSubgroup.aspx.cs">
       <DependentUpon>EditPurchasegroupAndSubgroup.aspx</DependentUpon>
@@ -8036,6 +8296,13 @@
     </Compile>
     <Compile Include="GenerateInspectionReport.aspx.designer.cs">
       <DependentUpon>GenerateInspectionReport.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="GenerateProformaInvoice.aspx.cs">
+      <DependentUpon>GenerateProformaInvoice.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="GenerateProformaInvoice.aspx.designer.cs">
+      <DependentUpon>GenerateProformaInvoice.aspx</DependentUpon>
     </Compile>
     <Compile Include="generatePurchaseInvoice.aspx.cs">
       <DependentUpon>generatePurchaseInvoice.aspx</DependentUpon>
@@ -8230,12 +8497,201 @@
     <Compile Include="InterlockingSwitchBox.aspx.designer.cs">
       <DependentUpon>InterlockingSwitchBox.aspx</DependentUpon>
     </Compile>
-    <Compile Include="LSSM_Application.aspx.cs">
-      <DependentUpon>LSSM_Application.aspx</DependentUpon>
+    <Compile Include="LEDRecordsUpload.aspx.cs">
+      <DependentUpon>LEDRecordsUpload.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
-    <Compile Include="LSSM_Application.aspx.designer.cs">
-      <DependentUpon>LSSM_Application.aspx</DependentUpon>
+    <Compile Include="LEDRecordsUpload.aspx.designer.cs">
+      <DependentUpon>LEDRecordsUpload.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSPro_ApplicationEntry.aspx.cs">
+      <DependentUpon>LSPro_ApplicationEntry.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSPro_ApplicationEntry.aspx.designer.cs">
+      <DependentUpon>LSPro_ApplicationEntry.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSPro_ApplicationList.aspx.cs">
+      <DependentUpon>LSPro_ApplicationList.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSPro_ApplicationList.aspx.designer.cs">
+      <DependentUpon>LSPro_ApplicationList.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSPRO_ApplicationRequestForm.aspx.cs">
+      <DependentUpon>LSPRO_ApplicationRequestForm.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSPRO_ApplicationRequestForm.aspx.designer.cs">
+      <DependentUpon>LSPRO_ApplicationRequestForm.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSPro_ApplicationVerification.aspx.cs">
+      <DependentUpon>LSPro_ApplicationVerification.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSPro_ApplicationVerification.aspx.designer.cs">
+      <DependentUpon>LSPro_ApplicationVerification.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSPro_AttendanceList.aspx.cs">
+      <DependentUpon>LSPro_AttendanceList.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSPro_AttendanceList.aspx.designer.cs">
+      <DependentUpon>LSPro_AttendanceList.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSPro_AuditFinding.aspx.cs">
+      <DependentUpon>LSPro_AuditFinding.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSPro_AuditFinding.aspx.designer.cs">
+      <DependentUpon>LSPro_AuditFinding.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSPro_AuditPlan.aspx.cs">
+      <DependentUpon>LSPro_AuditPlan.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSPro_AuditPlan.aspx.designer.cs">
+      <DependentUpon>LSPro_AuditPlan.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSPRO_Certificate.aspx.cs">
+      <DependentUpon>LSPRO_Certificate.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSPRO_Certificate.aspx.designer.cs">
+      <DependentUpon>LSPRO_Certificate.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSPro_CorrectiveAction.aspx.cs">
+      <DependentUpon>LSPro_CorrectiveAction.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSPro_CorrectiveAction.aspx.designer.cs">
+      <DependentUpon>LSPro_CorrectiveAction.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSPro_CorrectiveActionVerification.aspx.cs">
+      <DependentUpon>LSPro_CorrectiveActionVerification.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSPro_CorrectiveActionVerification.aspx.designer.cs">
+      <DependentUpon>LSPro_CorrectiveActionVerification.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSPro_FactoryAssessment.aspx.cs">
+      <DependentUpon>LSPro_FactoryAssessment.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSPro_FactoryAssessment.aspx.designer.cs">
+      <DependentUpon>LSPro_FactoryAssessment.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSPRO_LuminaireEvaluation.aspx.cs">
+      <DependentUpon>LSPRO_LuminaireEvaluation.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSPRO_LuminaireEvaluation.aspx.designer.cs">
+      <DependentUpon>LSPRO_LuminaireEvaluation.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSPRO_MeetingAttendance.aspx.cs">
+      <DependentUpon>LSPRO_MeetingAttendance.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSPRO_MeetingAttendance.aspx.designer.cs">
+      <DependentUpon>LSPRO_MeetingAttendance.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSPro_NonConformityReport.aspx.cs">
+      <DependentUpon>LSPro_NonConformityReport.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSPro_NonConformityReport.aspx.designer.cs">
+      <DependentUpon>LSPro_NonConformityReport.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSPro_PanelAssignment.aspx.cs">
+      <DependentUpon>LSPro_PanelAssignment.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSPro_PanelAssignment.aspx.designer.cs">
+      <DependentUpon>LSPro_PanelAssignment.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSPro_PanelDecision.aspx.cs">
+      <DependentUpon>LSPro_PanelDecision.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSPro_PanelDecision.aspx.designer.cs">
+      <DependentUpon>LSPro_PanelDecision.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSPro_PanelMeeting.aspx.cs">
+      <DependentUpon>LSPro_PanelMeeting.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSPro_PanelMeeting.aspx.designer.cs">
+      <DependentUpon>LSPro_PanelMeeting.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSPro_PanelMemberReview.aspx.cs">
+      <DependentUpon>LSPro_PanelMemberReview.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSPro_PanelMemberReview.aspx.designer.cs">
+      <DependentUpon>LSPro_PanelMemberReview.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSPro_PanelReview.aspx.cs">
+      <DependentUpon>LSPro_PanelReview.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSPro_PanelReview.aspx.designer.cs">
+      <DependentUpon>LSPro_PanelReview.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSPRO_PanelTeamEvaluation.aspx.cs">
+      <DependentUpon>LSPRO_PanelTeamEvaluation.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSPRO_PanelTeamEvaluation.aspx.designer.cs">
+      <DependentUpon>LSPRO_PanelTeamEvaluation.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSPRO_PanelTeamMinutes.aspx.cs">
+      <DependentUpon>LSPRO_PanelTeamMinutes.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSPRO_PanelTeamMinutes.aspx.designer.cs">
+      <DependentUpon>LSPRO_PanelTeamMinutes.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSPro_PreparationSPK.aspx.cs">
+      <DependentUpon>LSPro_PreparationSPK.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSPro_PreparationSPK.aspx.designer.cs">
+      <DependentUpon>LSPro_PreparationSPK.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSPRO_Sample_ApplicationVerification.aspx.cs">
+      <DependentUpon>LSPRO_Sample_ApplicationVerification.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSPRO_Sample_ApplicationVerification.aspx.designer.cs">
+      <DependentUpon>LSPRO_Sample_ApplicationVerification.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSPro_SamplingPlan.aspx.cs">
+      <DependentUpon>LSPro_SamplingPlan.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSPro_SamplingPlan.aspx.designer.cs">
+      <DependentUpon>LSPro_SamplingPlan.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSPRO_SamplingReport.aspx.cs">
+      <DependentUpon>LSPRO_SamplingReport.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSPRO_SamplingReport.aspx.designer.cs">
+      <DependentUpon>LSPRO_SamplingReport.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSPro_SummaryReport.aspx.cs">
+      <DependentUpon>LSPro_SummaryReport.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSPro_SummaryReport.aspx.designer.cs">
+      <DependentUpon>LSPro_SummaryReport.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSSM_ApplicationVerification.aspx.cs">
+      <DependentUpon>LSSM_ApplicationVerification.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSSM_ApplicationVerification.aspx.designer.cs">
+      <DependentUpon>LSSM_ApplicationVerification.aspx</DependentUpon>
     </Compile>
     <Compile Include="LSSM_AttendanceRegister.aspx.cs">
       <DependentUpon>LSSM_AttendanceRegister.aspx</DependentUpon>
@@ -8250,6 +8706,195 @@
     </Compile>
     <Compile Include="LSSM_AuditPlan.aspx.designer.cs">
       <DependentUpon>LSSM_AuditPlan.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSSM_AuditReportTemplate.aspx.cs">
+      <DependentUpon>LSSM_AuditReportTemplate.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSSM_AuditReportTemplate.aspx.designer.cs">
+      <DependentUpon>LSSM_AuditReportTemplate.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSSM_CooperationAgreement.aspx.cs">
+      <DependentUpon>LSSM_CooperationAgreement.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSSM_CooperationAgreement.aspx.designer.cs">
+      <DependentUpon>LSSM_CooperationAgreement.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSSM_Declaration.aspx.cs">
+      <DependentUpon>LSSM_Declaration.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSSM_Declaration.aspx.designer.cs">
+      <DependentUpon>LSSM_Declaration.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSSM_GenerateCAR.aspx.cs">
+      <DependentUpon>LSSM_GenerateCAR.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSSM_GenerateCAR.aspx.designer.cs">
+      <DependentUpon>LSSM_GenerateCAR.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSSM_GenerateQuestionnaire.aspx.cs">
+      <DependentUpon>LSSM_GenerateQuestionnaire.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSSM_GenerateQuestionnaire.aspx.designer.cs">
+      <DependentUpon>LSSM_GenerateQuestionnaire.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSSM_GenerateVerification.aspx.cs">
+      <DependentUpon>LSSM_GenerateVerification.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSSM_GenerateVerification.aspx.designer.cs">
+      <DependentUpon>LSSM_GenerateVerification.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSSM_IMSCertificate.aspx.cs">
+      <DependentUpon>LSSM_IMSCertificate.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSSM_IMSCertificate.aspx.designer.cs">
+      <DependentUpon>LSSM_IMSCertificate.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSSM_PanelAssignment.aspx.cs">
+      <DependentUpon>LSSM_PanelAssignment.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSSM_PanelAssignment.aspx.designer.cs">
+      <DependentUpon>LSSM_PanelAssignment.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSSM_PanelMeeting.aspx.cs">
+      <DependentUpon>LSSM_PanelMeeting.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSSM_PanelMeeting.aspx.designer.cs">
+      <DependentUpon>LSSM_PanelMeeting.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSSM_S1_VerificationOfFindings.aspx.cs">
+      <DependentUpon>LSSM_S1_VerificationOfFindings.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSSM_S1_VerificationOfFindings.aspx.designer.cs">
+      <DependentUpon>LSSM_S1_VerificationOfFindings.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSSM_S2_AuditAssignment.aspx.cs">
+      <DependentUpon>LSSM_S2_AuditAssignment.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSSM_S2_AuditAssignment.aspx.designer.cs">
+      <DependentUpon>LSSM_S2_AuditAssignment.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSSM_S2_CorrectiveActionRequest.aspx.cs">
+      <DependentUpon>LSSM_S2_CorrectiveActionRequest.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSSM_S2_CorrectiveActionRequest.aspx.designer.cs">
+      <DependentUpon>LSSM_S2_CorrectiveActionRequest.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSSM_SV_AttendanceRegister.aspx.cs">
+      <DependentUpon>LSSM_SV_AttendanceRegister.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSSM_SV_AttendanceRegister.aspx.designer.cs">
+      <DependentUpon>LSSM_SV_AttendanceRegister.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSSM_SV_AuditAssignment.aspx.cs">
+      <DependentUpon>LSSM_SV_AuditAssignment.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSSM_SV_AuditAssignment.aspx.designer.cs">
+      <DependentUpon>LSSM_SV_AuditAssignment.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSSM_SV_AuditPlan.aspx.cs">
+      <DependentUpon>LSSM_SV_AuditPlan.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSSM_SV_AuditPlan.aspx.designer.cs">
+      <DependentUpon>LSSM_SV_AuditPlan.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSSM_SV_AuditReportTemplate.aspx.cs">
+      <DependentUpon>LSSM_SV_AuditReportTemplate.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSSM_SV_AuditReportTemplate.aspx.designer.cs">
+      <DependentUpon>LSSM_SV_AuditReportTemplate.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSSM_SV_Declaration.aspx.cs">
+      <DependentUpon>LSSM_SV_Declaration.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSSM_SV_Declaration.aspx.designer.cs">
+      <DependentUpon>LSSM_SV_Declaration.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSSM_SV_Questionnaire.aspx.cs">
+      <DependentUpon>LSSM_SV_Questionnaire.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSSM_SV_Questionnaire.aspx.designer.cs">
+      <DependentUpon>LSSM_SV_Questionnaire.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="MenusLSPro.aspx.cs">
+      <DependentUpon>MenusLSPro.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="MenusLSPro.aspx.designer.cs">
+      <DependentUpon>MenusLSPro.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="MenusLSSM.aspx.cs">
+      <DependentUpon>MenusLSSM.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="MenusLSSM.aspx.designer.cs">
+      <DependentUpon>MenusLSSM.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="Models\LSPro_Model.cs" />
+    <Compile Include="Models\LSSM_AuditAssignmentMemberAuditPlan.cs" />
+    <Compile Include="Models\LSSM_CAR_Class.cs" />
+    <Compile Include="Models\LSSM_Questionnaire_Class.cs" />
+    <Compile Include="Models\LSSM_S1_AuditAssignment.cs" />
+    <Compile Include="Models\LSSM_S2_AuditAssignment.cs" />
+    <Compile Include="Models\LSSM_Verification_Class.cs" />
+    <Compile Include="PanelInvitation.aspx.cs">
+      <DependentUpon>PanelInvitation.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="PanelInvitation.aspx.designer.cs">
+      <DependentUpon>PanelInvitation.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="PanelTeamAssignmentLetter.aspx.cs">
+      <DependentUpon>PanelTeamAssignmentLetter.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="PanelTeamAssignmentLetter.aspx.designer.cs">
+      <DependentUpon>PanelTeamAssignmentLetter.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="PaymentAgainstPR.aspx.cs">
+      <DependentUpon>PaymentAgainstPR.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="PaymentAgainstPR.aspx.designer.cs">
+      <DependentUpon>PaymentAgainstPR.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="PRApprovalTimeLine.aspx.cs">
+      <DependentUpon>PRApprovalTimeLine.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="PRApprovalTimeLine.aspx.designer.cs">
+      <DependentUpon>PRApprovalTimeLine.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="ProformaInvoiceGenerate.aspx.cs">
+      <DependentUpon>ProformaInvoiceGenerate.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="ProformaInvoiceGenerate.aspx.designer.cs">
+      <DependentUpon>ProformaInvoiceGenerate.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSSM_Application.aspx.cs">
+      <DependentUpon>LSSM_Application.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSSM_Application.aspx.designer.cs">
+      <DependentUpon>LSSM_Application.aspx</DependentUpon>
     </Compile>
     <Compile Include="LSSM_GenerateAssignment.aspx.cs">
       <DependentUpon>LSSM_GenerateAssignment.aspx</DependentUpon>
@@ -8272,12 +8917,12 @@
     <Compile Include="LSSM_GenerateAuditPlan.aspx.designer.cs">
       <DependentUpon>LSSM_GenerateAuditPlan.aspx</DependentUpon>
     </Compile>
-    <Compile Include="LSSM_S2_AuditAssignment.aspx.cs">
-      <DependentUpon>LSSM_S2_AuditAssignment.aspx</DependentUpon>
+    <Compile Include="LSSM_GenerateDeclaration.aspx.cs">
+      <DependentUpon>LSSM_GenerateDeclaration.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
-    <Compile Include="LSSM_S2_AuditAssignment.aspx.designer.cs">
-      <DependentUpon>LSSM_S2_AuditAssignment.aspx</DependentUpon>
+    <Compile Include="LSSM_GenerateDeclaration.aspx.designer.cs">
+      <DependentUpon>LSSM_GenerateDeclaration.aspx</DependentUpon>
     </Compile>
     <Compile Include="MarkingAndDocumentationSupervisionTestConduit.aspx.cs">
       <DependentUpon>MarkingAndDocumentationSupervisionTestConduit.aspx</DependentUpon>
@@ -8438,12 +9083,12 @@
     <Compile Include="Models\LSSM_Attendance_Class.cs" />
     <Compile Include="Models\LSSM_AuditAssignment_Class.cs" />
     <Compile Include="Models\LSSM_AuditPlan_Class.cs" />
+    <Compile Include="Models\LSSM_Declaration_Class.cs" />
     <Compile Include="Models\LSSM_S1_AuditFinding.cs" />
     <Compile Include="Models\LSSM_S1_FindingVerification.cs" />
     <Compile Include="Models\LSSM_S1_ReportGenerator.cs" />
     <Compile Include="Models\LSSM_S1_VerificationReportGenerator.cs" />
     <Compile Include="Models\LSSM_S2_AttendanceRegisterGenerator.cs" />
-    <Compile Include="Models\LSSM_S2_AuditAssignment.cs" />
     <Compile Include="Models\LSSM_S2_AuditAssignmentGenerator.cs" />
     <Compile Include="Models\LSSM_S2_AuditFinding.cs" />
     <Compile Include="Models\LSSM_S2_AuditPlanGenerator.cs" />
@@ -8538,6 +9183,13 @@
     </Compile>
     <Compile Include="PurchaseRequisitionFormNew.aspx.designer.cs">
       <DependentUpon>PurchaseRequisitionFormNew.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="PurchaseTracking.aspx.cs">
+      <DependentUpon>PurchaseTracking.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="PurchaseTracking.aspx.designer.cs">
+      <DependentUpon>PurchaseTracking.aspx</DependentUpon>
     </Compile>
     <Compile Include="PVUpload.aspx.cs">
       <DependentUpon>PVUpload.aspx</DependentUpon>
@@ -9680,12 +10332,12 @@
     <Compile Include="GeneratePO.aspx.designer.cs">
       <DependentUpon>GeneratePO.aspx</DependentUpon>
     </Compile>
-    <Compile Include="GenerateProformaInvoice.aspx.cs">
-      <DependentUpon>GenerateProformaInvoice.aspx</DependentUpon>
+    <Compile Include="GenerateProformaInvoiceOld.aspx.cs">
+      <DependentUpon>GenerateProformaInvoiceOld.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
     </Compile>
-    <Compile Include="GenerateProformaInvoice.aspx.designer.cs">
-      <DependentUpon>GenerateProformaInvoice.aspx</DependentUpon>
+    <Compile Include="GenerateProformaInvoiceOld.aspx.designer.cs">
+      <DependentUpon>GenerateProformaInvoiceOld.aspx</DependentUpon>
     </Compile>
     <Compile Include="GeneratePurchaseRequisitionReport.aspx.cs">
       <DependentUpon>GeneratePurchaseRequisitionReport.aspx</DependentUpon>
@@ -12686,6 +13338,13 @@
     <Compile Include="Weightofgrease.aspx.designer.cs">
       <DependentUpon>Weightofgrease.aspx</DependentUpon>
     </Compile>
+    <Compile Include="WhatsApp.aspx.cs">
+      <DependentUpon>WhatsApp.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="WhatsApp.aspx.designer.cs">
+      <DependentUpon>WhatsApp.aspx</DependentUpon>
+    </Compile>
     <Compile Include="Work-Order-TSQ-CAL-FM-002-SPK.aspx.cs">
       <DependentUpon>Work-Order-TSQ-CAL-FM-002-SPK.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -12796,7 +13455,9 @@
     <Folder Include="assets\img\icons\unicons\" />
     <Folder Include="assets\json\" />
     <Folder Include="bin\roslyn\" />
+    <Folder Include="CustomerRequestBackUp\" />
     <Folder Include="CustomerRequest\" />
+    <Folder Include="Inspectionplan\" />
     <Folder Include="NewAssets\assets pt\json\" />
     <Folder Include="NewAssets\img\icons\unicons\" />
     <Folder Include="obj\" />
@@ -12805,6 +13466,7 @@
     <Folder Include="packages\Microsoft.ApplicationInsights.2.15.0\lib\net452\" />
     <Folder Include="packages\Microsoft.ApplicationInsights.2.15.0\lib\net46\" />
     <Folder Include="packages\Microsoft.ApplicationInsights.2.15.0\lib\netstandard2.0\" />
+    <Folder Include="packages\Microsoft.Diagnostics.Tracing.EventRegister.1.1.28\build\" />
     <Folder Include="packages\System.Buffers.4.5.1\" />
     <Folder Include="packages\System.Numerics.Vectors.4.5.0\" />
     <Folder Include="pages\" />
@@ -12903,12 +13565,10 @@
   <Target Name="AfterBuild">
   </Target>
   -->
-  <Import Project="packages\Microsoft.Diagnostics.Tracing.EventRegister.1.1.28\build\Microsoft.Diagnostics.Tracing.EventRegister.targets" Condition="Exists('packages\Microsoft.Diagnostics.Tracing.EventRegister.1.1.28\build\Microsoft.Diagnostics.Tracing.EventRegister.targets')" />
   <Target Name="EnsureNuGetPackageBuildImports" BeforeTargets="PrepareForBuild">
     <PropertyGroup>
       <ErrorText>This project references NuGet package(s) that are missing on this computer. Use NuGet Package Restore to download them.  For more information, see http://go.microsoft.com/fwlink/?LinkID=322105. The missing file is {0}.</ErrorText>
     </PropertyGroup>
-    <Error Condition="!Exists('packages\Microsoft.Diagnostics.Tracing.EventRegister.1.1.28\build\Microsoft.Diagnostics.Tracing.EventRegister.targets')" Text="$([System.String]::Format('$(ErrorText)', 'packages\Microsoft.Diagnostics.Tracing.EventRegister.1.1.28\build\Microsoft.Diagnostics.Tracing.EventRegister.targets'))" />
     <Error Condition="!Exists('packages\Microsoft.Net.Compilers.4.0.1\build\Microsoft.Net.Compilers.props')" Text="$([System.String]::Format('$(ErrorText)', 'packages\Microsoft.Net.Compilers.4.0.1\build\Microsoft.Net.Compilers.props'))" />
     <Error Condition="!Exists('packages\NETStandard.Library.2.0.0\build\netstandard2.0\NETStandard.Library.targets')" Text="$([System.String]::Format('$(ErrorText)', 'packages\NETStandard.Library.2.0.0\build\netstandard2.0\NETStandard.Library.targets'))" />
     <Error Condition="!Exists('packages\SkiaSharp.NativeAssets.macOS.3.119.1\build\net462\SkiaSharp.NativeAssets.macOS.targets')" Text="$([System.String]::Format('$(ErrorText)', 'packages\SkiaSharp.NativeAssets.macOS.3.119.1\build\net462\SkiaSharp.NativeAssets.macOS.targets'))" />

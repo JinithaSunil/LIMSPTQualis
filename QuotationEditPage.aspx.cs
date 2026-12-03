@@ -1,9 +1,11 @@
-﻿using iTextSharp.tool.xml.html;
-using Microsoft.Office.Interop.Word;
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Configuration;
+using System.Data;
 using System.Data.SqlClient;
+using System.Drawing;
+using System.Text.RegularExpressions;
+using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
 
@@ -20,16 +22,22 @@ namespace LIMS
         [Serializable]
         public class QuotationDetail
         {
+            public string Type { get; set; }
             public string SampleDescription { get; set; }
-            public string ProductName { get; set; }
-
             public string TestItems { get; set; }
+            public string TestMethods { get; set; }
+            public string ProductName { get; set; }
             public decimal Quantity { get; set; }
             public string UOM { get; set; }
             public decimal Price { get; set; }
             public decimal VATAmount { get; set; }
             public decimal VATPercentage { get; set; }
             public decimal TotalAmount { get; set; }
+            public bool IsRequirement { get; set; } = false;
+            public bool IsBold { get; set; } = false;
+            public bool IsMainParameter { get; set; } = false;
+            public string GroupName { get; set; }
+            public string COAAccountCode { get; set; }
         }
 
 
@@ -159,6 +167,7 @@ namespace LIMS
             System.Data.DataTable dtQD = _cm.getquotationdetailsNew(QuotationID);
             if (dtQD.Rows.Count > 0)
             {
+				hdDepartmentID.Value = dtQD.Rows[0]["DepartmentID"].ToString();
                 int QuotationDetailsId = Convert.ToInt32(dtQD.Rows[0]["QuotationDetailId"].ToString());
                 TestItems = dtQD.Rows[0]["TestItems"].ToString();
                 ProductName = dtQD.Rows[0]["TestItemDetails"].ToString();
@@ -390,77 +399,202 @@ namespace LIMS
 
         protected void btnPlus_Click(object sender, EventArgs e)
         {
-            int? productId = null;
-            decimal vatPercentage = 0;
-            if (ddlVAT.SelectedIndex > 0)
+            int flag = 0, productId = 0;
+            if (ddlCustomer.SelectedIndex == 0)
             {
-                vatPercentage = Convert.ToDecimal(ddlVAT.SelectedValue);
+                ddlCustomer.BackColor = Color.LightPink;
+                flag = 1;
+            }
+            else
+            {
+                ddlCustomer.BackColor = Color.Empty;
+            }
+            if (string.IsNullOrEmpty(txtValidity.Text))
+            {
+                txtValidity.BackColor = Color.LightPink;
+                flag = 1;
+            }
+            else
+            {
+                txtValidity.BackColor = Color.Empty;
+            }
+            if (string.IsNullOrEmpty(txtDate.Text))
+            {
+                txtDate.BackColor = Color.LightPink;
+                flag = 1;
+            }
+            else
+            {
+                txtDate.BackColor = Color.Empty;
+            }
+            if (string.IsNullOrEmpty(txtBillingAddress.Text))
+            {
+                txtBillingAddress.BackColor = Color.LightPink;
+                flag = 1;
+            }
+            else
+            {
+                txtBillingAddress.BackColor = Color.Empty;
+            }
+            if (string.IsNullOrEmpty(txtShippingAddress.Text))
+            {
+                txtShippingAddress.BackColor = Color.LightPink;
+                flag = 1;
+            }
+            else
+            {
+                txtShippingAddress.BackColor = Color.Empty;
+            }
+            if (string.IsNullOrEmpty(txtTestItem.Text))
+            {
+                txtTestItem.BackColor = Color.LightPink;
+                flag = 1;
+            }
+            else
+            {
+                txtTestItem.BackColor = Color.Empty;
+            }
+            if (string.IsNullOrEmpty(txtSampleDescription.Text))
+            {
+                txtSampleDescription.BackColor = Color.LightPink;
+                flag = 1;
+            }
+            else
+            {
+                txtSampleDescription.BackColor = Color.Empty;
+            }
+            if (string.IsNullOrEmpty(txtQuantity.Text))
+            {
+                txtQuantity.BackColor = Color.LightPink;
+                flag = 1;
+            }
+            else
+            {
+                txtQuantity.BackColor = Color.Empty;
+            }
+            if (string.IsNullOrEmpty(txtPrice.Text))
+            {
+                txtPrice.BackColor = Color.LightPink;
+                flag = 1;
+            }
+            else
+            {
+                txtPrice.BackColor = Color.Empty;
+            }
+            if (string.IsNullOrEmpty(txtTotalAmount.Text))
+            {
+                txtTotalAmount.BackColor = Color.LightPink;
+                flag = 1;
+            }
+            else
+            {
+                txtTotalAmount.BackColor = Color.Empty;
             }
 
-            int userId = Convert.ToInt32(Session["UserId"]);
-            decimal quantity = Convert.ToDecimal(txtQuantity.Text);
-            decimal price = Convert.ToDecimal(txtPrice.Text);
-            decimal baseAmount = quantity * price;
-            decimal vatAmount = baseAmount * (vatPercentage / 100);
-            decimal totalAmount = baseAmount;
-            DateTime currentDateTime = DateTime.Now;
-
-            using (SqlCommand productLookupCmd = new SqlCommand("SELECT SubGroupID FROM ProductSubGroup WHERE SubGroupName = @ProductName", _sCon))
+            if (ddlType.SelectedIndex == 0)
             {
-                productLookupCmd.Parameters.AddWithValue("@ProductName", txtTestItem.Text);
-                _sCon.Open();
-                object result = productLookupCmd.ExecuteScalar();
-                _sCon.Close();
-                if (result != null && result != DBNull.Value)
+                ddlType.BackColor = Color.LightPink;
+                flag = 1;
+            }
+            else
+            {
+                ddlType.BackColor = Color.Empty;
+                DataTable dtCOA = _cm.GetAccountMapping(ddlType.SelectedItem.ToString(), hdDepartmentID.Value);
+                if (dtCOA.Rows.Count > 0)
                 {
-                    productId = Convert.ToInt32(result);
+                    hdCOA.Value = dtCOA.Rows[0]["AccountCode"].ToString();
                 }
             }
+            if (flag == 0)
+            {
+                List<QuotationDetail> details = ViewState["QuotationDetails"] as List<QuotationDetail> ?? new List<QuotationDetail>();
+                decimal vatPercentage = 0;
+                if (ddlVAT.SelectedIndex > 0)
+                {
+                    vatPercentage = Convert.ToDecimal(ddlVAT.SelectedValue);
+                }
 
-            int revisioncountNew = Convert.ToInt32(lblRevisionCount.Text) + 1;
+                int userId = Convert.ToInt32(Session["UserId"]);
+                decimal quantity = Convert.ToDecimal(txtQuantity.Text);
+                decimal price = Convert.ToDecimal(txtPrice.Text);
+                decimal baseAmount = quantity * price;
+                decimal vatAmount = baseAmount * (vatPercentage / 100);
+                decimal totalAmount = baseAmount;
+                var detail = new QuotationDetail
+                {
+                    Type = ddlType.SelectedItem.ToString(),
+                    SampleDescription = txtSampleDescription.Text,
+                    TestItems = txtTestItemsData.Text,
+                    ProductName = txtTestItem.Text,
+                    Quantity = quantity,
+                    UOM = ddlUOM.SelectedItem.Text,
+                    Price = price,
+                    VATPercentage = vatPercentage,
+                    VATAmount = vatAmount,
+                    TotalAmount = totalAmount,
+                    COAAccountCode = hdCOA.Value
+                };
 
-            string str = @"INSERT INTO QuotationDetails 
+                details.Add(detail);
+                DateTime currentDateTime = DateTime.Now;
+
+                using (SqlCommand productLookupCmd = new SqlCommand("SELECT SubGroupID FROM ProductSubGroup WHERE SubGroupName = @ProductName", _sCon))
+                {
+                    productLookupCmd.Parameters.AddWithValue("@ProductName", txtTestItem.Text);
+                    _sCon.Open();
+                    object result = productLookupCmd.ExecuteScalar();
+                    _sCon.Close();
+                    if (result != null && result != DBNull.Value)
+                    {
+                        productId = Convert.ToInt32(result);
+                    }
+                }
+
+                int revisioncountNew = Convert.ToInt32(lblRevisionCount.Text) + 1;
+
+                string str = @"INSERT INTO QuotationDetails 
                            (QuotationMasterID, UserId, ProductId, UOMId, Quantity, Price, TotalAmount, IsDelete, CreatedDate, TestItems, TestItemDetails,SampleDescription,revisioncount) 
                            VALUES 
                            (@QuotationMasterID, @UserId, @ProductId, @UOMId, @Quantity, @Price, @TotalAmount, @IsDelete, @CreatedDate, @TestItems,@TestItemDetails,@SampleDescription, @revisioncount)";
 
-            using (SqlCommand detailCmd = new SqlCommand(str, _sCon))
-            {
-                // Adding parameters to the command
-                detailCmd.Parameters.AddWithValue("@QuotationMasterID", lblQuotationMasterID.Text); // Assuming this is a string
-                detailCmd.Parameters.AddWithValue("@UserId", userId); // Assuming userId is a valid int or similar
-                detailCmd.Parameters.AddWithValue("@ProductId", (object)productId ?? DBNull.Value); // Handle null ProductId
-                detailCmd.Parameters.AddWithValue("@UOMId", ddlUOM.SelectedItem.Value); // Assuming 1032 is a valid UOM ID
-                detailCmd.Parameters.AddWithValue("@Quantity", quantity); // Assuming quantity is a decimal or float
-                detailCmd.Parameters.AddWithValue("@Price", price); // Assuming price is a decimal or float
-                detailCmd.Parameters.AddWithValue("@TotalAmount", totalAmount); // Assuming totalAmount is a decimal or float
-                detailCmd.Parameters.AddWithValue("@IsDelete", false); // Assuming false is the correct value for IsDelete
-                detailCmd.Parameters.AddWithValue("@CreatedDate", currentDateTime); // Assuming currentDateTime is a DateTime object
-                detailCmd.Parameters.AddWithValue("@TestItems", txtTestItem.Text); // Handle null TestItems
-                detailCmd.Parameters.AddWithValue("@TestItemDetails", txtTestItemsData.Text);
-                detailCmd.Parameters.AddWithValue("@SampleDescription", txtSampleDescription.Text);
-                detailCmd.Parameters.AddWithValue("@revisioncount", revisioncountNew); // Assuming revisioncount is 1 or any other valid value
-
-                _sCon.Open();
-                int rowsAffecteds = detailCmd.ExecuteNonQuery();
-                _sCon.Close();
-
-                if (rowsAffecteds > 0)
+                using (SqlCommand detailCmd = new SqlCommand(str, _sCon))
                 {
-                    //try
-                    //{
-                    //    btnSubmit_Click(sender, e);
-                    //}
-                    //catch (Exception ex)
-                    //{
-                    //    string msg = ex.Message;
-                    //    Page.ClientScript.RegisterStartupScript(this.GetType(), "Scripts", "<script> alert('Error: ' + '" + ex.Message.Replace("'", "\\'") + "'); </script>");
-                    //}
-                }
+                    // Adding parameters to the command
+                    detailCmd.Parameters.AddWithValue("@QuotationMasterID", lblQuotationMasterID.Text); // Assuming this is a string
+                    detailCmd.Parameters.AddWithValue("@UserId", userId); // Assuming userId is a valid int or similar
+                    detailCmd.Parameters.AddWithValue("@ProductId", (object)productId ?? DBNull.Value); // Handle null ProductId
+                    detailCmd.Parameters.AddWithValue("@UOMId", ddlUOM.SelectedItem.Value); // Assuming 1032 is a valid UOM ID
+                    detailCmd.Parameters.AddWithValue("@Quantity", quantity); // Assuming quantity is a decimal or float
+                    detailCmd.Parameters.AddWithValue("@Price", price); // Assuming price is a decimal or float
+                    detailCmd.Parameters.AddWithValue("@TotalAmount", totalAmount); // Assuming totalAmount is a decimal or float
+                    detailCmd.Parameters.AddWithValue("@IsDelete", false); // Assuming false is the correct value for IsDelete
+                    detailCmd.Parameters.AddWithValue("@CreatedDate", currentDateTime); // Assuming currentDateTime is a DateTime object
+                    detailCmd.Parameters.AddWithValue("@TestItems", txtTestItem.Text); // Handle null TestItems
+                    detailCmd.Parameters.AddWithValue("@TestItemDetails", txtTestItemsData.Text);
+                    detailCmd.Parameters.AddWithValue("@SampleDescription", txtSampleDescription.Text);
+                    detailCmd.Parameters.AddWithValue("@revisioncount", revisioncountNew); // Assuming revisioncount is 1 or any other valid value
 
+                    _sCon.Open();
+                    int rowsAffecteds = detailCmd.ExecuteNonQuery();
+                    _sCon.Close();
+
+                    if (rowsAffecteds > 0)
+                    {
+                        //try
+                        //{
+                        //    btnSubmit_Click(sender, e);
+                        //}
+                        //catch (Exception ex)
+                        //{
+                        //    string msg = ex.Message;
+                        //    Page.ClientScript.RegisterStartupScript(this.GetType(), "Scripts", "<script> alert('Error: ' + '" + ex.Message.Replace("'", "\\'") + "'); </script>");
+                        //}
+                    }
+
+                }
+                ClearProductFields();
+                Response.Redirect(Request.Url.ToString(), true);
             }
-            ClearProductFields();
-            Response.Redirect(Request.Url.ToString(), true);
         }
 
         private void DeleteQuotationDetail(object quotationDetailId)
@@ -790,8 +924,30 @@ namespace LIMS
                 ScriptManager.RegisterStartupScript(this, GetType(), "alertMessage", $"alert('Error calculating totals: {ex.Message}');", true);
             }
         }
+        protected string FormatItemDescription(object value)
+        {
+            if (value == null || value == DBNull.Value)
+                return "";
 
+            string description = HttpUtility.HtmlEncode(value.ToString());
 
+            // Convert encoded BR tags into actual HTML line breaks
+            description = Regex.Replace(
+                description,
+                @"&lt;br\s*/?&gt;",
+                "<br/>",
+                RegexOptions.IgnoreCase
+            );
+
+            return description;
+        }
+        protected void ddlType_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            if (ddlType.SelectedIndex > 0)
+            {
+                hdCOA.Value = ddlType.SelectedItem.ToString();
+            }
+        }
 
     }
 }

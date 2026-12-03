@@ -1,5 +1,6 @@
 ﻿using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
+using DocumentFormat.OpenXml.Validation;
 using DocumentFormat.OpenXml.Wordprocessing;
 using Syncfusion.DocIO;
 using Syncfusion.DocIO.DLS;
@@ -10,21 +11,30 @@ using System.Collections.Generic;
 using System.Configuration;
 using System.Data;
 using System.Data.SqlClient;
+using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Web.UI;
+using System.Web.UI.WebControls;
 using ZXing;
 using A = DocumentFormat.OpenXml.Drawing;
+using BookmarkEnd = DocumentFormat.OpenXml.Wordprocessing.BookmarkEnd;
+using BookmarkStart = DocumentFormat.OpenXml.Wordprocessing.BookmarkStart;
 using Break = DocumentFormat.OpenXml.Wordprocessing.Break;
 using DataTable = System.Data.DataTable;
 using DW = DocumentFormat.OpenXml.Drawing.Wordprocessing;
 using FontSize = DocumentFormat.OpenXml.Wordprocessing.FontSize;
+using Hyperlink = DocumentFormat.OpenXml.Wordprocessing.Hyperlink;
+using PageSize = DocumentFormat.OpenXml.Wordprocessing.PageSize;
 using PIC = DocumentFormat.OpenXml.Drawing.Pictures;
 using Table = DocumentFormat.OpenXml.Wordprocessing.Table;
 using TableCell = DocumentFormat.OpenXml.Wordprocessing.TableCell;
 using TableRow = DocumentFormat.OpenXml.Wordprocessing.TableRow;
 using WordText = DocumentFormat.OpenXml.Wordprocessing.Text;
+using WP = DocumentFormat.OpenXml.Drawing.Wordprocessing;
+
 
 namespace LIMS
 {
@@ -33,14 +43,36 @@ namespace LIMS
         string connectionString = ConfigurationManager.ConnectionStrings["CM"].ConnectionString;
         LIMS.DAL.CM _cm = new LIMS.DAL.CM();
 
-        // A4 page layout constants (same convention used across the migrated report pages)
-        private const int A4_PAGE_WIDTH_TWIPS = 12240;
-        private const int LEFT_MARGIN_TWIPS = 1440;
-        private const int RIGHT_MARGIN_TWIPS = 1440;
+        private const int DefaultPageWidthTwips = 11906;
+        private const int DefaultPageHeightTwips = 16838;
+        private const int DefaultMarginTwips = 1000;
+        private const int A4_PAGE_WIDTH_TWIPS = 13200;
+        private const int LEFT_MARGIN_TWIPS = 1000;
+        private const int RIGHT_MARGIN_TWIPS = 1000;
         private const int USABLE_WIDTH_TWIPS = A4_PAGE_WIDTH_TWIPS - LEFT_MARGIN_TWIPS - RIGHT_MARGIN_TWIPS;
-
-        // Unique id seed for embedded Drawing/docPr elements
         private int _drawingIdCounter = 1000;
+
+        private class PlaceholderFile
+        {
+            public string Placeholder { get; set; }
+            public byte[] FileBytes { get; set; }
+            public string FileName { get; set; }
+
+            public static PlaceholderFile FromPath(string placeholder, string filePath)
+            {
+                if (string.IsNullOrWhiteSpace(filePath))
+                    throw new ArgumentException("filePath is null or empty", nameof(filePath));
+                if (!File.Exists(filePath))
+                    throw new FileNotFoundException($"Source report not found: {filePath}", filePath);
+
+                return new PlaceholderFile
+                {
+                    Placeholder = placeholder,
+                    FileBytes = File.ReadAllBytes(filePath),
+                    FileName = Path.GetFileName(filePath)
+                };
+            }
+        }
 
         protected void Page_Load(object sender, EventArgs e)
         {
@@ -53,6 +85,7 @@ namespace LIMS
                 string CategoryName = "";
                 string path = Server.MapPath("~/Inputfiles/");
                 string pathout = Server.MapPath("~/TestReport/");
+                string pathOut = Server.MapPath("~/Reports/");
 
                 if (Request.QueryString["s"] != null && Request.QueryString["c"] != null)
                 {
@@ -78,64 +111,132 @@ namespace LIMS
                 }
 
                 int cloneCRFSampleID = 0;
-                int reportID = 0;
-                bool b1 = false; bool b2 = false;
                 string templatePath = "";
+                string recordName = "";
 
-                DataTable dtCloneCRFSampleIDGet = _cm.CRFSampleDetails_LED(ID);
-                if (dtCloneCRFSampleIDGet != null && dtCloneCRFSampleIDGet.Rows.Count > 0)
+                DataTable dtCloneCRFSampleIDGet = _cm.CRFSampleDetails_PS(ID);
+                if (dtCloneCRFSampleIDGet == null || dtCloneCRFSampleIDGet.Rows.Count == 0)
                 {
-                    foreach (DataRow row in dtCloneCRFSampleIDGet.Rows)
-                    {
-                        cloneCRFSampleID = Convert.ToInt32(dtCloneCRFSampleIDGet.Rows[0]["CloneCRFSampleID"].ToString());
-                        reportID = Convert.ToInt32(dtCloneCRFSampleIDGet.Rows[0]["ReportID"].ToString());
-
-                        if (reportID == 2212)
-                        {
-                            templatePath = path + "LED_ReportTemplate_1.docx";
-                            b1 = true;
-                        }
-
-                        if (reportID == 2213)
-                        {
-                            templatePath = path + "LED_ReportTemplate_2.docx";
-                            b2 = true;
-                        }
-                    }
+                    Page.ClientScript.RegisterStartupScript(this.GetType(), "Scripts", "<script> alert('No Records Found.'); setTimeout(function() { window.location = 'GenerateReport.aspx'; }, 10);</script>");
+                    return;
                 }
                 else
+                {
+                    recordName = dtCloneCRFSampleIDGet.Rows[0]["ReportName"].ToString();
+                }
+
+                DataTable dt1 = _cm.getReportQuery_PS(recordName);
+                if (dt1.Rows.Count > 0)
+                {
+                    string template = dt1.Rows[0]["Template"].ToString();
+                    templatePath = Path.Combine(path, template);
+
+                    try
+                    {
+                        if (Directory.Exists(path))
+                        {
+                            string[] allTemplates = Directory.GetFiles(path, "*.docx");
+                            Debug.WriteLine($"All templates in Inputfiles ({allTemplates.Length} files):");
+                            foreach (var file in allTemplates)
+                            {
+                                Debug.WriteLine($"  - {Path.GetFileName(file)}");
+                            }
+                        }
+                        else
+                        {
+                            Debug.WriteLine($"Inputfiles directory does not exist: {path}");
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        Debug.WriteLine($"Error listing templates: {ex.Message}");
+                    }
+                }
+
+                if (!File.Exists(templatePath))
+                    throw new FileNotFoundException($"Template not found: {templatePath}");
+
+                // -------- Step 1: collect ALL report paths -------- //
+                var reportTriples = new List<Tuple<int, string>>();
+                foreach (DataRow row in dtCloneCRFSampleIDGet.Rows)
+                {
+                    if (cloneCRFSampleID == 0)
+                        cloneCRFSampleID = Convert.ToInt32(row["CloneCRFSampleID"]);
+
+                    int reportID = Convert.ToInt32(row["ReportID"]);
+                    if (reportTriples.Any(x => x.Item1 == reportID))
+                        continue;
+
+                    string sampleUid = "SID=" + ID + "_RPID=" + reportID;
+                    if (!Directory.Exists(pathOut))
+                        Directory.CreateDirectory(pathOut);
+
+                    string reportPath = Path.Combine(pathOut, "TestReport-" + sampleUid + ".docx");
+                    reportTriples.Add(Tuple.Create(reportID, reportPath));
+                }
+
+                if (reportTriples.Count == 0)
                 {
                     Page.ClientScript.RegisterStartupScript(this.GetType(), "Scripts", "<script> alert('No Records Found.'); setTimeout(function() { window.location = 'GenerateReport.aspx'; }, 10);</script>");
                     return;
                 }
 
-                DataTable LEDdetails = _cm.getLEDdetails(sampleID);
-                if (LEDdetails == null || LEDdetails.Rows.Count == 0)
+                // -------- Step 2: build list of DOCX sources -------- //
+                var files = new List<PlaceholderFile>();
+                foreach (var triple in reportTriples)
+                {
+                    if (!File.Exists(triple.Item2))
+                        continue;
+
+                    files.Add(PlaceholderFile.FromPath("{TestingAndMeasurement}", triple.Item2));
+                }
+
+                if (files.Count == 0)
+                {
+                    Page.ClientScript.RegisterStartupScript(this.GetType(), "Scripts", "<script> alert('None of the generated report files were found on disk.'); </script>");
+                    return;
+                }
+
+                // -------- Step 3: merge DOCX sources into ONE docx -------- //
+                byte[] mergedBytes;
+                try
+                {
+                    mergedBytes = GenerateMergedDocument(files, templatePath);
+                }
+                catch (Exception exMerge)
+                {
+                    Page.ClientScript.RegisterStartupScript(this.GetType(), "Scripts", "<script> alert('Merge failed: " + exMerge.Message.Replace("'", "\\'") + "'); </script>");
+                    return;
+                }
+
+                // -------- Step 4: FIT + CENTER every table in the merged DOCX -------- //
+                mergedBytes = FitAndCenterAllTables(mergedBytes, USABLE_WIDTH_TWIPS);
+
+                // -------- Step 6: gather EA details -------- //
+                DataTable EAdetails = _cm.EA_DetailsGet(sampleID);
+                if (EAdetails == null || EAdetails.Rows.Count == 0)
                 {
                     Page.ClientScript.RegisterStartupScript(this.GetType(), "Scripts", "<script> alert('Record Not Found!');</script>");
                     return;
                 }
 
-                bool sampleDescriptionSet = true;
-                if (!sampleDescriptionSet) return;
-
+                // -------- Step 7: process MERGED bytes -------- //
+                byte[] processedBytes = ProcessDocument(mergedBytes, ID, sampleID, SampleUID, EAdetails.Rows[0]);
                 string uniqueFileName = SampleUID;
                 string outputDocxPath = pathout + "TestReport-" + uniqueFileName + ".docx";
                 string outputPdfPath = pathout + "TestReport-" + uniqueFileName + ".pdf";
 
-                byte[] templateBytes = File.ReadAllBytes(templatePath);
-                byte[] processedBytes = ProcessDocument(templateBytes, ID, sampleID, reportID, SampleUID, LEDdetails.Rows[0]);
-
                 string directory = Path.GetDirectoryName(outputPdfPath);
                 if (!Directory.Exists(directory))
-                {
                     Directory.CreateDirectory(directory);
-                }
+
+                // Writes validate-<SampleUID>.log next to the report. Remove once the docx opens cleanly.//
+                ValidateDocx(processedBytes, pathout + "validate-" + uniqueFileName + ".log");
 
                 File.WriteAllBytes(outputDocxPath, processedBytes);
 
-                byte[] pdfBytes = ConvertDocxToPdfSyncfusion(processedBytes);
-                File.WriteAllBytes(outputPdfPath, pdfBytes);
+                byte[] finalPdfBytes = ConvertDocxToPdfSyncfusion(processedBytes);
+                File.WriteAllBytes(outputPdfPath, finalPdfBytes);
 
                 Response.Clear();
                 Response.ContentType = "application/pdf";
@@ -144,74 +245,159 @@ namespace LIMS
                 Response.Flush();
                 Response.End();
             }
+            catch (System.Threading.ThreadAbortException)
+            {
+                // Response.End() throws this by design; not an error.//
+            }
             catch (Exception ex)
             {
                 Page.ClientScript.RegisterStartupScript(this.GetType(), "Scripts", "<script> alert('Error: " + ex.Message.Replace("'", "\\'") + "'); </script>");
             }
         }
 
-        /// <summary>
-        /// Builds the finished DOCX in memory: QR code image, placeholder replacement (body +
-        /// header/footer), product image gallery, and tables T1-T6. Returns the processed bytes
-        /// ready to be written to disk / converted to PDF.
-        /// </summary>
-        private byte[] ProcessDocument(byte[] templateBytes, int ID, int sampleID, int reportID, string SampleUID, DataRow ledRow)
+        #region Validation (diagnostic)
+
+        private void ValidateDocx(byte[] docxBytes, string logPath)
+        {
+            var sb = new StringBuilder();
+            try
+            {
+                using (var ms = new MemoryStream(docxBytes))
+                using (var doc = WordprocessingDocument.Open(ms, false))
+                {
+                    var validator = new OpenXmlValidator(FileFormatVersions.Office2010);
+                    foreach (var err in validator.Validate(doc))
+                    {
+                        sb.AppendLine("Desc : " + err.Description);
+                        sb.AppendLine("Path : " + err.Path?.XPath);
+                        sb.AppendLine("Part : " + err.Part?.Uri);
+                        sb.AppendLine("Node : " + err.Node?.LocalName);
+                        sb.AppendLine("----");
+                    }
+                }
+                File.WriteAllText(logPath, sb.Length == 0 ? "No validation errors." : sb.ToString());
+            }
+            catch (Exception ex)
+            {
+                try { File.WriteAllText(logPath, "Validator failed: " + ex); } catch { }
+            }
+        }
+
+        #endregion
+
+        #region Schema-order / integrity helpers
+
+        private static readonly string[] TblPrOrder =
+        {
+            "tblStyle","tblpPr","tblOverlap","bidiVisual","tblStyleRowBandSize","tblStyleColBandSize",
+            "tblW","jc","tblCellSpacing","tblInd","tblBorders","shd","tblLayout","tblCellMar","tblLook",
+            "tblCaption","tblDescription","tblPrChange"
+        };
+
+        private static readonly string[] TcPrOrder =
+        {
+            "cnfStyle","tcW","gridSpan","hMerge","vMerge","tcBorders","shd","noWrap","tcMar",
+            "textDirection","tcFitText","vAlign","hideMark","headers","cellIns","cellDel","cellMerge","tcPrChange"
+        };
+
+        private static void SortChildrenBySchema(OpenXmlElement parent, string[] order)
+        {
+            var children = parent.ChildElements.ToList();
+            var sorted = children
+                .Select((c, i) => new { c, i, k = Array.IndexOf(order, c.LocalName) })
+                .OrderBy(x => x.k < 0 ? int.MaxValue : x.k)
+                .ThenBy(x => x.i)
+                .Select(x => x.c)
+                .ToList();
+
+            foreach (var c in children) c.Remove();
+            foreach (var c in sorted) parent.AppendChild(c);
+        }
+
+        /// <summary>A table cell must always end with a paragraph.</summary>
+        private static void EnsureCellEndsWithParagraph(OpenXmlElement container)
+        {
+            var cell = container as TableCell;
+            if (cell == null) return;
+            if (!(cell.LastChild is Paragraph))
+                cell.AppendChild(new Paragraph());
+        }
+
+        /// <summary>Makes every wp:docPr id unique (cloned drawings keep their source ids).</summary>
+        private void RenumberDrawingIds(WordprocessingDocument doc)
+        {
+            uint next = 1;
+            var main = doc.MainDocumentPart;
+            if (main == null) return;
+
+            foreach (var dp in main.Document.Body.Descendants<DW.DocProperties>())
+                dp.Id = next++;
+
+            foreach (var h in main.HeaderParts)
+                if (h.Header != null)
+                    foreach (var dp in h.Header.Descendants<DW.DocProperties>()) dp.Id = next++;
+
+            foreach (var f in main.FooterParts)
+                if (f.Footer != null)
+                    foreach (var dp in f.Footer.Descendants<DW.DocProperties>()) dp.Id = next++;
+        }
+
+        #endregion
+
+        private byte[] ProcessDocument(byte[] inputBytes, int ID, int sampleID, string SampleUID, DataRow eaRow)
         {
             using (MemoryStream stream = new MemoryStream())
             {
-                stream.Write(templateBytes, 0, templateBytes.Length);
+                stream.Write(inputBytes, 0, inputBytes.Length);
                 using (WordprocessingDocument wordDoc = WordprocessingDocument.Open(stream, true))
                 {
-                    // QR code
                     string qrImagePath = Server.MapPath("~/TestReport/" + SampleUID + ".png");
-                    InsertSingleImageOpenXML(wordDoc, "{QR_Code}", qrImagePath, 0.9, 0.9);
-                    InsertSingleImageOpenXML(wordDoc, "{QR_Code1}", qrImagePath, 1.0, 1.0);
+                    InsertSingleImageOpenXML(wordDoc, "{QR_Code}", qrImagePath, 1.0, 1.0);
 
-                    // Header field placeholders
-                    FindAndReplaceOpenXML(wordDoc, "{LabHeadName}", GetSafeValue(ledRow, "LabHeadName"));
-                    FindAndReplaceOpenXML(wordDoc, "{WorkOrederNumber}", GetSafeValue(ledRow, "WorkorderNumber"));
-                    FindAndReplaceOpenXML(wordDoc, "{ReportNumber}", GetSafeValue(ledRow, "TestReportNo"));
-                    FindAndReplaceOpenXML(wordDoc, "{CompanyName}", GetSafeValue(ledRow, "Applicant"));
-                    FindAndReplaceOpenXML(wordDoc, "{CompanyAddress}", GetSafeValue(ledRow, "Address"));
-                    FindAndReplaceOpenXML(wordDoc, "{ManufacturerName}", GetSafeValue(ledRow, "FactoryName"));
-                    FindAndReplaceOpenXML(wordDoc, "{ManufacturerAddress}", GetSafeValue(ledRow, "FactoryAddress"));
-                    FindAndReplaceOpenXML(wordDoc, "{LetterNumber}", GetSafeValue(ledRow, "LotNumber"));
-                    /* FindAndReplaceOpenXML(wordDoc, "{TestMethod}", GetSafeValue(ledRow, "TestMethod")); */
+                    FindAndReplaceOpenXML(wordDoc, "{WorkOrederNumber}", GetSafeValue(eaRow, "WorkorderNumber"));
+                    FindAndReplaceOpenXML(wordDoc, "{ReportNumber}", GetSafeValue(eaRow, "TestReportNo"));
+                    FindAndReplaceOpenXML(wordDoc, "{RequestNo}", GetSafeValue(eaRow, "RequestNo"));
 
-                    if (reportID == 2213)
-                    {
-                        FindAndReplaceOpenXML(wordDoc, "{CertificateNo}", GetSafeValue(ledRow, "TestReportNo"));
-                        FindAndReplaceOpenXML(wordDoc, "{TestedFor}", GetSafeValue(ledRow, "Applicant"));
-                        FindAndReplaceOpenXML(wordDoc, "{Address}", GetSafeValue(ledRow, "Address"));
-                        FindAndReplaceOpenXML(wordDoc, "{Brand}", GetSafeValue(ledRow, "BrandProduct"));
-                        FindAndReplaceOpenXML(wordDoc, "{Type}", GetSafeValue(ledRow, "MaterialType"));
-                        FindAndReplaceOpenXML(wordDoc, "{SPECIFICATION}", GetSafeValue(ledRow, "ProductSpecification"));
-                        FindAndReplaceOpenXML(wordDoc, "{IssuedDate}", GetSafeDate(ledRow, "IssueDate"));
-                        FindAndReplaceOpenXML(wordDoc, "{ValidUntil}", GetSafeDate(ledRow, "DateOfExp"));
+                    FindAndReplaceOpenXML(wordDoc, "{ClientName}", GetSafeValue(eaRow, "Attention"));
+                    FindAndReplaceOpenXML(wordDoc, "{ClientAddress}", GetSafeValue(eaRow, "Address"));
+                    FindAndReplaceOpenXML(wordDoc, "{CompanyName}", GetSafeValue(eaRow, "Applicant"));
+                    FindAndReplaceOpenXML(wordDoc, "{CompanyAddress}", GetSafeValue(eaRow, "Address"));
+                    FindAndReplaceOpenXML(wordDoc, "{ManufacturerName}", GetSafeValue(eaRow, "FactoryName"));
+                    FindAndReplaceOpenXML(wordDoc, "{ManufacturerAddress}", GetSafeValue(eaRow, "FactoryAddress"));
+                    FindAndReplaceOpenXML(wordDoc, "{LetterNumber}", GetSafeValue(eaRow, "LotNumber"));
 
-                        FindAndReplaceOpenXML(wordDoc, "{DateOfTest}", GetSafeDate(ledRow, "TestPeriod"));
-                        FindAndReplaceOpenXML(wordDoc, "{TestStandard}", GetSafeValue(ledRow, "TestStandard"));
-                        FindAndReplaceOpenXML(wordDoc, "{TestingObject}", GetSafeValue(ledRow, "ProductName"));
-                    }
+                    FindAndReplaceOpenXML(wordDoc, "{ProductName}", GetSafeValue(eaRow, "ProductName"));
+                    FindAndReplaceOpenXML(wordDoc, "{ProductBrand}", GetSafeValue(eaRow, "BrandProduct"));
+                    FindAndReplaceOpenXML(wordDoc, "{ProductType}", GetSafeValue(eaRow, "MaterialType"));
+                    FindAndReplaceOpenXML(wordDoc, "{ProductSpecification}", GetSafeValue(eaRow, "ProductSpecification"));
+                    FindAndReplaceOpenXML(wordDoc, "{ProductColor}", GetSafeValue(eaRow, "Color"));
+                    FindAndReplaceOpenXML(wordDoc, "{ProductSerialNumber}", GetSafeValue(eaRow, "ProductSerialNo"));
+                    FindAndReplaceOpenXML(wordDoc, "{ProductQuantity}", GetSafeValue(eaRow, "ProductQuantity"));
 
-                    FindAndReplaceOpenXML(wordDoc, "{ProductName}", GetSafeValue(ledRow, "ProductName"));
-                    FindAndReplaceOpenXML(wordDoc, "{ProductBrand}", GetSafeValue(ledRow, "BrandProduct"));
-                    FindAndReplaceOpenXML(wordDoc, "{ProductType}", GetSafeValue(ledRow, "MaterialType"));
-                    FindAndReplaceOpenXML(wordDoc, "{ProductSpecification}", GetSafeValue(ledRow, "ProductSpecification"));
-                    FindAndReplaceOpenXML(wordDoc, "{ProductColor}", GetSafeValue(ledRow, "Color"));
-                    FindAndReplaceOpenXML(wordDoc, "{ProductSerialNumber}", GetSafeValue(ledRow, "ProductSerialNo"));
-                    FindAndReplaceOpenXML(wordDoc, "{ProductQuantity}", GetSafeValue(ledRow, "ProductQuantity"));
+                    FindAndReplaceOpenXML(wordDoc, "{ProductReceptionDate}", GetSafeDate(eaRow, "IssueDate"));
+                    FindAndReplaceOpenXML(wordDoc, "{DateOfTesting}", GetSafeDate(eaRow, "TestPeriod"));
 
-                    FindAndReplaceOpenXML(wordDoc, "{ProductReceptionDate}", GetSafeDate(ledRow, "IssueDate"));
-                    FindAndReplaceOpenXML(wordDoc, "{DateOfTesting}", GetSafeDate(ledRow, "TestPeriod"));
+                    FindAndReplaceOpenXML(wordDoc, "{TestReportNumber}", GetSafeValue(eaRow, "TestReportNo"));
+                    FindAndReplaceOpenXML(wordDoc, "{TestReportNo}", GetSafeValue(eaRow, "TestReportNo"));
+                    FindAndReplaceOpenXML(wordDoc, "{DocNo}", "TSQ-LAB-QAF-086");
 
-                    // {TestReportNo} appears in the header/footer; {TestReportNo.} appears in the body.
-                    // FindAndReplaceOpenXML already walks body + all headers/footers, so a single call covers both.
-                    FindAndReplaceOpenXML(wordDoc, "{TestReportNo.}", GetSafeValue(ledRow, "TestReportNo"));
-                    FindAndReplaceOpenXML(wordDoc, "{TestReportNo}", GetSafeValue(ledRow, "TestReportNo"));
-                    FindAndReplaceOpenXML(wordDoc, "{DocNo}", "TSQ-LAB-QAF-098");
+                    FindAndReplaceOpenXML(wordDoc, "{Rating}", GetSafeValue(eaRow, "Ranking"));
+                    FindAndReplaceOpenXML(wordDoc, "{Rating1}", GetSafeValue(eaRow, "Ranking"));
+                    FindAndReplaceOpenXML(wordDoc, "{TestMethod}", GetSafeValue(eaRow, "TestMethod"));
+                    FindAndReplaceOpenXML(wordDoc, "{TestCategory}", GetSafeValue(eaRow, "TestCategory"));
 
-                    // Product image gallery
+                    FindAndReplaceOpenXML(wordDoc, "{LabHeadName}", GetSafeValue(eaRow, "LabHeadName"));
+                    FindAndReplaceOpenXML(wordDoc, "{TestSummary}", GetSafeValue(eaRow, "TestSummary"));
+                    FindAndReplaceOpenXML(wordDoc, "{TestData}", GetSafeValue(eaRow, "TestData"));
+
+                    FindAndReplaceOpenXML(wordDoc, "{SampleReceivedDate}", GetSafeDate(eaRow, "TestSample"));
+                    FindAndReplaceOpenXML(wordDoc, "{StandardName}", GetSafeValue(eaRow, "StandardName"));
+
+                    FindAndReplaceOpenXML(wordDoc, "{CountryOfOrigin}", GetSafeValue(eaRow, "CountryOrigin"));
+                    FindAndReplaceOpenXML(wordDoc, "{CountryOfDestination}", GetSafeValue(eaRow, "CountryDestination"));
+                    FindAndReplaceOpenXML(wordDoc, "{Remarks}", GetSafeValue(eaRow, "Remarks1"));
+                    FindAndReplaceOpenXML(wordDoc, "{TypeNumber}", GetSafeValue(eaRow, "TypeNumber"));
+
                     DataTable dt3 = _cm.getLEDdetailsForImages(ID);
                     List<Tuple<string, string>> imageData = new List<Tuple<string, string>>();
                     if (dt3 != null)
@@ -224,72 +410,882 @@ namespace LIMS
                             {
                                 string fullImagePath = Server.MapPath("~/SampleImages/") + imageFileName;
                                 if (File.Exists(fullImagePath))
-                                {
                                     imageData.Add(Tuple.Create(fullImagePath, imageName));
-                                }
                             }
                         }
                     }
-                    InsertMultipleImagesOpenXML(wordDoc, "{images}", imageData);
+                    InsertGalleryImagesOpenXML(wordDoc, "{images}", imageData);
 
-                    // Tables
-                    if (reportID == 2213)
+                    int departmentId = 3006;
+                    List<string> equipmentNames = new List<string>();
+                    DataTable dtEquipment = GetEquipmentNamesDepartmentWise(departmentId);
+                    if (dtEquipment != null && dtEquipment.Rows.Count > 0)
                     {
-                        List<string> equipmentNames = new List<string>();
-                        DataTable dtEquipment = _cm.GetEquipmentNamesRowWise(ID, reportID);
-                        if (dtEquipment != null && dtEquipment.Rows.Count > 0)
-                        {
-                            equipmentNames = dtEquipment.AsEnumerable().Select(row => row["Equipment"].ToString()).ToList();
-                        }
-                        CreateReportTableT5OpenXML(wordDoc, "{MeasuringEquipment}", equipmentNames);
-
-                        DataTable dtReportT6 = _cm.GetConclusionRow_LED(ID, reportID);
-                        CreateReportTableT6OpenXML(wordDoc, "{Overall Conclusion}", dtReportT6);
-
-                        /* {TestingAndMeasurement} */
-                        DataTable dtReport = GetReportData(ID, reportID);
-                        CreateReportTableOpenXML(wordDoc, dtReport);
+                        equipmentNames = dtEquipment.AsEnumerable()
+                            .Select(row => row["Equipment"].ToString())
+                            .ToList();
                     }
-                    else
-                    {
-                        List<string> equipmentNames = new List<string>();
-                        DataTable dtEquipment = _cm.GetEquipmentNamesRowWise(ID, reportID);
-                        if (dtEquipment != null && dtEquipment.Rows.Count > 0)
-                        {
-                            equipmentNames = dtEquipment.AsEnumerable().Select(row => row["Equipment"].ToString()).ToList();
-                        }
-                        CreateReportTableT5OpenXML(wordDoc, "{MeasuringEquipment}", equipmentNames);
-                            
-                        DataTable dtReportT6 = _cm.GetConclusionRow_LED(ID, reportID);
-                        CreateReportTableT6OpenXML(wordDoc, "{Overall Conclusion}", dtReportT6);
+                   
+                    CreateReportTableEquipmentsOpenXML(wordDoc, "{MeasuringEquipment}", equipmentNames);
 
-                        /* {TestingAndMeasurement} */
-                        DataTable dtReport = GetReportData(ID, reportID);
-                        CreateReportTableOpenXML(wordDoc, dtReport);
-
-                        /* {LAMPIRAN_A-DAFTAR_KOMPONEN_LUMINER} */
-                        DataTable dtReportT2 = GetReportDataForT2(ID, reportID);
-                        CreateReportTableT2OpenXML(wordDoc, dtReportT2);
-
-                        /* {LAMPIRAN_B-BAHAYA_FOTOBIOLOGIS} */
-                        DataTable dtReportT3 = GetReportDataForT2(ID, reportID);
-                        CreateReportTableT3OpenXML(wordDoc, dtReportT3);
-
-                        /* APPENDIX C – TERMINAL  // {LAMPIRAN_C-TERMINAL} // */
-                        DataTable dtReport_C = GetReportDataRefer(ID, reportID);
-                        CreateReportTableOpenXML_Appendix_C(wordDoc, dtReport_C);
-
-                        /* {LAMPIRAN_D-UJI_TERMAL} */
-                        DataTable dtReportT4 = GetReportDataForT2(ID, reportID);
-                        CreateReportTableT4OpenXML(wordDoc, dtReportT4);
-
-                    }
                     CleanupUnresolvedPlaceholders(wordDoc);
+
+                    // Final pass: fit + center every table (also re-sorts tblPr/tcPr into schema order)
+                    FitAndCenterAllTablesInDocument(wordDoc, USABLE_WIDTH_TWIPS);
+
+                    // Unique wp:docPr ids across the whole document
+                    RenumberDrawingIds(wordDoc);
+
                     wordDoc.MainDocumentPart.Document.Save();
                 }
                 return stream.ToArray();
             }
         }
+
+        private void CreateReportTableEquipmentsOpenXML(WordprocessingDocument doc, string placeholder, List<string> equipmentNames)
+        {
+            var mainPart = doc.MainDocumentPart;
+            var body = mainPart.Document.Body;
+
+            Paragraph targetParagraph = FindParagraphContaining(body, placeholder);
+            if (targetParagraph == null) return;
+
+            // If no equipment, just clear the placeholder so it doesn't leak.
+            if (equipmentNames == null || equipmentNames.Count == 0)
+            {
+                ReplaceInParagraphOpenXML(targetParagraph, placeholder, "");
+                return;
+            }
+
+            // Remove the placeholder text
+            ReplaceInParagraphOpenXML(targetParagraph, placeholder, "");
+
+            // Define column widths (in Twips). Total = USABLE_WIDTH_TWIPS (approx 11200)
+            int col1Width = 1200; // Width for "No."
+            int col2Width = USABLE_WIDTH_TWIPS - col1Width; // Width for "Tool Name"
+
+            Table table = new Table();
+
+            // 1. Table Properties (Borders, Width, Centering)
+            TableProperties tblPr = new TableProperties(
+                new TableWidth() { Width = USABLE_WIDTH_TWIPS.ToString(), Type = TableWidthUnitValues.Dxa },
+                new TableJustification() { Val = TableRowAlignmentValues.Center },
+                new TableBorders(
+                    new TopBorder() { Val = BorderValues.Single, Size = 4, Color = "000000" },
+                    new LeftBorder() { Val = BorderValues.Single, Size = 4, Color = "000000" },
+                    new BottomBorder() { Val = BorderValues.Single, Size = 4, Color = "000000" },
+                    new RightBorder() { Val = BorderValues.Single, Size = 4, Color = "000000" },
+                    new InsideHorizontalBorder() { Val = BorderValues.Single, Size = 4, Color = "000000" },
+                    new InsideVerticalBorder() { Val = BorderValues.Single, Size = 4, Color = "000000" }
+                ),
+                new TableLayout() { Type = TableLayoutValues.Fixed }
+            );
+            table.AppendChild(tblPr);
+
+            // 2. Table Grid (Column widths)
+            TableGrid grid = new TableGrid(
+                new GridColumn() { Width = col1Width.ToString() },
+                new GridColumn() { Width = col2Width.ToString() }
+            );
+            table.AppendChild(grid);
+
+            // 3. Header Row
+            TableRow headerRow = new TableRow();
+
+            // Header Cell 1: "No."
+            headerRow.AppendChild(CreateEquipmentCell("No.", col1Width, true, "D9D9D9", JustificationValues.Center));
+
+            // Header Cell 2: "Tool Name" and "Equipment name"
+            TableCell headerCell2 = CreateEquipmentCell("Nama Alat", col2Width, true, "D9D9D9", JustificationValues.Center);
+            // Add the italic "Equipment name" below "Tool Name" in the same cell
+            Paragraph subHeaderPara = new Paragraph(new ParagraphProperties(new Justification() { Val = JustificationValues.Center }));
+            subHeaderPara.AppendChild(new Run(
+                new RunProperties(new RunFonts() { Ascii = "Arial", HighAnsi = "Arial" }, new FontSize() { Val = "18" }, new Italic()), // Italic, 9pt
+                new WordText() { Text = "Equipment Name", Space = SpaceProcessingModeValues.Preserve }
+            ));
+            headerCell2.AppendChild(subHeaderPara);
+            headerRow.AppendChild(headerCell2);
+            table.AppendChild(headerRow);
+
+            // 4. Data Rows
+            for (int i = 0; i < equipmentNames.Count; i++)
+            {
+                TableRow dataRow = new TableRow();
+
+                // Number Cell (1., 2., 3...)
+                string numberText = (i + 1) + ".";
+                dataRow.AppendChild(CreateEquipmentCell(numberText, col1Width, false, null, JustificationValues.Center));
+
+                // Equipment Name Cell
+                dataRow.AppendChild(CreateEquipmentCell(equipmentNames[i], col2Width, false, null, JustificationValues.Left));
+
+                table.AppendChild(dataRow);
+            }
+
+            // Insert table into the document
+            targetParagraph.InsertAfterSelf(table);
+
+            // Ensure a paragraph exists after the table (Word requirement)
+            if (table.NextSibling() == null || table.NextSibling() is SectionProperties)
+                table.InsertAfterSelf(new Paragraph());
+        }
+
+        private TableCell CreateEquipmentCell(string text, int width, bool isBold, string hexBgColor, JustificationValues justification)
+        {
+            TableCell cell = new TableCell();
+
+            // 1. Tighten the cell margins (padding)
+            TableCellProperties cellProps = new TableCellProperties(
+                new TableCellWidth() { Width = width.ToString(), Type = TableWidthUnitValues.Dxa },
+                new TableCellMargin(
+                    new TopMargin() { Width = "40", Type = TableWidthUnitValues.Dxa },    // Reduced from 80 to 40
+                    new LeftMargin() { Width = "100", Type = TableWidthUnitValues.Dxa },
+                    new BottomMargin() { Width = "40", Type = TableWidthUnitValues.Dxa }, // Reduced from 80 to 40
+                    new RightMargin() { Width = "100", Type = TableWidthUnitValues.Dxa }
+                ),
+                new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Center }
+            );
+
+            if (!string.IsNullOrEmpty(hexBgColor))
+            {
+                cellProps.AppendChild(new Shading() { Fill = hexBgColor, Val = ShadingPatternValues.Clear });
+            }
+
+            SortChildrenBySchema(cellProps, TcPrOrder);
+            cell.AppendChild(cellProps);
+
+            // 2. Create the main text paragraph
+            // Ensure spacing is completely zeroed out
+            Paragraph para = new Paragraph(
+                new ParagraphProperties(
+                    new SpacingBetweenLines() { Before = "0", After = "0", Line = "240", LineRule = LineSpacingRuleValues.Auto },
+                    new Justification() { Val = justification }
+                )
+            );
+
+            Run run = new Run();
+            RunProperties runProps = new RunProperties(
+                new RunFonts() { Ascii = "Arial", HighAnsi = "Arial" },
+                new FontSize() { Val = "20" } // 10pt
+            );
+            if (isBold) runProps.AppendChild(new Bold());
+
+            run.AppendChild(runProps);
+            run.AppendChild(new WordText() { Text = text, Space = SpaceProcessingModeValues.Preserve });
+            para.AppendChild(run);
+            cell.AppendChild(para);
+
+            // 3. The required trailing paragraph (Word requires cells to end with a paragraph)
+            // We must explicitly set its spacing to 0, otherwise it adds a full blank line to the row height!
+            Paragraph trailingPara = new Paragraph(
+                new ParagraphProperties(
+                    new SpacingBetweenLines() { Before = "0", After = "0", Line = "1", LineRule = LineSpacingRuleValues.Exact }
+                )
+            );
+            // Make the font size tiny so it doesn't expand the row
+            trailingPara.AppendChild(new Run(new RunProperties(new FontSize() { Val = "2" })));
+            cell.AppendChild(trailingPara);
+
+            return cell;
+        }
+
+        // Helper method to build standard table cells matching the design
+        private TableCell CreateEquipmentCell_old(string text, int width, bool isBold, string hexBgColor, JustificationValues justification)
+        {
+            TableCell cell = new TableCell();
+
+            TableCellProperties cellProps = new TableCellProperties(
+                new TableCellWidth() { Width = width.ToString(), Type = TableWidthUnitValues.Dxa },
+                new TableCellMargin(
+                    new TopMargin() { Width = "80", Type = TableWidthUnitValues.Dxa },
+                    new LeftMargin() { Width = "100", Type = TableWidthUnitValues.Dxa },
+                    new BottomMargin() { Width = "80", Type = TableWidthUnitValues.Dxa },
+                    new RightMargin() { Width = "100", Type = TableWidthUnitValues.Dxa }
+                ),
+                new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Center }
+            );
+
+            // Apply background color if provided (for header)
+            if (!string.IsNullOrEmpty(hexBgColor))
+            {
+                cellProps.AppendChild(new Shading() { Fill = hexBgColor, Val = ShadingPatternValues.Clear });
+            }
+
+            // Sort cell properties to prevent OpenXml validation errors
+            SortChildrenBySchema(cellProps, TcPrOrder);
+            cell.AppendChild(cellProps);
+
+            // Main paragraph
+            Paragraph para = new Paragraph(
+                new ParagraphProperties(
+                    new SpacingBetweenLines() { Before = "0", After = "0" },
+                    new Justification() { Val = justification }
+                )
+            );
+
+            Run run = new Run();
+            RunProperties runProps = new RunProperties(
+                new RunFonts() { Ascii = "Arial", HighAnsi = "Arial" },
+                new FontSize() { Val = "20" } // 10pt
+            );
+            if (isBold) runProps.AppendChild(new Bold());
+
+            // Sort run properties
+            run.AppendChild(runProps);
+            run.AppendChild(new WordText() { Text = text, Space = SpaceProcessingModeValues.Preserve });
+            para.AppendChild(run);
+            cell.AppendChild(para);
+
+            // Word requires cells to end with a paragraph
+            cell.AppendChild(new Paragraph());
+
+            return cell;
+        }
+
+
+        private byte[] FitAndCenterAllTables(byte[] docxBytes, int targetUsableWidthTwips)
+        {
+            using (MemoryStream stream = new MemoryStream())
+            {
+                stream.Write(docxBytes, 0, docxBytes.Length);
+                stream.Position = 0;
+
+                using (WordprocessingDocument wordDoc = WordprocessingDocument.Open(stream, true))
+                {
+                    FitAndCenterAllTablesInDocument(wordDoc, targetUsableWidthTwips);
+                    wordDoc.MainDocumentPart.Document.Save();
+                }
+
+                return stream.ToArray();
+            }
+        }
+
+        private void FitAndCenterAllTablesInDocument(WordprocessingDocument doc, int targetUsableWidthTwips)
+        {
+            var mainPart = doc.MainDocumentPart;
+            if (mainPart == null) return;
+
+            FitAndCenterTablesInElement(mainPart.Document.Body, targetUsableWidthTwips);
+
+            foreach (var headerPart in mainPart.HeaderParts)
+                if (headerPart.Header != null)
+                    FitAndCenterTablesInElement(headerPart.Header, targetUsableWidthTwips);
+
+            foreach (var footerPart in mainPart.FooterParts)
+                if (footerPart.Footer != null)
+                    FitAndCenterTablesInElement(footerPart.Footer, targetUsableWidthTwips);
+        }
+
+        private void FitAndCenterTablesInElement(OpenXmlElement element, int targetUsableWidthTwips)
+        {
+            foreach (var table in element.Descendants<Table>().ToList())
+                FitAndCenterTable(table, targetUsableWidthTwips);
+        }
+
+        private void FitAndCenterTable(Table table, int targetUsableWidthTwips)
+        {
+            var tblPr = table.GetFirstChild<TableProperties>();
+            if (tblPr == null)
+            {
+                tblPr = new TableProperties();
+                table.InsertAt(tblPr, 0);
+            }
+
+            // 1. Remove left indent
+            tblPr.GetFirstChild<TableIndentation>()?.Remove();
+
+            // 2. Determine current width
+            var tblW = tblPr.GetFirstChild<TableWidth>();
+            long currentWidthTwips = 0;
+
+            if (tblW != null && tblW.Type != null && tblW.Type.Value == TableWidthUnitValues.Dxa
+                && long.TryParse(tblW.Width?.Value, out long explicitWidth) && explicitWidth > 0)
+            {
+                currentWidthTwips = explicitWidth;
+            }
+            else
+            {
+                var gridCols = table.Elements<TableGrid>().FirstOrDefault();
+                if (gridCols != null)
+                {
+                    foreach (var col in gridCols.Elements<GridColumn>())
+                    {
+                        if (col.Width != null && long.TryParse(col.Width.Value, out long w))
+                            currentWidthTwips += w;
+                    }
+                }
+            }
+
+            if (currentWidthTwips > 0 && currentWidthTwips > targetUsableWidthTwips)
+            {
+                // 3. Rescale to fit
+                double scale = (double)targetUsableWidthTwips / currentWidthTwips;
+
+                if (tblW == null)
+                {
+                    tblW = new TableWidth();
+                    tblPr.AppendChild(tblW);
+                }
+                tblW.Width = targetUsableWidthTwips.ToString();
+                tblW.Type = TableWidthUnitValues.Dxa;
+
+                var grid = table.Elements<TableGrid>().FirstOrDefault();
+                if (grid != null)
+                {
+                    foreach (var col in grid.Elements<GridColumn>())
+                    {
+                        if (col.Width != null && long.TryParse(col.Width.Value, out long w))
+                            col.Width = ((long)Math.Round(w * scale)).ToString();
+                    }
+                }
+
+                foreach (var row in table.Elements<TableRow>())
+                {
+                    foreach (var cell in row.Elements<TableCell>())
+                    {
+                        var tcPr = cell.GetFirstChild<TableCellProperties>();
+                        if (tcPr == null) continue;
+                        var tcW = tcPr.GetFirstChild<TableCellWidth>();
+                        if (tcW?.Width == null) continue;
+                        if (!long.TryParse(tcW.Width.Value, out long cw) || cw <= 0) continue;
+                        tcW.Width = ((long)Math.Round(cw * scale)).ToString();
+                    }
+                }
+
+                var tblLayout = tblPr.GetFirstChild<TableLayout>();
+                if (tblLayout == null)
+                {
+                    tblLayout = new TableLayout();
+                    tblPr.AppendChild(tblLayout);
+                }
+                tblLayout.Type = TableLayoutValues.Fixed;
+            }
+            else if (currentWidthTwips > 0)
+            {
+                var tblLayout = tblPr.GetFirstChild<TableLayout>();
+                if (tblLayout == null)
+                {
+                    tblLayout = new TableLayout();
+                    tblPr.AppendChild(tblLayout);
+                }
+                if (tblLayout.Type == null)
+                    tblLayout.Type = TableLayoutValues.Fixed;
+            }
+
+            // 4. Center it
+            var jc = tblPr.GetFirstChild<TableJustification>();
+            if (jc == null)
+            {
+                jc = new TableJustification();
+                tblPr.AppendChild(jc);
+            }
+            jc.Val = TableRowAlignmentValues.Center;
+
+            // 5. Put tblPr children back into schema order (Word rejects wrong order)
+            SortChildrenBySchema(tblPr, TblPrOrder);
+
+            // 6. Same for every cell's tcPr
+            foreach (var tcPr in table.Elements<TableRow>()
+                                      .SelectMany(r => r.Elements<TableCell>())
+                                      .Select(c => c.GetFirstChild<TableCellProperties>())
+                                      .Where(p => p != null)
+                                      .ToList())
+            {
+                SortChildrenBySchema(tcPr, TcPrOrder);
+            }
+        }
+
+        private byte[] GenerateMergedDocument(List<PlaceholderFile> files, string templatePath)
+        {
+            var log = new StringBuilder();
+            log.AppendLine($"=== GenerateMergedDocument @ {DateTime.Now:O} ===");
+            log.AppendLine($"Template: {templatePath}");
+            log.AppendLine($"File count: {files?.Count ?? 0}");
+
+            if (files == null || files.Count == 0)
+                throw new ArgumentException("No source files supplied.", nameof(files));
+
+            byte[] templateBytes = File.ReadAllBytes(templatePath);
+
+            var sourceStreams = new List<MemoryStream>();
+            var sourceDocs = new List<WordprocessingDocument>();
+
+            try
+            {
+                foreach (var file in files)
+                {
+                    var ms = new MemoryStream(file.FileBytes);
+                    sourceStreams.Add(ms);
+                    sourceDocs.Add(WordprocessingDocument.Open(ms, false));
+                }
+
+                using (MemoryStream targetStream = new MemoryStream())
+                {
+                    targetStream.Write(templateBytes, 0, templateBytes.Length);
+
+                    using (WordprocessingDocument targetDoc = WordprocessingDocument.Open(targetStream, true))
+                    {
+                        var targetMainPart = targetDoc.MainDocumentPart;
+                        var targetBody = targetMainPart.Document.Body;
+
+                        Paragraph placeholderParagraph = FindParagraphContaining(targetBody, files[0].Placeholder);
+                        if (placeholderParagraph == null)
+                        {
+                            log.AppendLine($"ERROR: placeholder '{files[0].Placeholder}' NOT found.");
+                            File.WriteAllText(Server.MapPath("~/TestReport/merge-debug.log"), log.ToString());
+                            throw new Exception($"Placeholder '{files[0].Placeholder}' not found in the template.");
+                        }
+
+                        log.AppendLine("Placeholder found.");
+                        var placeholderParent = placeholderParagraph.Parent;
+                        OpenXmlElement insertAfter = placeholderParagraph;
+
+                        for (int i = 0; i < files.Count; i++)
+                        {
+                            var file = files[i];
+                            var sourceDoc = sourceDocs[i];
+
+                            var pages = SplitBodyIntoPages(sourceDoc.MainDocumentPart.Document.Body);
+                            log.AppendLine($"Source[{i}] {file.FileName}: pages = {pages.Count}");
+
+                            if (pages.Count == 0) { log.AppendLine("  -> SKIP."); continue; }
+
+                            int startPage, endPageInclusive;
+                            if (pages.Count >= 3)
+                            {
+                                startPage = 1;
+                                endPageInclusive = pages.Count - 1;
+                            }
+                            else
+                            {
+                                startPage = 0;
+                                endPageInclusive = pages.Count - 1;
+                            }
+
+                            log.AppendLine($" -> taking pages {startPage + 1}..{endPageInclusive + 1}");
+
+                            if (i > 0)
+                            {
+                                Paragraph pageBreakPara = new Paragraph(
+                                    new Run(new Break { Type = BreakValues.Page }));
+                                insertAfter.InsertAfterSelf(pageBreakPara);
+                                insertAfter = pageBreakPara;
+                            }
+
+                            int inserted = 0;
+                            for (int pageIndex = startPage; pageIndex <= endPageInclusive; pageIndex++)
+                            {
+                                foreach (var element in pages[pageIndex])
+                                {
+                                    OpenXmlElement cloned = element.CloneNode(true);
+
+                                    // Strip cloned section properties (they'd change layout mid-doc)//
+                                    foreach (var sectPr in cloned.Descendants<SectionProperties>().ToList())
+                                        sectPr.Remove();
+
+                                    // Strip header/footer references (relationships won't resolve)//
+                                    foreach (var hdr in cloned.Descendants<HeaderReference>().ToList())
+                                        hdr.Remove();
+                                    foreach (var ftr in cloned.Descendants<FooterReference>().ToList())
+                                        ftr.Remove();
+
+                                    // Unwrap mc:AlternateContent, drop bookmarks/comments/footnote refs, paraIds//
+                                    SanitizeClonedElement(cloned);
+
+                                    // Remap images / VML images / hyperlinks
+                                    RemapImageRelationships(cloned, sourceDoc.MainDocumentPart, targetMainPart);
+
+                                    // Remove anything still pointing at a relationship the target doesn't have // 
+                                    RemoveDanglingRelationships(cloned, targetMainPart);
+
+                                    insertAfter.InsertAfterSelf(cloned);
+                                    insertAfter = cloned;
+                                    inserted++;
+                                }
+                            }
+                            log.AppendLine($"  -> inserted {inserted} elements.");
+                        }
+
+                        placeholderParagraph.Remove();
+                        log.AppendLine("Placeholder removed.");
+
+                        // If the placeholder lived in a table cell, the cell must still end with a paragraph //
+                        EnsureCellEndsWithParagraph(placeholderParent);
+
+                        RenumberDrawingIds(targetDoc);
+                        targetMainPart.Document.Save();
+                    }
+
+                    File.WriteAllText(Server.MapPath("~/TestReport/merge-debug.log"), log.ToString());
+                    return targetStream.ToArray();
+                }
+            }
+            finally
+            {
+                foreach (var doc in sourceDocs) doc.Dispose();
+                foreach (var ms in sourceStreams) ms.Dispose();
+            }
+        }
+
+        #region Page splitting (explicit breaks + heuristic fallback)
+
+        private List<List<OpenXmlElement>> SplitBodyIntoPages(Body body)
+        {
+            var (usableWidthTwips, usableHeightTwips) = GetUsablePageDimensions(body);
+
+            var pages = new List<List<OpenXmlElement>>();
+            var currentPage = new List<OpenXmlElement>();
+            double currentHeightTwips = 0;
+
+            foreach (var element in body.Elements().ToList())
+            {
+                if (element is SectionProperties) continue;
+
+                bool forcedBreakBefore = ParagraphHasPageBreakBefore(element);
+                if (forcedBreakBefore && currentPage.Count > 0)
+                {
+                    pages.Add(currentPage);
+                    currentPage = new List<OpenXmlElement>();
+                    currentHeightTwips = 0;
+                }
+
+                double elementHeight = EstimateElementHeightTwips(element, usableWidthTwips);
+
+                if (currentPage.Count > 0 &&
+                    currentHeightTwips + elementHeight > usableHeightTwips &&
+                    elementHeight <= usableHeightTwips)
+                {
+                    pages.Add(currentPage);
+                    currentPage = new List<OpenXmlElement>();
+                    currentHeightTwips = 0;
+                }
+
+                currentPage.Add(element);
+                currentHeightTwips += elementHeight;
+
+                if (ParagraphEndsWithPageBreak(element))
+                {
+                    pages.Add(currentPage);
+                    currentPage = new List<OpenXmlElement>();
+                    currentHeightTwips = 0;
+                }
+            }
+
+            if (currentPage.Count > 0) pages.Add(currentPage);
+            if (pages.Count == 0) pages.Add(new List<OpenXmlElement>());
+
+            return pages;
+        }
+
+        private (int widthTwips, int heightTwips) GetUsablePageDimensions(Body body)
+        {
+            var sectPr = body.Elements<SectionProperties>().FirstOrDefault();
+
+            int pageWidth = DefaultPageWidthTwips;
+            int pageHeight = DefaultPageHeightTwips;
+            int marginLeft = DefaultMarginTwips, marginRight = DefaultMarginTwips;
+            int marginTop = DefaultMarginTwips, marginBottom = DefaultMarginTwips;
+
+            if (sectPr != null)
+            {
+                var pgSz = sectPr.GetFirstChild<PageSize>();
+                if (pgSz?.Width != null) pageWidth = (int)pgSz.Width.Value;
+                if (pgSz?.Height != null) pageHeight = (int)pgSz.Height.Value;
+
+                var pgMar = sectPr.GetFirstChild<PageMargin>();
+                if (pgMar != null)
+                {
+                    if (pgMar.Left != null) marginLeft = (int)pgMar.Left.Value;
+                    if (pgMar.Right != null) marginRight = (int)pgMar.Right.Value;
+                    if (pgMar.Top != null) marginTop = (int)pgMar.Top.Value;
+                    if (pgMar.Bottom != null) marginBottom = (int)pgMar.Bottom.Value;
+                }
+            }
+
+            int usableWidth = Math.Max(1000, pageWidth - marginLeft - marginRight);
+            int usableHeight = Math.Max(1000, pageHeight - marginTop - marginBottom);
+            return (usableWidth, usableHeight);
+        }
+
+        private double EstimateElementHeightTwips(OpenXmlElement element, int usableWidthTwips)
+        {
+            if (element is Paragraph paragraph) return EstimateParagraphHeightTwips(paragraph, usableWidthTwips);
+            if (element is Table table) return EstimateTableHeightTwips(table, usableWidthTwips);
+            return 0;
+        }
+
+        private double EstimateParagraphHeightTwips(Paragraph paragraph, int usableWidthTwips)
+        {
+            const double LineSpacingFactor = 1.20;
+            const double AvgCharWidthFactor = 0.50;
+            const int DefaultFontSizeHalfPoints = 22;
+
+            int fontSizeHalfPoints = DefaultFontSizeHalfPoints;
+            var sizes = paragraph.Descendants<RunProperties>()
+                .Select(rp => rp.GetFirstChild<FontSize>())
+                .Where(fs => fs?.Val != null)
+                .Select(fs => int.TryParse(fs.Val.Value, out int v) ? v : DefaultFontSizeHalfPoints)
+                .ToList();
+            if (sizes.Count > 0) fontSizeHalfPoints = (int)sizes.Average();
+
+            double fontSizeTwips = fontSizeHalfPoints * 10.0;
+            double lineHeightTwips = fontSizeTwips * LineSpacingFactor;
+            double avgCharWidthTwips = Math.Max(1, fontSizeTwips * AvgCharWidthFactor);
+            double charsPerLine = Math.Max(1, usableWidthTwips / avgCharWidthTwips);
+
+            string text = GetParagraphFullText(paragraph);
+            int totalLines = Math.Max(1, (int)Math.Ceiling(text.Length / charsPerLine));
+
+            double spacingBefore = 0, spacingAfter = 0;
+            var spacing = paragraph.ParagraphProperties?.SpacingBetweenLines;
+            if (spacing != null)
+            {
+                if (spacing.Before != null && int.TryParse(spacing.Before.Value, out int before))
+                    spacingBefore = before;
+                if (spacing.After != null && int.TryParse(spacing.After.Value, out int after))
+                    spacingAfter = after;
+            }
+
+            double inlineImageHeight = 0;
+            foreach (var extent in paragraph.Descendants<WP.Extent>())
+                if (extent.Cy != null && extent.Cy.HasValue)
+                    inlineImageHeight += extent.Cy.Value / 914400.0 * 1440.0;
+
+            return (totalLines * lineHeightTwips) + spacingBefore + spacingAfter + inlineImageHeight;
+        }
+
+        private double EstimateTableHeightTwips(Table table, int usableWidthTwips)
+        {
+            const int TableRowPaddingTwips = 60;
+            double total = 0;
+
+            foreach (var row in table.Elements<TableRow>())
+            {
+                var trHeight = row.TableRowProperties?.GetFirstChild<TableRowHeight>();
+                if (trHeight?.Val != null && trHeight.HeightType != null &&
+                    trHeight.HeightType.Value != HeightRuleValues.Auto)
+                {
+                    total += trHeight.Val.Value + TableRowPaddingTwips;
+                    continue;
+                }
+
+                int cellCount = Math.Max(1, row.Elements<TableCell>().Count());
+                int approxCellWidth = Math.Max(500, usableWidthTwips / cellCount);
+
+                double tallestCellHeight = 0;
+                foreach (var cell in row.Elements<TableCell>())
+                {
+                    var gridSpan = cell.TableCellProperties?.GetFirstChild<GridSpan>();
+                    int span = gridSpan?.Val != null ? gridSpan.Val.Value : 1;
+                    int cellWidth = approxCellWidth * Math.Max(1, span);
+
+                    double cellHeight = 0;
+                    foreach (var para in cell.Elements<Paragraph>())
+                        cellHeight += EstimateParagraphHeightTwips(para, cellWidth);
+
+                    if (cellHeight > tallestCellHeight) tallestCellHeight = cellHeight;
+                }
+
+                total += tallestCellHeight + TableRowPaddingTwips;
+            }
+
+            return total;
+        }
+
+        private bool ParagraphHasPageBreakBefore(OpenXmlElement element)
+        {
+            var paragraph = element as Paragraph;
+            return paragraph?.ParagraphProperties?.GetFirstChild<PageBreakBefore>() != null;
+        }
+
+        private bool ParagraphEndsWithPageBreak(OpenXmlElement element)
+        {
+            var paragraph = element as Paragraph;
+            if (paragraph == null) return false;
+
+            bool hasManualBreak = paragraph.Descendants<Break>()
+                .Any(b => b.Type != null && b.Type.Value == BreakValues.Page);
+            bool hasLastRenderedBreak = paragraph.Descendants<LastRenderedPageBreak>().Any();
+            bool hasSectionBreak = paragraph.ParagraphProperties?.GetFirstChild<SectionProperties>() != null;
+
+            return hasManualBreak || hasLastRenderedBreak || hasSectionBreak;
+        }
+
+        #endregion
+
+        #region Clone sanitizing
+
+        /// <summary>
+        /// Cloned content from another package can carry things that only make sense
+        /// inside that package. Word reports them all as "unspecified error" in document.xml.
+        /// </summary>
+        private void SanitizeClonedElement(OpenXmlElement root)
+        {
+            // 1. mc:AlternateContent: its Requires="wps" etc. needs prefixes declared on the
+            //    root element, which the template does not have. Unwrap it (Fallback first).
+            foreach (var ac in root.Descendants<AlternateContent>().ToList())
+            {
+                var parent = ac.Parent;
+                if (parent == null) continue;
+
+                OpenXmlElement source = (OpenXmlElement)ac.GetFirstChild<AlternateContentFallback>()
+                                        ?? ac.GetFirstChild<AlternateContentChoice>();
+                if (source != null)
+                {
+                    foreach (var child in source.ChildElements.ToList())
+                    {
+                        child.Remove();
+                        parent.InsertBefore(child, ac);
+                    }
+                }
+                ac.Remove();
+            }
+
+            // 2. Bookmarks, comments, footnote/endnote references point at ids that don't exist
+            //    (or collide) in the template.
+            foreach (var el in root.Descendants<BookmarkStart>().Cast<OpenXmlElement>().ToList()) el.Remove();
+            foreach (var el in root.Descendants<BookmarkEnd>().Cast<OpenXmlElement>().ToList()) el.Remove();
+            foreach (var el in root.Descendants<CommentRangeStart>().Cast<OpenXmlElement>().ToList()) el.Remove();
+            foreach (var el in root.Descendants<CommentRangeEnd>().Cast<OpenXmlElement>().ToList()) el.Remove();
+            foreach (var el in root.Descendants<CommentReference>().Cast<OpenXmlElement>().ToList()) el.Remove();
+            foreach (var el in root.Descendants<FootnoteReference>().Cast<OpenXmlElement>().ToList()) el.Remove();
+            foreach (var el in root.Descendants<EndnoteReference>().Cast<OpenXmlElement>().ToList()) el.Remove();
+
+            // 3. Duplicate w14:paraId / w14:textId across merged sources
+            const string w14 = "http://schemas.microsoft.com/office/word/2010/wordml";
+            var paras = root.Descendants<Paragraph>().ToList();
+            if (root is Paragraph rp) paras.Add(rp);
+            foreach (var p in paras)
+            {
+                p.RemoveAttribute("paraId", w14);
+                p.RemoveAttribute("textId", w14);
+            }
+        }
+
+        /// <summary>
+        /// Removes (the run containing) any element whose r:id / r:embed / r:link / r:dm ...
+        /// attribute doesn't resolve in the target part: charts, OLE objects, SmartArt, etc.
+        /// </summary>
+        private void RemoveDanglingRelationships(OpenXmlElement root, MainDocumentPart targetPart)
+        {
+            const string rNs = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+
+            var valid = new HashSet<string>();
+            foreach (var p in targetPart.Parts) valid.Add(p.RelationshipId);
+            foreach (var r in targetPart.HyperlinkRelationships) valid.Add(r.Id);
+            foreach (var r in targetPart.ExternalRelationships) valid.Add(r.Id);
+
+            foreach (var el in root.Descendants().ToList())
+            {
+                bool bad = false;
+                foreach (var attr in el.GetAttributes())
+                {
+                    if (attr.NamespaceUri == rNs &&
+                        !string.IsNullOrEmpty(attr.Value) &&
+                        !valid.Contains(attr.Value))
+                    {
+                        bad = true;
+                        break;
+                    }
+                }
+                if (!bad) continue;
+
+                OpenXmlElement victim = el.Ancestors<Run>().FirstOrDefault() ?? el;
+                if (victim.Parent != null)
+                {
+                    Debug.WriteLine($"Removed unsupported element <{el.LocalName}> with dangling relationship.");
+                    victim.Remove();
+                }
+            }
+        }
+
+        #endregion
+
+        #region Image / hyperlink remapping
+
+        private void RemapImageRelationships(OpenXmlElement clonedElement, MainDocumentPart sourcePart, MainDocumentPart targetPart)
+        {
+            // --- DrawingML images ---
+            foreach (var blip in clonedElement.Descendants<A.Blip>().ToList())
+            {
+                string sourceRelId = blip.Embed?.Value;
+                if (!string.IsNullOrEmpty(sourceRelId))
+                {
+                    ImagePart sourceImagePart = null;
+                    try { sourceImagePart = sourcePart.GetPartById(sourceRelId) as ImagePart; }
+                    catch { /* id not found */ }
+
+                    if (sourceImagePart != null)
+                        blip.Embed = CopyImagePart(sourceImagePart, targetPart);
+                    else
+                        blip.Embed = null; // never leave a dangling relationship id
+                }
+
+                // linked (external) images can't be remapped safely
+                if (blip.Link != null) blip.Link = null;
+            }
+
+            // --- VML images (legacy pictures / watermarks) ---
+            foreach (var img in clonedElement.Descendants<DocumentFormat.OpenXml.Vml.ImageData>().ToList())
+            {
+                string relId = img.RelationshipId?.Value;
+                if (string.IsNullOrEmpty(relId)) continue;
+
+                ImagePart sourceImagePart = null;
+                try { sourceImagePart = sourcePart.GetPartById(relId) as ImagePart; }
+                catch { /* id not found */ }
+
+                if (sourceImagePart != null)
+                    img.RelationshipId = CopyImagePart(sourceImagePart, targetPart);
+                else
+                    img.RelationshipId = null;
+            }
+
+            // --- Hyperlinks ---
+            foreach (var link in clonedElement.Descendants<Hyperlink>().ToList())
+            {
+                string relId = link.Id?.Value;
+                if (string.IsNullOrEmpty(relId)) continue;
+
+                var rel = sourcePart.HyperlinkRelationships.FirstOrDefault(r => r.Id == relId);
+                if (rel != null)
+                {
+                    var newRel = targetPart.AddHyperlinkRelationship(rel.Uri, rel.IsExternal);
+                    link.Id = newRel.Id;
+                }
+                else
+                {
+                    link.Id = null;
+                }
+            }
+        }
+
+        private string CopyImagePart(ImagePart sourceImagePart, MainDocumentPart targetPart)
+        {
+            ImagePart newImagePart = targetPart.AddImagePart(GetImagePartTypeFromContentType(sourceImagePart.ContentType));
+            using (Stream s = sourceImagePart.GetStream(FileMode.Open, FileAccess.Read))
+                newImagePart.FeedData(s);
+            return targetPart.GetIdOfPart(newImagePart);
+        }
+
+        private PartTypeInfo GetImagePartTypeFromContentType(string contentType)
+        {
+            switch (contentType?.ToLowerInvariant())
+            {
+                case "image/png": return ImagePartType.Png;
+                case "image/jpeg": return ImagePartType.Jpeg;
+                case "image/gif": return ImagePartType.Gif;
+                case "image/bmp": return ImagePartType.Bmp;
+                case "image/tiff": return ImagePartType.Tiff;
+                case "image/x-emf": return ImagePartType.Emf;
+                case "image/x-wmf": return ImagePartType.Wmf;
+                default: return ImagePartType.Png;
+            }
+        }
+
+        #endregion
+
+        #region Convert DOCX -> PDF
 
         private byte[] ConvertDocxToPdfSyncfusion(byte[] docxBytes)
         {
@@ -311,6 +1307,8 @@ namespace LIMS
             }
         }
 
+        #endregion
+
         protected void GenerateQR(string SampleID)
         {
             string baseUrl = Request.Url.GetLeftPart(UriPartial.Authority);
@@ -319,19 +1317,39 @@ namespace LIMS
 
             string barcodeFolderPath = Server.MapPath("~/TestReport/");
             if (!Directory.Exists(barcodeFolderPath))
-            {
                 Directory.CreateDirectory(barcodeFolderPath);
-            }
 
             BarcodeWriter barcodeWriter = new BarcodeWriter();
             barcodeWriter.Format = BarcodeFormat.QR_CODE;
-            Bitmap barcodeBitmap = barcodeWriter.Write(QRCodeFilePath);
-            string barcodeFileName = QRCodeFileName;
-            string barcodeFilePath = Path.Combine(barcodeFolderPath, barcodeFileName);
-            barcodeBitmap.Save(barcodeFilePath);
+            using (Bitmap barcodeBitmap = barcodeWriter.Write(QRCodeFilePath))
+            {
+                string barcodeFilePath = Path.Combine(barcodeFolderPath, QRCodeFileName);
+                barcodeBitmap.Save(barcodeFilePath);
+            }
         }
 
-        #region Safe value helpers
+        public DataTable GetEquipmentNamesDepartmentWise(int departmentId)
+        {
+            DataTable dt = new DataTable();
+            string query = @"SELECT * FROM Calibration_Equipment WHERE DepartmentId = @DepartmentId";
+            using (SqlConnection connection = new SqlConnection(connectionString))
+            using (SqlCommand command = new SqlCommand(query, connection))
+            {
+                command.Parameters.AddWithValue("@DepartmentId", departmentId);
+                try
+                {
+                    connection.Open();
+                    using (SqlDataAdapter adapter = new SqlDataAdapter(command))
+                        adapter.Fill(dt);
+                }
+                catch (Exception ex)
+                {
+                    Page.ClientScript.RegisterStartupScript(this.GetType(), "Scripts",
+                        "<script> alert('Error: " + ex.Message.Replace("'", "\\'") + "'); </script>");
+                }
+            }
+            return dt;
+        }
 
         private string GetSafeValue(DataRow row, string columnName)
         {
@@ -349,10 +1367,6 @@ namespace LIMS
             return "";
         }
 
-        #endregion
-
-        #region OpenXML core helpers (find/replace, header/footer, cleanup)
-
         private void FindAndReplaceOpenXML(WordprocessingDocument doc, string findText, string replaceText)
         {
             if (string.IsNullOrEmpty(findText)) return;
@@ -364,24 +1378,18 @@ namespace LIMS
             ReplaceAllInElementOpenXML(mainPart.Document.Body, findText, replaceText);
 
             foreach (var headerPart in mainPart.HeaderParts)
-            {
                 if (headerPart.Header != null)
                     ReplaceAllInElementOpenXML(headerPart.Header, findText, replaceText);
-            }
 
             foreach (var footerPart in mainPart.FooterParts)
-            {
                 if (footerPart.Footer != null)
                     ReplaceAllInElementOpenXML(footerPart.Footer, findText, replaceText);
-            }
         }
 
         private void ReplaceAllInElementOpenXML(OpenXmlElement element, string findText, string replaceText)
         {
             foreach (var paragraph in element.Descendants<Paragraph>().ToList())
-            {
                 ReplaceInParagraphOpenXML(paragraph, findText, replaceText);
-            }
         }
 
         private bool ReplaceInParagraphOpenXML(Paragraph paragraph, string findText, string replaceText)
@@ -458,9 +1466,7 @@ namespace LIMS
                     foreach (System.Text.RegularExpressions.Match m in matches)
                     {
                         if (GetParagraphFullText(paragraph).Contains(m.Value))
-                        {
                             ReplaceInParagraphOpenXML(paragraph, m.Value, "");
-                        }
                     }
                 }
             }
@@ -471,10 +1477,6 @@ namespace LIMS
             foreach (var footerPart in mainPart.FooterParts)
                 if (footerPart.Footer != null) CleanElement(footerPart.Footer);
         }
-
-        #endregion
-
-        #region Image embedding (replaces InsertImagesIntoDocument / InsertImagesIntoDocument1)
 
         private PartTypeInfo GetImagePartTypeFromExtension(string filePath)
         {
@@ -489,11 +1491,6 @@ namespace LIMS
             }
         }
 
-        /// <summary>
-        /// Embeds an image file into the document and returns a ready-to-append Drawing element.
-        /// The checkbox-glyph and bilingual-run fixes taught us to keep each visual element
-        /// self-contained; this does the same for pictures instead of text runs.
-        /// </summary>
         private Drawing CreateImageDrawing(MainDocumentPart mainPart, string imagePath, double widthInches, double heightInches, string imageDescription)
         {
             PartTypeInfo imageType = GetImagePartTypeFromExtension(imagePath);
@@ -542,9 +1539,6 @@ namespace LIMS
             );
         }
 
-        /// <summary>
-        /// Replaces a single placeholder (e.g. {QR_Code}) with one centered image.
-        /// </summary>
         private void InsertSingleImageOpenXML(WordprocessingDocument doc, string placeholder, string imagePath, double widthInches, double heightInches)
         {
             var mainPart = doc.MainDocumentPart;
@@ -565,12 +1559,8 @@ namespace LIMS
                 targetParagraph.ParagraphProperties = new ParagraphProperties();
             targetParagraph.ParagraphProperties.Justification = new Justification() { Val = JustificationValues.Center };
         }
-
-        /// <summary>
-        /// Replaces a placeholder (e.g. {images}) with a one-column table of product photos,
-        /// each followed by its caption -- the OpenXML equivalent of InsertImagesIntoDocument1.
-        /// </summary>
-        private void InsertMultipleImagesOpenXML(WordprocessingDocument doc, string placeholder, List<Tuple<string, string>> imageData, double imageWidthInches = 2.2, double imageHeightInches = 2.2)
+        /* Vertical */
+        private void InsertGalleryImagesOpenXML(WordprocessingDocument doc, string placeholder, List<Tuple<string, string>> imageData, double imageWidthInches = 2.5, double imageHeightInches = 2.5)
         {
             var mainPart = doc.MainDocumentPart;
             var body = mainPart.Document.Body;
@@ -582,1406 +1572,250 @@ namespace LIMS
 
             if (imageData == null || imageData.Count == 0) return;
 
+            // Change to 1 image per row to stack vertically
+            const int imagesPerRow = 1;
+            int totalImages = imageData.Count;
+            int rows = (int)Math.Ceiling((double)totalImages / imagesPerRow);
+            int colWidth = USABLE_WIDTH_TWIPS / imagesPerRow;
+
             Table table = new Table();
+
+            // Table Properties: Full width, centered, fixed layout
             table.AppendChild(new TableProperties(
+                new TableWidth() { Width = USABLE_WIDTH_TWIPS.ToString(), Type = TableWidthUnitValues.Dxa },
+                new TableJustification() { Val = TableRowAlignmentValues.Center },
                 new TableBorders(
                     new TopBorder() { Val = BorderValues.Single, Size = 4 },
-                    new BottomBorder() { Val = BorderValues.Single, Size = 4 },
                     new LeftBorder() { Val = BorderValues.Single, Size = 4 },
+                    new BottomBorder() { Val = BorderValues.Single, Size = 4 },
                     new RightBorder() { Val = BorderValues.Single, Size = 4 },
                     new InsideHorizontalBorder() { Val = BorderValues.Single, Size = 4 },
                     new InsideVerticalBorder() { Val = BorderValues.Single, Size = 4 }
                 ),
-                new TableLayout() { Type = TableLayoutValues.Fixed },
-                new TableWidth() { Width = USABLE_WIDTH_TWIPS.ToString(), Type = TableWidthUnitValues.Dxa }
+                new TableLayout() { Type = TableLayoutValues.Fixed }
             ));
 
             TableGrid grid = new TableGrid();
-            grid.AppendChild(new GridColumn() { Width = USABLE_WIDTH_TWIPS.ToString() });
+            for (int i = 0; i < imagesPerRow; i++)
+                grid.AppendChild(new GridColumn() { Width = colWidth.ToString() });
             table.AppendChild(grid);
 
-            foreach (var item in imageData)
+            int imageIndex = 0;
+            for (int r = 0; r < rows; r++)
             {
-                string imagePath = item.Item1;
-                string imageName = item.Item2;
+                TableRow tableRow = new TableRow();
+                bool mergeThisRow = (r == rows - 1) && (totalImages % imagesPerRow == 1);
 
-                TableRow row = new TableRow();
-                TableCell cell = new TableCell();
-                cell.AppendChild(new TableCellProperties(
-                    new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Center },
-                    new TableCellMargin(
+                for (int col = 0; col < imagesPerRow; col++)
+                {
+                    if (mergeThisRow && col == 1) continue;
+
+                    int span = (mergeThisRow && col == 0) ? imagesPerRow : 1;
+
+                    TableCell cell = new TableCell();
+
+                    TableCellProperties cellProps = new TableCellProperties();
+                    cellProps.AppendChild(new TableCellWidth() { Width = (colWidth * span).ToString(), Type = TableWidthUnitValues.Dxa });
+                    if (span > 1)
+                        cellProps.AppendChild(new GridSpan() { Val = span });
+                    cellProps.AppendChild(new TableCellMargin(
                         new TopMargin() { Width = "100", Type = TableWidthUnitValues.Dxa },
-                        new BottomMargin() { Width = "100", Type = TableWidthUnitValues.Dxa },
                         new DocumentFormat.OpenXml.Wordprocessing.LeftMargin() { Width = "100", Type = TableWidthUnitValues.Dxa },
-                        new DocumentFormat.OpenXml.Wordprocessing.RightMargin() { Width = "100", Type = TableWidthUnitValues.Dxa })
-                ));
+                        new BottomMargin() { Width = "100", Type = TableWidthUnitValues.Dxa },
+                        new DocumentFormat.OpenXml.Wordprocessing.RightMargin() { Width = "100", Type = TableWidthUnitValues.Dxa }));
+                    cellProps.AppendChild(new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Center });
+                    cell.AppendChild(cellProps);
 
-                Paragraph imgPara = new Paragraph();
-                imgPara.ParagraphProperties = new ParagraphProperties(new Justification() { Val = JustificationValues.Center });
+                    if (imageIndex < totalImages)
+                    {
+                        string imagePath = imageData[imageIndex].Item1;
+                        string imageName = imageData[imageIndex].Item2;
 
-                if (File.Exists(imagePath))
-                {
-                    Run imgRun = new Run();
-                    imgRun.AppendChild(CreateImageDrawing(mainPart, imagePath, imageWidthInches, imageHeightInches, imageName));
-                    imgPara.AppendChild(imgRun);
-                }
-                else
-                {
-                    Run missingRun = new Run();
-                    missingRun.AppendChild(new RunProperties(new FontSize() { Val = "18" }));
-                    missingRun.AppendChild(new WordText() { Text = $"Missing: {imageName}", Space = SpaceProcessingModeValues.Preserve });
-                    imgPara.AppendChild(missingRun);
-                }
-                cell.AppendChild(imgPara);
+                        Paragraph imgPara = new Paragraph();
+                        imgPara.ParagraphProperties = new ParagraphProperties(new Justification() { Val = JustificationValues.Center });
 
-                Paragraph captionPara = new Paragraph();
-                captionPara.ParagraphProperties = new ParagraphProperties(new Justification() { Val = JustificationValues.Center });
-                Run captionRun = new Run();
-                captionRun.AppendChild(new RunProperties(new RunFonts() { Ascii = "Arial", HighAnsi = "Arial" }, new FontSize() { Val = "32" }));
-                captionRun.AppendChild(new WordText() { Text = imageName, Space = SpaceProcessingModeValues.Preserve });
-                captionPara.AppendChild(captionRun);
-                cell.AppendChild(captionPara);
+                        if (File.Exists(imagePath))
+                        {
+                            Run imgRun = new Run();
+                            // Using larger image dimensions so it looks good on a full page
+                            imgRun.AppendChild(CreateImageDrawing(mainPart, imagePath, imageWidthInches, imageHeightInches, imageName));
+                            imgPara.AppendChild(imgRun);
+                        }
+                        else
+                        {
+                            Run missingRun = new Run();
+                            missingRun.AppendChild(new RunProperties(new FontSize() { Val = "18" }));
+                            missingRun.AppendChild(new WordText() { Text = $"Missing: {imageName}", Space = SpaceProcessingModeValues.Preserve });
+                            imgPara.AppendChild(missingRun);
+                        }
+                        cell.AppendChild(imgPara);
 
-                row.AppendChild(cell);
-                table.AppendChild(row);
-            }
+                        Paragraph captionPara = new Paragraph();
+                        captionPara.ParagraphProperties = new ParagraphProperties(new Justification() { Val = JustificationValues.Center });
+                        Run captionRun = new Run();
+                        captionRun.AppendChild(new RunProperties(new RunFonts() { Ascii = "Arial", HighAnsi = "Arial" }, new FontSize() { Val = "20" }));
+                        captionRun.AppendChild(new WordText() { Text = imageName, Space = SpaceProcessingModeValues.Preserve });
+                        captionPara.AppendChild(captionRun);
+                        cell.AppendChild(captionPara);
 
-            targetParagraph.Parent.InsertAfter(table, targetParagraph);
-        }
+                        imageIndex++;
 
-        #endregion
+                        // ADD PAGE BREAK: Adds a page break after the image (except for the last one)
+                        // This forces 1 image per page.
+                        if (imageIndex < totalImages)
+                        {
+                            Paragraph pageBreakPara = new Paragraph(new Run(new Break() { Type = BreakValues.Page }));
+                            cell.AppendChild(pageBreakPara);
+                        }
+                    }
+                    else
+                    {
+                        cell.AppendChild(new Paragraph());
+                    }
 
-        #region Data access (unchanged from the Interop version)
-
-        private DataTable GetReportData(int sampleID, int reportID)
-        {
-            DataTable dt = new DataTable();
-
-            string query = @"SELECT c.ClauseID, c.ClauseNumber, c.ClauseTitle, c.ClauseTitle_BH, c.Requirement, c.Requirement_BH,
-                                c.ResultOptions, c.ResultOptions_BH, c.isHeader, c.standard_ID,
-                                ISNULL(t.Result, '') as Results, ISNULL(t.Remark, '') as Remark, ISNULL(t.InputType, '') as SavedInputType
-                            FROM Clauses c
-                            inner JOIN TestResultsLED t ON c.ClauseID = t.ClauseID AND t.SampleID = @SampleID AND t.ReportID = @ReportID AND 
-                                                          (c.isRefre is null or c.isRefre = 0 or c.isRefre = '')
-                            ORDER BY c.ClauseID";
-
-            using (SqlConnection conn = new SqlConnection(connectionString))
-            using (SqlCommand cmd = new SqlCommand(query, conn))
-            {
-                cmd.Parameters.AddWithValue("@SampleID", sampleID);
-                cmd.Parameters.AddWithValue("@ReportID", reportID);
-
-                using (SqlDataAdapter da = new SqlDataAdapter(cmd))
-                {
-                    conn.Open();
-                    da.Fill(dt);
-                }
-            }
-            return dt;
-        }
-
-        private DataTable GetReportDataRefer(int sampleID, int reportID)
-        {
-            DataTable dt = new DataTable();
-
-            string query = @"SELECT c.ClauseID, c.ClauseNumber, c.ClauseTitle, c.ClauseTitle_BH, c.Requirement, c.Requirement_BH, 
-                                    c.ResultOptions, c.ResultOptions_BH, c.isHeader, c.standard_ID,
-                                    ISNULL(t.Result, '') as Results, ISNULL(t.Remark, '') as Remark, ISNULL(t.InputType, '') as SavedInputType
-                            FROM Clauses c
-                            INNER JOIN TestResultsLED t ON c.ClauseID = t.ClauseID AND t.SampleID = @SampleID AND t.ReportID = @ReportID AND 
-                                                           c.isRefre = 1
-                            ORDER BY c.ClauseID";
-
-            using (SqlConnection conn = new SqlConnection(connectionString))
-            using (SqlCommand cmd = new SqlCommand(query, conn))
-            {
-                cmd.Parameters.AddWithValue("@SampleID", sampleID);
-                cmd.Parameters.AddWithValue("@ReportID", reportID);
-
-                using (SqlDataAdapter da = new SqlDataAdapter(cmd))
-                {
-                    conn.Open();
-                    da.Fill(dt);
-                }
-            }
-            return dt;
-        }
-
-
-        private DataTable GetReportDataForT2(int sampleID, int reportID)
-        {
-            DataTable dt = new DataTable();
-
-            string query = @"SELECT * FROM TestResultsLED trl
-                             INNER JOIN ReportParamMap rpm ON rpm.ReportParamMapID = trl.ReportParamMapID 
-                             INNER JOIN ReportParameters rp ON rp.ReportParameterID = rpm.ReportParameterID
-                             WHERE SampleID = @SampleID AND trl.ReportID = @ReportID AND ClauseID = @ClauseID";
-
-            using (SqlConnection conn = new SqlConnection(connectionString))
-            using (SqlCommand cmd = new SqlCommand(query, conn))
-            {
-                cmd.Parameters.AddWithValue("@SampleID", sampleID);
-                cmd.Parameters.AddWithValue("@ReportID", reportID);
-                cmd.Parameters.AddWithValue("@ClauseID", 0);
-
-                using (SqlDataAdapter da = new SqlDataAdapter(cmd))
-                {
-                    conn.Open();
-                    da.Fill(dt);
-                }
-            }
-            return dt;
-        }
-
-        #endregion
-
-        #region T1 - Testing and Measurement
-
-        private void CreateReportTableOpenXML(WordprocessingDocument doc, DataTable dt)
-        {
-            if (dt == null || dt.Rows.Count == 0) return;
-
-            var mainPart = doc.MainDocumentPart;
-            var body = mainPart.Document.Body;
-
-            Paragraph targetParagraph = FindParagraphContaining(body, "{TestingAndMeasurement}");
-            if (targetParagraph == null)
-                throw new Exception("Placeholder '{TestingAndMeasurement}' not found in the document template.");
-
-            ReplaceInParagraphOpenXML(targetParagraph, "{TestingAndMeasurement}", "");
-
-            Table table = new Table();
-            table.AppendChild(new TableProperties(
-                new TableBorders(
-                    new TopBorder() { Val = BorderValues.Single, Size = 4 },
-                    new BottomBorder() { Val = BorderValues.Single, Size = 4 },
-                    new LeftBorder() { Val = BorderValues.Single, Size = 4 },
-                    new RightBorder() { Val = BorderValues.Single, Size = 4 },
-                    new InsideHorizontalBorder() { Val = BorderValues.Single, Size = 4 },
-                    new InsideVerticalBorder() { Val = BorderValues.Single, Size = 4 }
-                ),
-                new TableLayout() { Type = TableLayoutValues.Fixed },
-                new TableWidth() { Width = USABLE_WIDTH_TWIPS.ToString(), Type = TableWidthUnitValues.Dxa }
-            ));
-
-            float totalOriginalWidth = 0.6f + 3.4f + 2.0f + 1.0f;
-            float scaleFactor = USABLE_WIDTH_TWIPS / (totalOriginalWidth * 1440f);
-            int col1Width = (int)(0.7f * 1440f * scaleFactor);
-            int col2Width = (int)(3.3f * 1440f * scaleFactor);
-            int col3Width = (int)(2.0f * 1440f * scaleFactor);
-            int col4Width = (int)(1.0f * 1440f * scaleFactor);
-
-            TableGrid grid = new TableGrid();
-            grid.AppendChild(new GridColumn() { Width = col1Width.ToString() });
-            grid.AppendChild(new GridColumn() { Width = col2Width.ToString() });
-            grid.AppendChild(new GridColumn() { Width = col3Width.ToString() });
-            grid.AppendChild(new GridColumn() { Width = col4Width.ToString() });
-            table.AppendChild(grid);
-
-            TableRow headerRow = new TableRow();
-            headerRow.AppendChild(new TableRowProperties(new TableRowHeight() { Val = 400, HeightType = HeightRuleValues.AtLeast }));
-
-            string[] headers = { "Klausul\nClause", "Persyaratan\nRequirements", "Hasil\nResult", "*Keterangan\nRemark" };
-            for (int col = 0; col < 4; col++)
-            {
-                TableCell cell = new TableCell();
-                cell.AppendChild(new TableCellProperties(
-                    new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Center },
-                    new Shading() { Val = ShadingPatternValues.Clear, Color = "auto", Fill = "D3D3D3" }
-                ));
-                Paragraph para = new Paragraph();
-                para.ParagraphProperties = new ParagraphProperties(new Justification() { Val = JustificationValues.Center });
-                Run run = new Run();
-                run.AppendChild(new RunProperties(new Bold(), new FontSize() { Val = "20" }));
-                run.AppendChild(new WordText() { Text = headers[col], Space = SpaceProcessingModeValues.Preserve });
-                para.AppendChild(run);
-                cell.AppendChild(para);
-                headerRow.AppendChild(cell);
-            }
-            table.AppendChild(headerRow);
-
-            foreach (DataRow row in dt.Rows)
-            {
-                TableRow tableRow = new TableRow();
-                tableRow.AppendChild(new TableRowProperties(new TableRowHeight() { Val = 300, HeightType = HeightRuleValues.AtLeast }));
-
-                if (row["isHeader"].ToString() == "1")
-                {
-                    TableCell clauseCell = new TableCell();
-                    clauseCell.AppendChild(new TableCellProperties(new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Center }));
-                    Paragraph clausePara = new Paragraph();
-                    clausePara.ParagraphProperties = new ParagraphProperties(new Justification() { Val = JustificationValues.Center });
-                    Run clauseRun = new Run();
-                    clauseRun.AppendChild(new RunProperties(new Bold(), new FontSize() { Val = "18" }));
-                    clauseRun.AppendChild(new WordText() { Text = row["ClauseNumber"]?.ToString() ?? "", Space = SpaceProcessingModeValues.Preserve });
-                    clausePara.AppendChild(clauseRun);
-                    clauseCell.AppendChild(clausePara);
-                    tableRow.AppendChild(clauseCell);
-
-                    TableCell titleCell = new TableCell();
-                    titleCell.AppendChild(new TableCellProperties(
-                        new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Center },
-                        new GridSpan() { Val = 2 }
-                    ));
-                    string clauseTitleBH = row["ClauseTitle_BH"]?.ToString() ?? "";
-                    string clauseTitle = row["ClauseTitle"]?.ToString() ?? "";
-                    AppendTwoLineParagraph(titleCell, clauseTitleBH, clauseTitle, true, JustificationValues.Left, 18);
-                    tableRow.AppendChild(titleCell);
-
-                    TableCell remarkCell = new TableCell();
-                    remarkCell.AppendChild(new TableCellProperties(new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Top }));
-                    string remarkText = GetRemarkText(row);
-                    Paragraph remarkPara = new Paragraph();
-                    remarkPara.ParagraphProperties = new ParagraphProperties(new Justification() { Val = JustificationValues.Left });
-                    Run remarkRun = new Run();
-                    remarkRun.AppendChild(new RunProperties(new Bold(), new FontSize() { Val = "18" }));
-                    remarkRun.AppendChild(new WordText() { Text = remarkText, Space = SpaceProcessingModeValues.Preserve });
-                    remarkPara.AppendChild(remarkRun);
-                    remarkCell.AppendChild(remarkPara);
-                    tableRow.AppendChild(remarkCell);
-                }
-                else
-                {
-                    TableCell clauseNumCell = new TableCell();
-                    clauseNumCell.AppendChild(new TableCellProperties(new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Center }));
-                    Paragraph clauseNumPara = new Paragraph();
-                    clauseNumPara.ParagraphProperties = new ParagraphProperties(new Justification() { Val = JustificationValues.Center });
-                    Run clauseNumRun = new Run();
-                    clauseNumRun.AppendChild(new RunProperties(new FontSize() { Val = "18" }));
-                    clauseNumRun.AppendChild(new WordText() { Text = row["ClauseNumber"]?.ToString() ?? "", Space = SpaceProcessingModeValues.Preserve });
-                    clauseNumPara.AppendChild(clauseNumRun);
-                    clauseNumCell.AppendChild(clauseNumPara);
-                    tableRow.AppendChild(clauseNumCell);
-
-                    TableCell reqCell = new TableCell();
-                    reqCell.AppendChild(new TableCellProperties(new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Center }));
-                    string reqBH = row["Requirement_BH"]?.ToString() ?? "";
-                    string reqEN = row["Requirement"]?.ToString() ?? "";
-                    AppendTwoLineParagraph(reqCell, reqBH, reqEN, false, JustificationValues.Left, 18);
-                    tableRow.AppendChild(reqCell);
-
-                    TableCell resultCell = new TableCell();
-                    resultCell.AppendChild(new TableCellProperties(new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Top }));
-                    string inputType = GetInputTypeFromClause(row);
-                    Paragraph resultPara = new Paragraph();
-                    resultPara.ParagraphProperties = new ParagraphProperties(new Justification() { Val = JustificationValues.Left });
-                    AppendCheckboxResultParagraph(resultPara, row, inputType);
-                    resultCell.AppendChild(resultPara);
-                    tableRow.AppendChild(resultCell);
-
-                    TableCell remarkCell = new TableCell();
-                    remarkCell.AppendChild(new TableCellProperties(new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Top }));
-                    string remarkText = GetRemarkText(row);
-                    Paragraph remarkPara = new Paragraph();
-                    remarkPara.ParagraphProperties = new ParagraphProperties(new Justification() { Val = JustificationValues.Left });
-                    Run remarkRun = new Run();
-                    remarkRun.AppendChild(new RunProperties(new FontSize() { Val = "18" }));
-                    remarkRun.AppendChild(new WordText() { Text = remarkText, Space = SpaceProcessingModeValues.Preserve });
-                    remarkPara.AppendChild(remarkRun);
-                    remarkCell.AppendChild(remarkPara);
-                    tableRow.AppendChild(remarkCell);
+                    tableRow.AppendChild(cell);
                 }
 
                 table.AppendChild(tableRow);
             }
 
-            targetParagraph.Parent.InsertAfter(table, targetParagraph);
+            var parent = targetParagraph.Parent;
+            targetParagraph.InsertAfterSelf(table);
+
+            if (parent is TableCell)
+            {
+                EnsureCellEndsWithParagraph(parent);
+            }
+            else if (table.NextSibling() == null || table.NextSibling() is SectionProperties)
+            {
+                table.InsertAfterSelf(new Paragraph());
+            }
         }
-
-        private void CreateReportTableOpenXML_Appendix_C(WordprocessingDocument doc, DataTable dt)
+        /* Horizontal */
+        private void InsertGalleryImagesOpenXML_old(WordprocessingDocument doc, string placeholder, List<Tuple<string, string>> imageData, double imageWidthInches = 1.6, double imageHeightInches = 1.6)
         {
-            if (dt == null || dt.Rows.Count == 0) return;
-
             var mainPart = doc.MainDocumentPart;
             var body = mainPart.Document.Body;
 
-            Paragraph targetParagraph = FindParagraphContaining(body, "{LAMPIRAN_C-TERMINAL}");
-            if (targetParagraph == null)
-                throw new Exception("Placeholder '{LAMPIRAN_C-TERMINAL}' not found in the document template.");
+            Paragraph targetParagraph = FindParagraphContaining(body, placeholder);
+            if (targetParagraph == null) return;
 
-            ReplaceInParagraphOpenXML(targetParagraph, "{LAMPIRAN_C-TERMINAL}", "APPENDIX C – TERMINAL");
-            
+            ReplaceInParagraphOpenXML(targetParagraph, placeholder, "");
+
+            if (imageData == null || imageData.Count == 0) return;
+
+            const int imagesPerRow = 2;
+            int totalImages = imageData.Count;
+            int rows = (int)Math.Ceiling((double)totalImages / imagesPerRow);
+            int colWidth = USABLE_WIDTH_TWIPS / imagesPerRow;
+
             Table table = new Table();
+
+            // Schema order: tblW, jc, tblBorders, tblLayout
             table.AppendChild(new TableProperties(
+                new TableWidth() { Width = USABLE_WIDTH_TWIPS.ToString(), Type = TableWidthUnitValues.Dxa },
+                new TableJustification() { Val = TableRowAlignmentValues.Center },
                 new TableBorders(
                     new TopBorder() { Val = BorderValues.Single, Size = 4 },
-                    new BottomBorder() { Val = BorderValues.Single, Size = 4 },
                     new LeftBorder() { Val = BorderValues.Single, Size = 4 },
+                    new BottomBorder() { Val = BorderValues.Single, Size = 4 },
                     new RightBorder() { Val = BorderValues.Single, Size = 4 },
                     new InsideHorizontalBorder() { Val = BorderValues.Single, Size = 4 },
                     new InsideVerticalBorder() { Val = BorderValues.Single, Size = 4 }
                 ),
-                new TableLayout() { Type = TableLayoutValues.Fixed },
-                new TableWidth() { Width = USABLE_WIDTH_TWIPS.ToString(), Type = TableWidthUnitValues.Dxa }
+                new TableLayout() { Type = TableLayoutValues.Fixed }
             ));
 
-            float totalOriginalWidth = 0.6f + 3.4f + 2.0f + 1.0f;
-            float scaleFactor = USABLE_WIDTH_TWIPS / (totalOriginalWidth * 1440f);
-            int col1Width = (int)(0.7f * 1440f * scaleFactor);
-            int col2Width = (int)(3.3f * 1440f * scaleFactor);
-            int col3Width = (int)(2.0f * 1440f * scaleFactor);
-            int col4Width = (int)(1.0f * 1440f * scaleFactor);
-
             TableGrid grid = new TableGrid();
-            grid.AppendChild(new GridColumn() { Width = col1Width.ToString() });
-            grid.AppendChild(new GridColumn() { Width = col2Width.ToString() });
-            grid.AppendChild(new GridColumn() { Width = col3Width.ToString() });
-            grid.AppendChild(new GridColumn() { Width = col4Width.ToString() });
+            for (int i = 0; i < imagesPerRow; i++)
+                grid.AppendChild(new GridColumn() { Width = colWidth.ToString() });
             table.AppendChild(grid);
 
-            TableRow headerRow = new TableRow();
-            headerRow.AppendChild(new TableRowProperties(new TableRowHeight() { Val = 400, HeightType = HeightRuleValues.AtLeast }));
-
-            string[] headers = { "Klausul\nClause", "Persyaratan\nRequirements", "Hasil\nResult", "*Keterangan\nRemark" };
-            for (int col = 0; col < 4; col++)
-            {
-                TableCell cell = new TableCell();
-                cell.AppendChild(new TableCellProperties(
-                    new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Center },
-                    new Shading() { Val = ShadingPatternValues.Clear, Color = "auto", Fill = "D3D3D3" }
-                ));
-                Paragraph para = new Paragraph();
-                para.ParagraphProperties = new ParagraphProperties(new Justification() { Val = JustificationValues.Center });
-                Run run = new Run();
-                run.AppendChild(new RunProperties(new Bold(), new FontSize() { Val = "20" }));
-                run.AppendChild(new WordText() { Text = headers[col], Space = SpaceProcessingModeValues.Preserve });
-                para.AppendChild(run);
-                cell.AppendChild(para);
-                headerRow.AppendChild(cell);
-            }
-            table.AppendChild(headerRow);
-
-            foreach (DataRow row in dt.Rows)
+            int imageIndex = 0;
+            for (int r = 0; r < rows; r++)
             {
                 TableRow tableRow = new TableRow();
-                tableRow.AppendChild(new TableRowProperties(new TableRowHeight() { Val = 300, HeightType = HeightRuleValues.AtLeast }));
+                bool mergeThisRow = (r == rows - 1) && (totalImages % imagesPerRow == 1);
 
-                if (row["isHeader"].ToString() == "1")
+                for (int col = 0; col < imagesPerRow; col++)
                 {
-                    TableCell clauseCell = new TableCell();
-                    clauseCell.AppendChild(new TableCellProperties(new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Center }));
-                    Paragraph clausePara = new Paragraph();
-                    clausePara.ParagraphProperties = new ParagraphProperties(new Justification() { Val = JustificationValues.Center });
-                    Run clauseRun = new Run();
-                    clauseRun.AppendChild(new RunProperties(new Bold(), new FontSize() { Val = "18" }));
-                    clauseRun.AppendChild(new WordText() { Text = row["ClauseNumber"]?.ToString() ?? "", Space = SpaceProcessingModeValues.Preserve });
-                    clausePara.AppendChild(clauseRun);
-                    clauseCell.AppendChild(clausePara);
-                    tableRow.AppendChild(clauseCell);
+                    if (mergeThisRow && col == 1) continue;
 
-                    TableCell titleCell = new TableCell();
-                    titleCell.AppendChild(new TableCellProperties(
-                        new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Center },
-                        new GridSpan() { Val = 2 }
-                    ));
-                    string clauseTitleBH = row["ClauseTitle_BH"]?.ToString() ?? "";
-                    string clauseTitle = row["ClauseTitle"]?.ToString() ?? "";
-                    AppendTwoLineParagraph(titleCell, clauseTitleBH, clauseTitle, true, JustificationValues.Left, 18);
-                    tableRow.AppendChild(titleCell);
+                    int span = (mergeThisRow && col == 0) ? imagesPerRow : 1;
 
-                    TableCell remarkCell = new TableCell();
-                    remarkCell.AppendChild(new TableCellProperties(new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Top }));
-                    string remarkText = GetRemarkText(row);
-                    Paragraph remarkPara = new Paragraph();
-                    remarkPara.ParagraphProperties = new ParagraphProperties(new Justification() { Val = JustificationValues.Left });
-                    Run remarkRun = new Run();
-                    remarkRun.AppendChild(new RunProperties(new Bold(), new FontSize() { Val = "18" }));
-                    remarkRun.AppendChild(new WordText() { Text = remarkText, Space = SpaceProcessingModeValues.Preserve });
-                    remarkPara.AppendChild(remarkRun);
-                    remarkCell.AppendChild(remarkPara);
-                    tableRow.AppendChild(remarkCell);
-                }
-                else
-                {
-                    TableCell clauseNumCell = new TableCell();
-                    clauseNumCell.AppendChild(new TableCellProperties(new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Center }));
-                    Paragraph clauseNumPara = new Paragraph();
-                    clauseNumPara.ParagraphProperties = new ParagraphProperties(new Justification() { Val = JustificationValues.Center });
-                    Run clauseNumRun = new Run();
-                    clauseNumRun.AppendChild(new RunProperties(new FontSize() { Val = "18" }));
-                    clauseNumRun.AppendChild(new WordText() { Text = row["ClauseNumber"]?.ToString() ?? "", Space = SpaceProcessingModeValues.Preserve });
-                    clauseNumPara.AppendChild(clauseNumRun);
-                    clauseNumCell.AppendChild(clauseNumPara);
-                    tableRow.AppendChild(clauseNumCell);
+                    TableCell cell = new TableCell();
 
-                    TableCell reqCell = new TableCell();
-                    reqCell.AppendChild(new TableCellProperties(new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Center }));
-                    string reqBH = row["Requirement_BH"]?.ToString() ?? "";
-                    string reqEN = row["Requirement"]?.ToString() ?? "";
-                    AppendTwoLineParagraph(reqCell, reqBH, reqEN, false, JustificationValues.Left, 18);
-                    tableRow.AppendChild(reqCell);
+                    // Schema order: tcW, gridSpan, tcMar (top,left,bottom,right), vAlign
+                    TableCellProperties cellProps = new TableCellProperties();
+                    cellProps.AppendChild(new TableCellWidth() { Width = (colWidth * span).ToString(), Type = TableWidthUnitValues.Dxa });
+                    if (span > 1)
+                        cellProps.AppendChild(new GridSpan() { Val = span });
+                    cellProps.AppendChild(new TableCellMargin(
+                        new TopMargin() { Width = "100", Type = TableWidthUnitValues.Dxa },
+                        new DocumentFormat.OpenXml.Wordprocessing.LeftMargin() { Width = "100", Type = TableWidthUnitValues.Dxa },
+                        new BottomMargin() { Width = "100", Type = TableWidthUnitValues.Dxa },
+                        new DocumentFormat.OpenXml.Wordprocessing.RightMargin() { Width = "100", Type = TableWidthUnitValues.Dxa }));
+                    cellProps.AppendChild(new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Center });
+                    cell.AppendChild(cellProps);
 
-                    TableCell resultCell = new TableCell();
-                    resultCell.AppendChild(new TableCellProperties(new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Top }));
-                    string inputType = GetInputTypeFromClause(row);
-                    Paragraph resultPara = new Paragraph();
-                    resultPara.ParagraphProperties = new ParagraphProperties(new Justification() { Val = JustificationValues.Left });
-                    AppendCheckboxResultParagraph(resultPara, row, inputType);
-                    resultCell.AppendChild(resultPara);
-                    tableRow.AppendChild(resultCell);
+                    if (imageIndex < totalImages)
+                    {
+                        string imagePath = imageData[imageIndex].Item1;
+                        string imageName = imageData[imageIndex].Item2;
 
-                    TableCell remarkCell = new TableCell();
-                    remarkCell.AppendChild(new TableCellProperties(new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Top }));
-                    string remarkText = GetRemarkText(row);
-                    Paragraph remarkPara = new Paragraph();
-                    remarkPara.ParagraphProperties = new ParagraphProperties(new Justification() { Val = JustificationValues.Left });
-                    Run remarkRun = new Run();
-                    remarkRun.AppendChild(new RunProperties(new FontSize() { Val = "18" }));
-                    remarkRun.AppendChild(new WordText() { Text = remarkText, Space = SpaceProcessingModeValues.Preserve });
-                    remarkPara.AppendChild(remarkRun);
-                    remarkCell.AppendChild(remarkPara);
-                    tableRow.AppendChild(remarkCell);
+                        Paragraph imgPara = new Paragraph();
+                        imgPara.ParagraphProperties = new ParagraphProperties(new Justification() { Val = JustificationValues.Center });
+
+                        if (File.Exists(imagePath))
+                        {
+                            Run imgRun = new Run();
+                            imgRun.AppendChild(CreateImageDrawing(mainPart, imagePath, imageWidthInches, imageHeightInches, imageName));
+                            imgPara.AppendChild(imgRun);
+                        }
+                        else
+                        {
+                            Run missingRun = new Run();
+                            missingRun.AppendChild(new RunProperties(new FontSize() { Val = "18" }));
+                            missingRun.AppendChild(new WordText() { Text = $"Missing: {imageName}", Space = SpaceProcessingModeValues.Preserve });
+                            imgPara.AppendChild(missingRun);
+                        }
+                        cell.AppendChild(imgPara);
+
+                        Paragraph captionPara = new Paragraph();
+                        captionPara.ParagraphProperties = new ParagraphProperties(new Justification() { Val = JustificationValues.Center });
+                        Run captionRun = new Run();
+                        captionRun.AppendChild(new RunProperties(new RunFonts() { Ascii = "Arial", HighAnsi = "Arial" }, new FontSize() { Val = "20" }));
+                        captionRun.AppendChild(new WordText() { Text = imageName, Space = SpaceProcessingModeValues.Preserve });
+                        captionPara.AppendChild(captionRun);
+                        cell.AppendChild(captionPara);
+
+                        imageIndex++;
+                    }
+                    else
+                    {
+                        cell.AppendChild(new Paragraph());
+                    }
+
+                    tableRow.AppendChild(cell);
                 }
 
                 table.AppendChild(tableRow);
             }
 
-            targetParagraph.Parent.InsertAfter(table, targetParagraph);
-        }
+            var parent = targetParagraph.Parent;
+            targetParagraph.InsertAfterSelf(table);
 
-        private string GetInputTypeFromClause(DataRow row)
-        {
-            string resultOptions = row["ResultOptions"]?.ToString();
-            return !string.IsNullOrEmpty(resultOptions) && resultOptions.Trim() != "" ? "checkbox" : "text";
-        }
-
-        private string GetRemarkText(DataRow row)
-        {
-            if (row.Table.Columns.Contains("Remark")) return row["Remark"]?.ToString() ?? "";
-            if (row.Table.Columns.Contains("Remarks")) return row["Remarks"]?.ToString() ?? "";
-            if (row.Table.Columns.Contains("Keterangan")) return row["Keterangan"]?.ToString() ?? "";
-            return "";
-        }
-
-        /// <summary>
-        /// First line underlined, second line plain, joined with a real w:br so each line can
-        /// carry its own formatting (this is the bilingual two-line pattern used everywhere).
-        /// </summary>
-        private void AppendTwoLineParagraph(TableCell cell, string firstLine, string secondLine, bool bold, JustificationValues alignment, int fontSize)
-        {
-            Paragraph para = new Paragraph();
-            para.ParagraphProperties = new ParagraphProperties(new Justification() { Val = alignment });
-
-            if (!string.IsNullOrEmpty(firstLine))
+            if (parent is TableCell)
             {
-                Run run1 = new Run();
-                RunProperties rp1 = new RunProperties();
-                if (bold) rp1.AppendChild(new Bold());
-                rp1.AppendChild(new Underline() { Val = UnderlineValues.Single });
-                rp1.AppendChild(new FontSize() { Val = fontSize.ToString() });
-                run1.AppendChild(rp1);
-                run1.AppendChild(new WordText() { Text = firstLine, Space = SpaceProcessingModeValues.Preserve });
-                para.AppendChild(run1);
+                // A cell must end with a paragraph
+                EnsureCellEndsWithParagraph(parent);
             }
-
-            if (!string.IsNullOrEmpty(firstLine) && !string.IsNullOrEmpty(secondLine))
+            else if (table.NextSibling() == null || table.NextSibling() is SectionProperties)
             {
-                Run brRun = new Run();
-                brRun.AppendChild(new Break());
-                para.AppendChild(brRun);
-            }
-
-            if (!string.IsNullOrEmpty(secondLine))
-            {
-                Run run2 = new Run();
-                RunProperties rp2 = new RunProperties();
-                if (bold) rp2.AppendChild(new Bold());
-                rp2.AppendChild(new FontSize() { Val = fontSize.ToString() });
-                run2.AppendChild(rp2);
-                run2.AppendChild(new WordText() { Text = secondLine, Space = SpaceProcessingModeValues.Preserve });
-                para.AppendChild(run2);
-            }
-
-            cell.AppendChild(para);
-        }
-
-        /// <summary>
-        /// One checkbox glyph run (Segoe UI Symbol) + one label run per option, so ☐/☒ always render.
-        /// </summary>
-        private void AppendCheckboxRun(Paragraph para, string optValue, string optDisplay, string[] selected)
-        {
-            bool isChecked = selected.Any(sVal => sVal.Trim().Equals(optValue, StringComparison.OrdinalIgnoreCase));
-            string symbol = isChecked ? "☒" : "☐";
-
-            Run symbolRun = new Run();
-            symbolRun.AppendChild(new RunProperties(
-                new RunFonts() { Ascii = "Segoe UI Symbol", HighAnsi = "Segoe UI Symbol", ComplexScript = "Segoe UI Symbol", EastAsia = "Segoe UI Symbol" },
-                new FontSize() { Val = "20" }
-            ));
-            symbolRun.AppendChild(new WordText() { Text = symbol + " ", Space = SpaceProcessingModeValues.Preserve });
-            para.AppendChild(symbolRun);
-
-            Run labelRun = new Run();
-            labelRun.AppendChild(new RunProperties(new FontSize() { Val = "18" }));
-            labelRun.AppendChild(new WordText() { Text = optDisplay, Space = SpaceProcessingModeValues.Preserve });
-            para.AppendChild(labelRun);
-        }
-
-        private void AppendCheckboxResultParagraph(Paragraph resultPara, DataRow row, string inputType)
-        {
-            string resultOptions = row["ResultOptions"]?.ToString();
-            string resultOptionsBH = row["ResultOptions_BH"]?.ToString();
-            string selectedResults = row["Results"]?.ToString();
-
-            if (inputType == "checkbox" && !string.IsNullOrEmpty(resultOptions))
-            {
-                string[] options = resultOptions.Split(',');
-                string[] optionsBH = !string.IsNullOrEmpty(resultOptionsBH) ? resultOptionsBH.Split(',') : options;
-                string[] selected = !string.IsNullOrEmpty(selectedResults) ? selectedResults.Split(',') : new string[0];
-
-                for (int i = 0; i < options.Length; i += 2)
-                {
-                    string opt1 = options[i].Trim();
-                    string disp1 = i < optionsBH.Length ? optionsBH[i].Trim() : opt1;
-                    AppendCheckboxRun(resultPara, opt1, disp1, selected);
-
-                    if (i + 1 < options.Length)
-                    {
-                        Run tabRun = new Run();
-                        tabRun.AppendChild(new RunProperties(new FontSize() { Val = "18" }));
-                        tabRun.AppendChild(new TabChar());
-                        resultPara.AppendChild(tabRun);
-
-                        string opt2 = options[i + 1].Trim();
-                        string disp2 = (i + 1) < optionsBH.Length ? optionsBH[i + 1].Trim() : opt2;
-                        AppendCheckboxRun(resultPara, opt2, disp2, selected);
-                    }
-
-                    if (i + 2 < options.Length)
-                    {
-                        Run brRun = new Run();
-                        brRun.AppendChild(new Break());
-                        resultPara.AppendChild(brRun);
-                    }
-                }
-            }
-            else
-            {
-                Run run = new Run();
-                run.AppendChild(new RunProperties(new FontSize() { Val = "18" }));
-                run.AppendChild(new WordText() { Text = selectedResults ?? "", Space = SpaceProcessingModeValues.Preserve });
-                resultPara.AppendChild(run);
+                // Keep a paragraph after the table in the body
+                table.InsertAfterSelf(new Paragraph());
             }
         }
 
-        #endregion
-
-        #region T2 - Appendix A (Components List)
-
-        private void CreateReportTableT2OpenXML(WordprocessingDocument doc, DataTable dt)
-        {
-            var mainPart = doc.MainDocumentPart;
-            var body = mainPart.Document.Body;
-
-            Paragraph targetParagraph = FindParagraphContaining(body, "{LAMPIRAN_A-DAFTAR_KOMPONEN_LUMINER}");
-            if (targetParagraph == null)
-                throw new Exception("Placeholder '{LAMPIRAN_A-DAFTAR_KOMPONEN_LUMINER}' not found in the document template.");
-
-            ReplaceInParagraphOpenXML(targetParagraph, "{LAMPIRAN_A-DAFTAR_KOMPONEN_LUMINER}",
-                "LAMPIRAN A – DAFTAR KOMPONEN LUMINER\nAPPENDIX A – LIST OF LUMINARY COMPONENTS");
-
-            Dictionary<int, int> columnMapping = new Dictionary<int, int>
-            {
-                { 17813, 0 }, { 17814, 1 }, { 17815, 2 }, { 17816, 3 }, { 17817, 4 }, { 17818, 5 }
-            };
-
-            List<string[]> parsedColumns = new List<string[]>();
-            for (int i = 0; i < 6; i++) parsedColumns.Add(new string[0]);
-
-            foreach (DataRow row in dt.Rows)
-            {
-                int reportParamMapID = Convert.ToInt32(row["ReportParamMapID"]);
-                if (columnMapping.ContainsKey(reportParamMapID))
-                {
-                    int columnIndex = columnMapping[reportParamMapID];
-                    parsedColumns[columnIndex] = row["Result"].ToString().Split(',');
-                }
-            }
-
-            int numRows = parsedColumns.Max(col => col.Length);
-            int numCols = 6;
-
-            Table table = new Table();
-            table.AppendChild(new TableProperties(
-                new TableBorders(
-                    new TopBorder() { Val = BorderValues.Single, Size = 4 },
-                    new BottomBorder() { Val = BorderValues.Single, Size = 4 },
-                    new LeftBorder() { Val = BorderValues.Single, Size = 4 },
-                    new RightBorder() { Val = BorderValues.Single, Size = 4 },
-                    new InsideHorizontalBorder() { Val = BorderValues.Single, Size = 4 },
-                    new InsideVerticalBorder() { Val = BorderValues.Single, Size = 4 }
-                ),
-                new TableLayout() { Type = TableLayoutValues.Fixed },
-                new TableWidth() { Width = USABLE_WIDTH_TWIPS.ToString(), Type = TableWidthUnitValues.Dxa }
-            ));
-
-            float[] colWidths = { 1.2f, 1.0f, 1.0f, 1.0f, 0.8f, 1.5f };
-            TableGrid grid = new TableGrid();
-            foreach (float width in colWidths)
-                grid.AppendChild(new GridColumn() { Width = ((int)(width * 1440f)).ToString() });
-            table.AppendChild(grid);
-
-            TableRow headerRow = new TableRow();
-            headerRow.AppendChild(new TableRowProperties(new TableRowHeight() { Val = 400, HeightType = HeightRuleValues.AtLeast }));
-
-            string[] headers = {
-                "Nama Objek\nObject Name", "Pabrikan\nManufacturer", "Tipe/Model\nType/Model",
-                "Data Teknis\nTechnical Data", "Standard", "Tanda Kesesuaian\nConformity Mark"
-            };
-
-            for (int col = 0; col < numCols; col++)
-            {
-                TableCell cell = new TableCell();
-                cell.AppendChild(new TableCellProperties(
-                    new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Center },
-                    new Shading() { Val = ShadingPatternValues.Clear, Color = "auto", Fill = "D3D3D3" }
-                ));
-                Paragraph para = new Paragraph();
-                para.ParagraphProperties = new ParagraphProperties(new Justification() { Val = JustificationValues.Center });
-                Run run = new Run();
-                run.AppendChild(new RunProperties(new Bold(), new FontSize() { Val = "20" }));
-                run.AppendChild(new WordText() { Text = headers[col], Space = SpaceProcessingModeValues.Preserve });
-                para.AppendChild(run);
-                cell.AppendChild(para);
-                headerRow.AppendChild(cell);
-            }
-            table.AppendChild(headerRow);
-
-            for (int rowIndex = 0; rowIndex < numRows; rowIndex++)
-            {
-                TableRow dataRow = new TableRow();
-                dataRow.AppendChild(new TableRowProperties(new TableRowHeight() { Val = 250, HeightType = HeightRuleValues.AtLeast }));
-
-                for (int colIndex = 0; colIndex < numCols; colIndex++)
-                {
-                    TableCell cell = new TableCell();
-                    cell.AppendChild(new TableCellProperties(new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Center }));
-                    string text = (rowIndex < parsedColumns[colIndex].Length) ? parsedColumns[colIndex][rowIndex].Trim() : "";
-                    Paragraph para = new Paragraph();
-                    para.ParagraphProperties = new ParagraphProperties(new Justification() { Val = JustificationValues.Center });
-                    Run run = new Run();
-                    run.AppendChild(new RunProperties(new FontSize() { Val = "18" }));
-                    run.AppendChild(new WordText() { Text = text, Space = SpaceProcessingModeValues.Preserve });
-                    para.AppendChild(run);
-                    cell.AppendChild(para);
-                    dataRow.AppendChild(cell);
-                }
-                table.AppendChild(dataRow);
-            }
-
-            targetParagraph.Parent.InsertAfter(table, targetParagraph);
-        }
-
-        #endregion
-
-        #region T3 - Appendix B (Photobiological Hazards)
-
-        private void CreateReportTableT3OpenXML(WordprocessingDocument doc, DataTable dt)
-        {
-            var mainPart = doc.MainDocumentPart;
-            var body = mainPart.Document.Body;
-
-            Paragraph targetParagraph = FindParagraphContaining(body, "{LAMPIRAN_B-BAHAYA_FOTOBIOLOGIS}");
-            if (targetParagraph == null)
-                throw new Exception("Placeholder '{LAMPIRAN_B-BAHAYA_FOTOBIOLOGIS}' not found in the document template.");
-
-            ReplaceInParagraphOpenXML(targetParagraph, "{LAMPIRAN_B-BAHAYA_FOTOBIOLOGIS}",
-                "LAMPIRAN B – BAHAYA FOTOBIOLOGIS\nAPPENDIX B – PHOTOBIOLOGICAL HAZARDS");
-
-            Dictionary<int, string> measurementData = new Dictionary<int, string>();
-            foreach (DataRow row in dt.Rows)
-            {
-                if (row["ReportParamMapID"] != DBNull.Value && row["Result"] != DBNull.Value)
-                {
-                    measurementData[Convert.ToInt32(row["ReportParamMapID"])] = row["Result"].ToString();
-                }
-            }
-
-            Table mainTable = new Table();
-            mainTable.AppendChild(new TableProperties(
-                new TableBorders(
-                    new TopBorder() { Val = BorderValues.Single, Size = 4 },
-                    new BottomBorder() { Val = BorderValues.Single, Size = 4 },
-                    new LeftBorder() { Val = BorderValues.Single, Size = 4 },
-                    new RightBorder() { Val = BorderValues.Single, Size = 4 },
-                    new InsideHorizontalBorder() { Val = BorderValues.Single, Size = 4 },
-                    new InsideVerticalBorder() { Val = BorderValues.Single, Size = 4 }
-                ),
-                new TableLayout() { Type = TableLayoutValues.Fixed },
-                new TableWidth() { Width = USABLE_WIDTH_TWIPS.ToString(), Type = TableWidthUnitValues.Dxa }
-            ));
-
-            float[] colWidths = { 1.0f, 0.7f, 0.8f, 1.0f, 1.2f, 1.5f };
-            TableGrid mainGrid = new TableGrid();
-            foreach (float width in colWidths)
-                mainGrid.AppendChild(new GridColumn() { Width = ((int)(width * 1440f)).ToString() });
-            mainTable.AppendChild(mainGrid);
-
-            TableRow headerRow = new TableRow();
-            headerRow.AppendChild(new TableRowProperties(new TableRowHeight() { Val = 400, HeightType = HeightRuleValues.AtLeast }));
-
-            string[][] headerParts = {
-                new[] { "Risk", "Bahaya Optik" }, new[] { "Symbol", "Simbol" }, new[] { "Unit", "Satuan" },
-                new[] { "Measurement Result", "Hasil Pengukuran" }, new[] { "Limit", "Batas" }, new[] { "Remark", "Keterangan" }
-            };
-
-            for (int col = 0; col < 6; col++)
-            {
-                TableCell cell = new TableCell();
-                cell.AppendChild(new TableCellProperties(
-                    new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Center },
-                    new Shading() { Val = ShadingPatternValues.Clear, Color = "auto", Fill = "D3D3D3" }
-                ));
-                Paragraph para = new Paragraph();
-                para.ParagraphProperties = new ParagraphProperties(new Justification() { Val = JustificationValues.Center });
-
-                Run run1 = new Run();
-                run1.AppendChild(new RunProperties(new Bold(), new FontSize() { Val = "20" }));
-                run1.AppendChild(new WordText() { Text = headerParts[col][0], Space = SpaceProcessingModeValues.Preserve });
-                para.AppendChild(run1);
-
-                Run breakRun = new Run();
-                breakRun.AppendChild(new Break());
-                para.AppendChild(breakRun);
-
-                Run run2 = new Run();
-                run2.AppendChild(new RunProperties(new Bold(), new FontSize() { Val = "20" }));
-                run2.AppendChild(new WordText() { Text = headerParts[col][1], Space = SpaceProcessingModeValues.Preserve });
-                para.AppendChild(run2);
-
-                cell.AppendChild(para);
-                headerRow.AppendChild(cell);
-            }
-            mainTable.AppendChild(headerRow);
-
-            AddT3SectionRow(mainTable, "Actinic UV", "E_s", "W.m⁻²",
-                GetMeasurementResultT3(17819, measurementData), "0,001\n(Exempt/RG0)",
-                GetMeasurementResultT3(17820, measurementData), "0,003\n(Low Risk/RG1)",
-                GetMeasurementResultT3(17821, measurementData), "0,03\n(Mod Risk/RG2)",
-                "Risk group classification:\nRG0 (Exempt) /\nRG1 (Low Risk) /\nRG2 (Mod Risk) /\nRG3 (High Risk) /\nTest Result:\n(Pass / Fail)");
-
-            AddT3SectionRow(mainTable, "Near UV", "E_UVA", "W.m⁻²",
-                GetMeasurementResultT3(17822, measurementData), "10\n(Exempt/RG0)",
-                GetMeasurementResultT3(17823, measurementData), "33\n(Low Risk/RG1)",
-                GetMeasurementResultT3(17824, measurementData), "100\n(Mod Risk/RG2)",
-                "Risk group classification:\nRG0 (Exempt) /\nRG1 (Low Risk) /\nRG2 (Mod Risk) /\nRG3 (High Risk) /\nTest Result:\n(Pass / Fail)");
-
-            AddT3SectionRow(mainTable, "Blue light", "L_B", "W.m⁻².sr⁻¹",
-                GetMeasurementResultT3(17825, measurementData), "100\n(Exempt/RG0)",
-                GetMeasurementResultT3(17826, measurementData), "10000\n(Low Risk/RG1)",
-                GetMeasurementResultT3(17827, measurementData), "4000000\n(Mod Risk/RG2)",
-                "Risk group classification:\nRG0 (Exempt) /\nRG1 (Low Risk) /\nRG2 (Mod Risk) /\nRG3 (High Risk) /\nTest Result:\n(Pass / Fail)");
-
-            string[] notes = {
-                "Note:", "RG: Risk Group",
-                "RG0 (Exempt group): The lamp does not pose any photobiological hazard.",
-                "RG1 (Low Risk): The lamp does not pose a hazard due to normal behavioral limitations on exposure.",
-                "RG2 (Moderate Risk): The lamp does not pose a hazard due to the aversion response to very bright light sources or due to thermal discomfort.",
-                "RG3 (High Risk): The lamp may pose a hazard even for momentary or brief exposure.",
-                "The lamps which exceed the limits for RG2 (Moderate Risk) are in RG3 (High Risk)."
-            };
-
-            foreach (string note in notes)
-            {
-                TableRow noteRow = new TableRow();
-                noteRow.AppendChild(new TableRowProperties(new TableRowHeight() { Val = 250, HeightType = HeightRuleValues.AtLeast }));
-
-                TableCell noteCell = new TableCell();
-                noteCell.AppendChild(new TableCellProperties(
-                    new GridSpan() { Val = 6 },
-                    new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Center }
-                ));
-                Paragraph notePara = new Paragraph();
-                notePara.ParagraphProperties = new ParagraphProperties(new Justification() { Val = JustificationValues.Left });
-                Run noteRun = new Run();
-                RunProperties runProps = new RunProperties(new FontSize() { Val = "18" });
-                if (note == "Note:") runProps.AppendChild(new Bold());
-                if (note != "Note:" && note != "RG: Risk Group") runProps.AppendChild(new Italic());
-                noteRun.AppendChild(runProps);
-                noteRun.AppendChild(new WordText() { Text = note, Space = SpaceProcessingModeValues.Preserve });
-                notePara.AppendChild(noteRun);
-                noteCell.AppendChild(notePara);
-                noteRow.AppendChild(noteCell);
-                mainTable.AppendChild(noteRow);
-            }
-
-            targetParagraph.Parent.InsertAfter(mainTable, targetParagraph);
-
-            Paragraph spacingPara = new Paragraph(new Run(new Break()));
-            targetParagraph.Parent.InsertAfter(spacingPara, mainTable);
-
-            Table secondTable = new Table();
-            secondTable.AppendChild(new TableProperties(
-                new TableBorders(
-                    new TopBorder() { Val = BorderValues.Single, Size = 4 },
-                    new BottomBorder() { Val = BorderValues.Single, Size = 4 },
-                    new LeftBorder() { Val = BorderValues.Single, Size = 4 },
-                    new RightBorder() { Val = BorderValues.Single, Size = 4 },
-                    new InsideHorizontalBorder() { Val = BorderValues.Single, Size = 4 },
-                    new InsideVerticalBorder() { Val = BorderValues.Single, Size = 4 }
-                ),
-                new TableLayout() { Type = TableLayoutValues.Fixed },
-                new TableWidth() { Width = USABLE_WIDTH_TWIPS.ToString(), Type = TableWidthUnitValues.Dxa }
-            ));
-
-            float[] secondColWidths = { 1.8f, 0.8f, 0.8f, 2.6f };
-            TableGrid secondGrid = new TableGrid();
-            foreach (float width in secondColWidths)
-                secondGrid.AppendChild(new GridColumn() { Width = ((int)(width * 1440f)).ToString() });
-            secondTable.AppendChild(secondGrid);
-
-            TableRow secondHeaderRow = new TableRow();
-            secondHeaderRow.AppendChild(new TableRowProperties(new TableRowHeight() { Val = 400, HeightType = HeightRuleValues.AtLeast }));
-
-            string[][] secondHeaderParts = {
-                new[] { "Item Test", "Item uji" }, new[] { "Symbol", "Simbol" }, new[] { "Unit", "Satuan" }, new[] { "Results", "Hasil uji" }
-            };
-
-            for (int col = 0; col < 4; col++)
-            {
-                TableCell cell = new TableCell();
-                cell.AppendChild(new TableCellProperties(
-                    new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Center },
-                    new Shading() { Val = ShadingPatternValues.Clear, Color = "auto", Fill = "D3D3D3" }
-                ));
-                Paragraph para = new Paragraph();
-                para.ParagraphProperties = new ParagraphProperties(new Justification() { Val = JustificationValues.Center });
-
-                Run run1 = new Run();
-                run1.AppendChild(new RunProperties(new Bold(), new FontSize() { Val = "20" }));
-                run1.AppendChild(new WordText() { Text = secondHeaderParts[col][0], Space = SpaceProcessingModeValues.Preserve });
-                para.AppendChild(run1);
-
-                Run breakRun2 = new Run();
-                breakRun2.AppendChild(new Break());
-                para.AppendChild(breakRun2);
-
-                Run run2 = new Run();
-                run2.AppendChild(new RunProperties(new Bold(), new FontSize() { Val = "20" }));
-                run2.AppendChild(new WordText() { Text = secondHeaderParts[col][1], Space = SpaceProcessingModeValues.Preserve });
-                para.AppendChild(run2);
-
-                cell.AppendChild(para);
-                secondHeaderRow.AppendChild(cell);
-            }
-            secondTable.AppendChild(secondHeaderRow);
-
-            secondTable.AppendChild(CreateT3DataRow("Blue light hazard radiance", "L_B", "W/m².sr", GetMeasurementResultT3(17828, measurementData)));
-            secondTable.AppendChild(CreateT3DataRow("Luminance", "L_v", "cd/m²", GetMeasurementResultT3(17829, measurementData)));
-
-            Paragraph spacingPara2 = new Paragraph(new Run(new Break()));
-            targetParagraph.Parent.InsertAfter(spacingPara2, mainTable);
-            targetParagraph.Parent.InsertAfter(secondTable, spacingPara2);
-        }
-
-        private TableRow CreateT3DataRow(string itemTest, string symbol, string unit, string result)
-        {
-            string[] data = { itemTest, symbol, unit, result };
-            TableRow row = new TableRow();
-            row.AppendChild(new TableRowProperties(new TableRowHeight() { Val = 250, HeightType = HeightRuleValues.AtLeast }));
-            for (int col = 0; col < 4; col++)
-            {
-                TableCell cell = new TableCell();
-                cell.AppendChild(new TableCellProperties(new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Center }));
-                Paragraph para = new Paragraph();
-                para.ParagraphProperties = new ParagraphProperties(new Justification() { Val = col == 0 ? JustificationValues.Left : JustificationValues.Center });
-                Run run = new Run();
-                run.AppendChild(new RunProperties(new FontSize() { Val = "18" }));
-                run.AppendChild(new WordText() { Text = data[col], Space = SpaceProcessingModeValues.Preserve });
-                para.AppendChild(run);
-                cell.AppendChild(para);
-                row.AppendChild(cell);
-            }
-            return row;
-        }
-
-        private void AddT3SectionRow(Table table, string riskText, string symbolText, string unitText,
-            string result1, string limit1, string result2, string limit2, string result3, string limit3, string remarkText)
-        {
-            TableRow row1 = new TableRow();
-            row1.AppendChild(new TableRowProperties(new TableRowHeight() { Val = 250, HeightType = HeightRuleValues.AtLeast }));
-            row1.AppendChild(CreateMergedCell(riskText, JustificationValues.Center, true, MergedCellValues.Restart));
-            row1.AppendChild(CreateMergedCell(symbolText, JustificationValues.Center, true, MergedCellValues.Restart));
-            row1.AppendChild(CreateMergedCell(unitText, JustificationValues.Center, true, MergedCellValues.Restart));
-            row1.AppendChild(CreateRegularCell(result1, JustificationValues.Center, false));
-            row1.AppendChild(CreateRegularCell(limit1, JustificationValues.Center, false));
-            row1.AppendChild(CreateMergedCell(remarkText, JustificationValues.Left, false, MergedCellValues.Restart));
-            table.AppendChild(row1);
-
-            TableRow row2 = new TableRow();
-            row2.AppendChild(new TableRowProperties(new TableRowHeight() { Val = 250, HeightType = HeightRuleValues.AtLeast }));
-            row2.AppendChild(CreateMergedCell("", JustificationValues.Center, true, MergedCellValues.Continue));
-            row2.AppendChild(CreateMergedCell("", JustificationValues.Center, true, MergedCellValues.Continue));
-            row2.AppendChild(CreateMergedCell("", JustificationValues.Center, true, MergedCellValues.Continue));
-            row2.AppendChild(CreateRegularCell(result2, JustificationValues.Center, false));
-            row2.AppendChild(CreateRegularCell(limit2, JustificationValues.Center, false));
-            row2.AppendChild(CreateMergedCell("", JustificationValues.Left, false, MergedCellValues.Continue));
-            table.AppendChild(row2);
-
-            TableRow row3 = new TableRow();
-            row3.AppendChild(new TableRowProperties(new TableRowHeight() { Val = 250, HeightType = HeightRuleValues.AtLeast }));
-            row3.AppendChild(CreateMergedCell("", JustificationValues.Center, true, MergedCellValues.Continue));
-            row3.AppendChild(CreateMergedCell("", JustificationValues.Center, true, MergedCellValues.Continue));
-            row3.AppendChild(CreateMergedCell("", JustificationValues.Center, true, MergedCellValues.Continue));
-            row3.AppendChild(CreateRegularCell(result3, JustificationValues.Center, false));
-            row3.AppendChild(CreateRegularCell(limit3, JustificationValues.Center, false));
-            row3.AppendChild(CreateMergedCell("", JustificationValues.Left, false, MergedCellValues.Continue));
-            table.AppendChild(row3);
-        }
-
-        private TableCell CreateMergedCell(string text, JustificationValues alignment, bool isBold, MergedCellValues mergeValue)
-        {
-            TableCell cell = new TableCell();
-            TableCellProperties cellProps = new TableCellProperties(new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Center });
-            cellProps.AppendChild(new VerticalMerge() { Val = mergeValue });
-            cell.AppendChild(cellProps);
-            cell.AppendChild(BuildMultiLinePara(text, alignment, isBold));
-            return cell;
-        }
-
-        private TableCell CreateRegularCell(string text, JustificationValues alignment, bool isBold)
-        {
-            TableCell cell = new TableCell();
-            cell.AppendChild(new TableCellProperties(new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Center }));
-            cell.AppendChild(BuildMultiLinePara(text, alignment, isBold));
-            return cell;
-        }
-
-        private Paragraph BuildMultiLinePara(string text, JustificationValues alignment, bool isBold)
-        {
-            Paragraph para = new Paragraph();
-            para.ParagraphProperties = new ParagraphProperties(new Justification() { Val = alignment });
-
-            if (!string.IsNullOrEmpty(text) && text.Contains("\n"))
-            {
-                string[] lines = text.Split('\n');
-                for (int i = 0; i < lines.Length; i++)
-                {
-                    Run run = new Run();
-                    RunProperties runProps = new RunProperties(new FontSize() { Val = "18" });
-                    if (isBold) runProps.AppendChild(new Bold());
-                    run.AppendChild(runProps);
-                    run.AppendChild(new WordText() { Text = lines[i], Space = SpaceProcessingModeValues.Preserve });
-                    para.AppendChild(run);
-
-                    if (i < lines.Length - 1)
-                    {
-                        Run breakRun = new Run();
-                        breakRun.AppendChild(new Break());
-                        para.AppendChild(breakRun);
-                    }
-                }
-            }
-            else
-            {
-                Run run = new Run();
-                RunProperties runProps = new RunProperties(new FontSize() { Val = "18" });
-                if (isBold) runProps.AppendChild(new Bold());
-                run.AppendChild(runProps);
-                run.AppendChild(new WordText() { Text = text ?? "", Space = SpaceProcessingModeValues.Preserve });
-                para.AppendChild(run);
-            }
-
-            return para;
-        }
-
-        private string GetMeasurementResultT3(int reportParamMapID, Dictionary<int, string> measurementData)
-        {
-            return measurementData.ContainsKey(reportParamMapID) ? (measurementData[reportParamMapID] ?? "") : "";
-        }
-
-        #endregion
-
-        #region T4 - Appendix D (Thermal Testing)
-
-        private void CreateReportTableT4OpenXML(WordprocessingDocument doc, DataTable dt)
-        {
-            var mainPart = doc.MainDocumentPart;
-            var body = mainPart.Document.Body;
-
-            Paragraph targetParagraph = FindParagraphContaining(body, "{LAMPIRAN_D-UJI_TERMAL}");
-            if (targetParagraph == null)
-                throw new Exception("Placeholder '{LAMPIRAN_D-UJI_TERMAL}' not found in the document template.");
-
-            ReplaceInParagraphOpenXML(targetParagraph, "{LAMPIRAN_D-UJI_TERMAL}",
-                "LAMPIRAN D – UJI TERMAL\nAPPENDIX D – THERMAL TESTING");
-
-            Dictionary<int, string[]> measurementData = new Dictionary<int, string[]>();
-            foreach (DataRow row in dt.Rows)
-            {
-                if (row["ReportParamMapID"] != DBNull.Value && row["Result"] != DBNull.Value)
-                {
-                    measurementData[Convert.ToInt32(row["ReportParamMapID"])] = row["Result"].ToString().Split('|');
-                }
-            }
-
-            Table firstTable = new Table();
-            firstTable.AppendChild(new TableProperties(
-                new TableBorders(
-                    new TopBorder() { Val = BorderValues.Single, Size = 4 },
-                    new BottomBorder() { Val = BorderValues.Single, Size = 4 },
-                    new LeftBorder() { Val = BorderValues.Single, Size = 4 },
-                    new RightBorder() { Val = BorderValues.Single, Size = 4 },
-                    new InsideHorizontalBorder() { Val = BorderValues.Single, Size = 4 },
-                    new InsideVerticalBorder() { Val = BorderValues.Single, Size = 4 }
-                ),
-                new TableLayout() { Type = TableLayoutValues.Fixed },
-                new TableWidth() { Width = USABLE_WIDTH_TWIPS.ToString(), Type = TableWidthUnitValues.Dxa }
-            ));
-
-            float[] firstColWidths = { 0.6f, 3.5f, 1.2f, 1.2f };
-            TableGrid firstGrid = new TableGrid();
-            foreach (float width in firstColWidths)
-                firstGrid.AppendChild(new GridColumn() { Width = ((int)(width * 1440f)).ToString() });
-            firstTable.AppendChild(firstGrid);
-
-            TableRow firstHeaderRow = new TableRow();
-            firstHeaderRow.AppendChild(new TableRowProperties(new TableRowHeight() { Val = 400, HeightType = HeightRuleValues.AtLeast }));
-
-            string[] firstHeaders = { "Klausul\nclause", "Persyaratan\nRequirement", "Hasil\nResult", "*Keterangan\nRemark*" };
-            for (int col = 0; col < 4; col++)
-            {
-                TableCell cell = new TableCell();
-                cell.AppendChild(new TableCellProperties(
-                    new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Center },
-                    new Shading() { Val = ShadingPatternValues.Clear, Color = "auto", Fill = "D3D3D3" }
-                ));
-                Paragraph para = new Paragraph();
-                para.ParagraphProperties = new ParagraphProperties(new Justification() { Val = JustificationValues.Center });
-                Run run = new Run();
-                run.AppendChild(new RunProperties(new Bold(), new FontSize() { Val = "20" }));
-                run.AppendChild(new WordText() { Text = firstHeaders[col], Space = SpaceProcessingModeValues.Preserve });
-                para.AppendChild(run);
-                cell.AppendChild(para);
-                firstHeaderRow.AppendChild(cell);
-            }
-            firstTable.AppendChild(firstHeaderRow);
-
-            string[,] firstTableData = {
-                { "1.", "Tipe produk.", GetMeasurementValue(17830, 0, measurementData), GetMeasurementValue(17830, 1, measurementData) },
-                { "2.", "Lampu yang digunakan.", GetMeasurementValue(17831, 0, measurementData), GetMeasurementValue(17831, 1, measurementData) },
-                { "3.", "Tipe LED driver yang digunakan.", GetMeasurementValue(17832, 0, measurementData), GetMeasurementValue(17832, 1, measurementData) },
-                { "4.", "Posisi pemasangan saat pengujian.", GetMeasurementValue(17833, 0, measurementData), GetMeasurementValue(17833, 1, measurementData) },
-                { "5.", "Daya (W).", GetMeasurementValue(17834, 0, measurementData), GetMeasurementValue(17834, 1, measurementData) },
-                { "6.", "Arus (A).", GetMeasurementValue(17835, 0, measurementData), GetMeasurementValue(17835, 1, measurementData) },
-                { "7.", "Uji 1:\nTegangan pengenal (V).", GetMeasurementValue(17836, 0, measurementData), GetMeasurementValue(17836, 1, measurementData) },
-                { "8.", "Uji 2:\n1,06 x tegangan pengenal atau 1,05 x daya.", GetMeasurementValue(17837, 0, measurementData), GetMeasurementValue(17837, 1, measurementData) },
-                { "9.", "Uji 3:\nBakan dengan dilengkapi kotak kontak 1,06 x tegangan pengenal atau 1,05 x daya.", GetMeasurementValue(17838, 0, measurementData), GetMeasurementValue(17838, 1, measurementData) },
-                { "10.", "Uji 4:\n1,1 x tegangan pengenal atau 1,05 x daya.", GetMeasurementValue(17839, 0, measurementData), GetMeasurementValue(17839, 1, measurementData) }
-            };
-
-            for (int row = 0; row < 10; row++)
-            {
-                TableRow dataRow = new TableRow();
-                dataRow.AppendChild(new TableRowProperties(new TableRowHeight() { Val = 250, HeightType = HeightRuleValues.AtLeast }));
-
-                for (int col = 0; col < 4; col++)
-                {
-                    TableCell cell = new TableCell();
-                    cell.AppendChild(new TableCellProperties(new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Center }));
-                    cell.AppendChild(BuildMultiLinePara(firstTableData[row, col], (col == 0 || col == 2) ? JustificationValues.Center : JustificationValues.Left, false));
-                    dataRow.AppendChild(cell);
-                }
-                firstTable.AppendChild(dataRow);
-            }
-
-            targetParagraph.Parent.InsertAfter(firstTable, targetParagraph);
-
-            Paragraph spacingPara = new Paragraph(new Run(new Break()));
-            targetParagraph.Parent.InsertAfter(spacingPara, firstTable);
-
-            Table secondTable = new Table();
-            secondTable.AppendChild(new TableProperties(
-                new TableBorders(
-                    new TopBorder() { Val = BorderValues.Single, Size = 4 },
-                    new BottomBorder() { Val = BorderValues.Single, Size = 4 },
-                    new LeftBorder() { Val = BorderValues.Single, Size = 4 },
-                    new RightBorder() { Val = BorderValues.Single, Size = 4 },
-                    new InsideHorizontalBorder() { Val = BorderValues.Single, Size = 4 },
-                    new InsideVerticalBorder() { Val = BorderValues.Single, Size = 4 }
-                ),
-                new TableLayout() { Type = TableLayoutValues.Fixed },
-                new TableWidth() { Width = USABLE_WIDTH_TWIPS.ToString(), Type = TableWidthUnitValues.Dxa }
-            ));
-
-            float[] secondColWidths = { 1.5f, 0.8f, 0.8f, 0.8f, 1.0f, 0.8f, 1.0f };
-            TableGrid secondGrid = new TableGrid();
-            foreach (float width in secondColWidths)
-                secondGrid.AppendChild(new GridColumn() { Width = ((int)(width * 1440f)).ToString() });
-            secondTable.AppendChild(secondGrid);
-
-            TableRow headerRow1 = new TableRow();
-            headerRow1.AppendChild(new TableRowProperties(new TableRowHeight() { Val = 400, HeightType = HeightRuleValues.AtLeast }));
-
-            TableCell cell1 = new TableCell();
-            cell1.AppendChild(new TableCellProperties(
-                new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Center },
-                new Shading() { Val = ShadingPatternValues.Clear, Color = "auto", Fill = "D3D3D3" },
-                new VerticalMerge() { Val = MergedCellValues.Restart }
-            ));
-            cell1.AppendChild(BuildMultiLinePara("Bagian yang diuji", JustificationValues.Center, true));
-            headerRow1.AppendChild(cell1);
-
-            TableCell cell2 = new TableCell();
-            cell2.AppendChild(new TableCellProperties(
-                new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Center },
-                new Shading() { Val = ShadingPatternValues.Clear, Color = "auto", Fill = "D3D3D3" },
-                new GridSpan() { Val = 4 }
-            ));
-            cell2.AppendChild(BuildMultiLinePara("Klausul 12.4 – Uji termal\n(Operasi normal)", JustificationValues.Center, true));
-            headerRow1.AppendChild(cell2);
-
-            TableCell cell3 = new TableCell();
-            cell3.AppendChild(new TableCellProperties(
-                new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Center },
-                new Shading() { Val = ShadingPatternValues.Clear, Color = "auto", Fill = "D3D3D3" },
-                new GridSpan() { Val = 2 }
-            ));
-            cell3.AppendChild(BuildMultiLinePara("Klausul 12.5 – Uji termal\n(Operasi abnormal)", JustificationValues.Center, true));
-            headerRow1.AppendChild(cell3);
-
-            secondTable.AppendChild(headerRow1);
-
-            TableRow headerRow2 = new TableRow();
-            headerRow2.AppendChild(new TableRowProperties(new TableRowHeight() { Val = 400, HeightType = HeightRuleValues.AtLeast }));
-
-            TableCell cell1Row2 = new TableCell();
-            cell1Row2.AppendChild(new TableCellProperties(
-                new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Center },
-                new Shading() { Val = ShadingPatternValues.Clear, Color = "auto", Fill = "D3D3D3" },
-                new VerticalMerge() { Val = MergedCellValues.Continue }
-            ));
-            headerRow2.AppendChild(cell1Row2);
-
-            string[] subHeaders = { "Uji 1", "Uji 2", "Uji 3", "Limit Maks.", "Uji 4", "Limit Maks." };
-            foreach (string sub in subHeaders)
-            {
-                TableCell cell = new TableCell();
-                cell.AppendChild(new TableCellProperties(
-                    new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Center },
-                    new Shading() { Val = ShadingPatternValues.Clear, Color = "auto", Fill = "D3D3D3" }
-                ));
-                cell.AppendChild(BuildMultiLinePara(sub, JustificationValues.Center, true));
-                headerRow2.AppendChild(cell);
-            }
-            secondTable.AppendChild(headerRow2);
-
-            string[,] secondTableData = {
-                { "Suhu ruang uji.", GetMeasurementValue(17840, 0, measurementData), GetMeasurementValue(17840, 1, measurementData), GetMeasurementValue(17840, 2, measurementData), GetMeasurementValue(17840, 3, measurementData), GetMeasurementValue(17840, 4, measurementData), GetMeasurementValue(17840, 5, measurementData) },
-                { "Permukaan luar luminer", GetMeasurementValue(17841, 0, measurementData), GetMeasurementValue(17841, 1, measurementData), GetMeasurementValue(17841, 2, measurementData), GetMeasurementValue(17841, 3, measurementData), GetMeasurementValue(17841, 4, measurementData), GetMeasurementValue(17841, 5, measurementData) },
-                { "Permukaan LED Driver.", GetMeasurementValue(17842, 0, measurementData), GetMeasurementValue(17842, 1, measurementData), GetMeasurementValue(17842, 2, measurementData), GetMeasurementValue(17842, 3, measurementData), GetMeasurementValue(17842, 4, measurementData), GetMeasurementValue(17842, 5, measurementData) },
-                { "LED module / PCB.", GetMeasurementValue(17843, 0, measurementData), GetMeasurementValue(17843, 1, measurementData), GetMeasurementValue(17843, 2, measurementData), GetMeasurementValue(17843, 3, measurementData), GetMeasurementValue(17843, 4, measurementData), GetMeasurementValue(17843, 5, measurementData) },
-                { "Selungkup LED module\n(Plastik)", GetMeasurementValue(17844, 0, measurementData), GetMeasurementValue(17844, 1, measurementData), GetMeasurementValue(17844, 2, measurementData), GetMeasurementValue(17844, 3, measurementData), GetMeasurementValue(17844, 4, measurementData), GetMeasurementValue(17844, 5, measurementData) },
-                { "Kabel eksternal.", GetMeasurementValue(17845, 0, measurementData), GetMeasurementValue(17845, 1, measurementData), GetMeasurementValue(17845, 2, measurementData), GetMeasurementValue(17845, 3, measurementData), GetMeasurementValue(17845, 4, measurementData), GetMeasurementValue(17845, 5, measurementData) },
-                { "Kabel internal.", GetMeasurementValue(17846, 0, measurementData), GetMeasurementValue(17846, 1, measurementData), GetMeasurementValue(17846, 2, measurementData), GetMeasurementValue(17846, 3, measurementData), GetMeasurementValue(17846, 4, measurementData), GetMeasurementValue(17846, 5, measurementData) }
-            };
-
-            for (int row = 0; row < 7; row++)
-            {
-                TableRow dataRow = new TableRow();
-                dataRow.AppendChild(new TableRowProperties(new TableRowHeight() { Val = 250, HeightType = HeightRuleValues.AtLeast }));
-
-                TableCell firstCell = new TableCell();
-                firstCell.AppendChild(new TableCellProperties(new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Center }));
-                firstCell.AppendChild(BuildMultiLinePara(secondTableData[row, 0], JustificationValues.Left, false));
-                dataRow.AppendChild(firstCell);
-
-                for (int col = 1; col < 7; col++)
-                {
-                    TableCell cell = new TableCell();
-                    cell.AppendChild(new TableCellProperties(new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Center }));
-                    cell.AppendChild(BuildMultiLinePara(secondTableData[row, col], JustificationValues.Center, false));
-                    dataRow.AppendChild(cell);
-                }
-                secondTable.AppendChild(dataRow);
-            }
-
-            targetParagraph.Parent.InsertAfter(secondTable, spacingPara);
-        }
-
-        private string GetMeasurementValue(int reportParamMapID, int index, Dictionary<int, string[]> measurementData)
-        {
-            if (measurementData.ContainsKey(reportParamMapID))
-            {
-                string[] values = measurementData[reportParamMapID];
-                if (index < values.Length) return values[index];
-            }
-            return string.Empty;
-        }
-
-        #endregion
-
-        #region T5 - Measuring Equipment list
-
-        private void CreateReportTableT5OpenXML(WordprocessingDocument doc, string placeholder, List<string> equipmentNames)
-        {
-            var mainPart = doc.MainDocumentPart;
-            var body = mainPart.Document.Body;
-
-            Paragraph targetParagraph = FindParagraphContaining(body, placeholder);
-            if (targetParagraph == null)
-                throw new Exception($"Placeholder '{placeholder}' not found in the document template.");
-
-            ReplaceInParagraphOpenXML(targetParagraph, placeholder, "");
-
-            if (equipmentNames == null) equipmentNames = new List<string>();
-
-            Table table = new Table();
-            table.AppendChild(new TableProperties(
-                new TableBorders(
-                    new TopBorder() { Val = BorderValues.Single, Size = 4 },
-                    new BottomBorder() { Val = BorderValues.Single, Size = 4 },
-                    new LeftBorder() { Val = BorderValues.Single, Size = 4 },
-                    new RightBorder() { Val = BorderValues.Single, Size = 4 },
-                    new InsideHorizontalBorder() { Val = BorderValues.Single, Size = 4 },
-                    new InsideVerticalBorder() { Val = BorderValues.Single, Size = 4 }
-                ),
-                new TableLayout() { Type = TableLayoutValues.Fixed },
-                new TableWidth() { Width = USABLE_WIDTH_TWIPS.ToString(), Type = TableWidthUnitValues.Dxa }
-            ));
-
-            float[] colWidths = { 0.6f, 5.9f };
-            TableGrid grid = new TableGrid();
-            foreach (float w in colWidths) grid.AppendChild(new GridColumn() { Width = ((int)(w * 1440f)).ToString() });
-            table.AppendChild(grid);
-
-            TableRow headerRow = new TableRow();
-            headerRow.AppendChild(new TableRowProperties(new TableRowHeight() { Val = 300, HeightType = HeightRuleValues.AtLeast }));
-            string[] headers = { "No.", "Nama Alat/Equipment name" };
-            for (int col = 0; col < 2; col++)
-            {
-                TableCell cell = new TableCell();
-                cell.AppendChild(new TableCellProperties(
-                    new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Center },
-                    new Shading() { Val = ShadingPatternValues.Clear, Color = "auto", Fill = "D3D3D3" }
-                ));
-                Paragraph p = new Paragraph();
-                p.ParagraphProperties = new ParagraphProperties(new Justification() { Val = JustificationValues.Center });
-                Run r = new Run();
-                r.AppendChild(new RunProperties(new Bold(), new FontSize() { Val = "20" }));
-                r.AppendChild(new WordText() { Text = headers[col], Space = SpaceProcessingModeValues.Preserve });
-                p.AppendChild(r);
-                cell.AppendChild(p);
-                headerRow.AppendChild(cell);
-            }
-            table.AppendChild(headerRow);
-
-            for (int i = 0; i < equipmentNames.Count; i++)
-            {
-                TableRow row = new TableRow();
-                row.AppendChild(new TableRowProperties(new TableRowHeight() { Val = 250, HeightType = HeightRuleValues.AtLeast }));
-
-                TableCell noCell = new TableCell();
-                noCell.AppendChild(new TableCellProperties(new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Center }));
-                noCell.AppendChild(BuildMultiLinePara((i + 1) + ".", JustificationValues.Center, false));
-                row.AppendChild(noCell);
-
-                TableCell nameCell = new TableCell();
-                nameCell.AppendChild(new TableCellProperties(new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Center }));
-                Paragraph namePara = new Paragraph();
-                namePara.ParagraphProperties = new ParagraphProperties(new Justification() { Val = JustificationValues.Left });
-                Run nameRun = new Run();
-                nameRun.AppendChild(new RunProperties(new FontSize() { Val = "22" }));
-                nameRun.AppendChild(new WordText() { Text = equipmentNames[i], Space = SpaceProcessingModeValues.Preserve });
-                namePara.AppendChild(nameRun);
-                nameCell.AppendChild(namePara);
-                row.AppendChild(nameCell);
-
-                table.AppendChild(row);
-            }
-
-            targetParagraph.Parent.InsertAfter(table, targetParagraph);
-        }
-
-        #endregion
-
-        #region T6 - Overall Conclusion
-
-        private void CreateReportTableT6OpenXML(WordprocessingDocument doc, string placeholder, DataTable dt)
-        {
-            var mainPart = doc.MainDocumentPart;
-            var body = mainPart.Document.Body;
-
-            Paragraph targetParagraph = FindParagraphContaining(body, placeholder);
-            if (targetParagraph == null)
-                throw new Exception($"Placeholder '{placeholder}' not found in the document template.");
-
-            ReplaceInParagraphOpenXML(targetParagraph, placeholder, "");
-
-            if (dt == null) return;
-
-            Table table = new Table();
-            table.AppendChild(new TableProperties(
-                new TableBorders(
-                    new TopBorder() { Val = BorderValues.Single, Size = 4 },
-                    new BottomBorder() { Val = BorderValues.Single, Size = 4 },
-                    new LeftBorder() { Val = BorderValues.Single, Size = 4 },
-                    new RightBorder() { Val = BorderValues.Single, Size = 4 },
-                    new InsideHorizontalBorder() { Val = BorderValues.Single, Size = 4 },
-                    new InsideVerticalBorder() { Val = BorderValues.Single, Size = 4 }
-                ),
-                new TableLayout() { Type = TableLayoutValues.Fixed },
-                new TableWidth() { Width = USABLE_WIDTH_TWIPS.ToString(), Type = TableWidthUnitValues.Dxa }
-            ));
-
-            float[] colWidths = { 0.4f, 0.6f, 2.5f, 2.0f, 1.0f };
-            TableGrid grid = new TableGrid();
-            foreach (float w in colWidths) grid.AppendChild(new GridColumn() { Width = ((int)(w * 1440f)).ToString() });
-            table.AppendChild(grid);
-
-            TableRow headerRow = new TableRow();
-            headerRow.AppendChild(new TableRowProperties(new TableRowHeight() { Val = 400, HeightType = HeightRuleValues.AtLeast }));
-            string[] headers = { "#", "Klausul\nClause", "Deskripsi uji\nTest Description", "Standard / Metode uji\nStandard/Test Method", "*Hasil uji\nTest Result" };
-            for (int col = 0; col < 5; col++)
-            {
-                TableCell cell = new TableCell();
-                cell.AppendChild(new TableCellProperties(
-                    new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Center },
-                    new Shading() { Val = ShadingPatternValues.Clear, Color = "auto", Fill = "D3D3D3" }
-                ));
-                cell.AppendChild(BuildMultiLinePara(headers[col], JustificationValues.Center, true));
-                headerRow.AppendChild(cell);
-            }
-            table.AppendChild(headerRow);
-
-            for (int i = 0; i < dt.Rows.Count; i++)
-            {
-                DataRow row = dt.Rows[i];
-                TableRow tr = new TableRow();
-                tr.AppendChild(new TableRowProperties(new TableRowHeight() { Val = 250, HeightType = HeightRuleValues.AtLeast }));
-
-                tr.AppendChild(CreateT6Cell((i + 1).ToString(), JustificationValues.Center));
-                tr.AppendChild(CreateT6Cell(row["ClauseNumber"]?.ToString() ?? "", JustificationValues.Center));
-                tr.AppendChild(CreateT6Cell(row["ClauseTitle"]?.ToString() ?? "", JustificationValues.Left));
-
-                // Original code split the standard names on ", " and put each on its own line
-                // (using InsertAfter with a literal "\r" per segment); here it's just newline-joined text.
-                string standardName = row["StandardName"]?.ToString() ?? "";
-                string[] standards = standardName.Split(new[] { ", " }, StringSplitOptions.RemoveEmptyEntries);
-                string standardCellText = standards.Length > 0 ? string.Join("\n", standards) : "";
-
-                TableCell standardCell = new TableCell();
-                standardCell.AppendChild(new TableCellProperties(new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Center }));
-                standardCell.AppendChild(BuildMultiLinePara(standardCellText, JustificationValues.Left, false));
-                tr.AppendChild(standardCell);
-
-                tr.AppendChild(CreateT6Cell(row["Result"]?.ToString() ?? "", JustificationValues.Center));
-
-                table.AppendChild(tr);
-            }
-
-            targetParagraph.Parent.InsertAfter(table, targetParagraph);
-        }
-
-        private TableCell CreateT6Cell(string text, JustificationValues alignment)
-        {
-            TableCell cell = new TableCell();
-            cell.AppendChild(new TableCellProperties(new TableCellVerticalAlignment() { Val = TableVerticalAlignmentValues.Center }));
-            cell.AppendChild(BuildMultiLinePara(text, alignment, false));
-            return cell;
-        }
-
-        #endregion
     }
 }
-

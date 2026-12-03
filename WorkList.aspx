@@ -85,9 +85,17 @@
                                             <ItemStyle Width="70px"></ItemStyle>
                                         </asp:TemplateField>
                                         <asp:BoundField DataField="SampleIdSeries" HeaderText="SampleId" />
+                                        <asp:TemplateField HeaderText="Work Order No.">
+                                            <ItemTemplate>
+                                                <%# Eval("SampleIdSeries") != DBNull.Value
+                                                 ? Eval("SampleIdSeries").ToString().Replace("smp/", "WO/")
+                                                 : "" %>
+                                            </ItemTemplate>
+                                        </asp:TemplateField>
                                         <asp:TemplateField HeaderText="Action">
                                             <ItemTemplate>
-                                                <asp:HyperLink ID="hlAllocation" runat="server" Target="_blank">View Allocation</asp:HyperLink><br />
+                                                <asp:HyperLink ID="hlAllocation" runat="server" Target="_blank">- Allocation</asp:HyperLink><br />
+                                                <asp:HyperLink ID="hypWO" runat="server" Target="_blank" NavigateUrl='<%# "~/generateWorkOrder.aspx?i=" + Eval("InquiryID") + "&s=" + Eval("ID") %>'>- WO</asp:HyperLink>
                                             </ItemTemplate>
                                         </asp:TemplateField>
                                         <asp:BoundField DataField="ReceivedDate" HeaderText="Sample Received Date"  DataFormatString="{0:dd-MM-yyyy}"/>

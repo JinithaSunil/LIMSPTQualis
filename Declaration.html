@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8" />
+    <title>Pernyataan Ketidakberpihakan dan Kerahasiaan - {{NoSTA}}</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 8mm 15mm 16mm 15mm;
+
+            @bottom-center {
+                content: "No.Dok : TSQ-QMS-FM-027  |  No.Rev : 02  |  Tanggal efektif : 15 Maret 2024  |  Hal : Page " counter(page) " of " counter(pages);
+                font-family: Arial, Helvetica, sans-serif;
+                font-size: 9pt;
+                border: 1px solid #000;
+                padding: 1px 8px;
+            }
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+        }
+
+        body {
+            margin: 0;
+            background: #e5e5e5;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 11.5pt;
+            color: #000;
+        }
+
+        .toolbar {
+            text-align: center;
+            padding: 10px;
+        }
+
+            .toolbar button {
+                padding: 6px 18px;
+                font-size: 14px;
+                cursor: pointer;
+            }
+
+        .sheet {
+            width: 210mm;
+            margin: 0 auto 20px;
+            background: #fff;
+            padding: 8mm 15mm 10mm;
+        }
+
+            .sheet + .sheet {
+                page-break-before: always;
+                break-before: page;
+            }
+
+        .head {
+            display: table;
+            table-layout: fixed;
+            width: 100%;
+            border: 1px solid #000;
+            border-collapse: collapse;
+        }
+
+            .head .t {
+                display: table-cell;
+                vertical-align: middle;
+                text-align: center;
+                font-weight: bold;
+                font-size: 14pt;
+                line-height: 1.3;
+                padding: 5mm 4mm;
+            }
+
+            .head .lg {
+                display: table-cell;
+                width: 40mm;
+                vertical-align: middle;
+                text-align: center;
+                border-left: 1px solid #000;
+                padding: 2mm;
+            }
+
+                .head .lg img {
+                    max-width: 100%;
+                    max-height: 22mm;
+                }
+
+        h2 {
+            text-align: center;
+            font-size: 13.5pt;
+            margin: 6mm 0 5mm;
+        }
+
+        p {
+            text-align: justify;
+            margin: 0 0 3mm;
+        }
+
+        table.pos {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1mm 0 5mm 6mm;
+        }
+
+            table.pos td {
+                width: 50%;
+                padding: 1mm 0;
+                font-size: 11pt;
+            }
+
+        ul {
+            margin: 0 0 3mm;
+            padding-left: 7mm;
+            text-align: justify;
+        }
+
+        table.ttd {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 8mm;
+        }
+
+            table.ttd td {
+                vertical-align: top;
+                padding: 1mm 0;
+            }
+
+        .sig {
+            height: 17mm;
+        }
+
+        .fn {
+            font-size: 8pt;
+            margin: 4mm 0 0 8mm;
+            line-height: 1.2;
+        }
+
+        .screen-foot {
+            text-align: center;
+            font-size: 9pt;
+            margin-top: 8mm;
+        }
+
+            .screen-foot span {
+                border: 1px solid #000;
+                padding: 1px 8px;
+            }
+
+        @media print {
+            body {
+                background: #fff;
+            }
+
+            .toolbar, .screen-foot {
+                display: none;
+            }
+
+            .sheet {
+                width: auto;
+                margin: 0;
+                padding: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="toolbar">
+        <button type="button" onclick="window.print();">Print / Save as PDF</button>
+    </div>
+
+    <!--PAGE-->
+    <div class="sheet">
+
+        <div class="head">
+            <div class="t">FORM<br />PERNYATAAN KETIDAKBERPIHAKAN DAN<br />KERAHASIAAN</div>
+            <div class="lg"><img src="assets/img/logo.png" alt="Qualis" /></div>
+        </div>
+
+        <h2>PERNYATAAN KETIDAKBERPIHAKAN DAN KERAHASIAAN</h2>
+
+        <p>Saya yang bertanda tangan dibawah ini, menyatakan bahwa saya tidak akan membuka informasi apapun dalam keikutsertaan saya dalam kegiatan PT Qualis Indonesia kepada pihak ketiga tanpa persetujuan tertulis dari pihak kedua (klien), kecuali jika peraturan perundang-undangan mengharuskan informasi tersebut dibuka tanpa persetujuan dari klien, terkait kedudukan saya sebagai*) :</p>
+
+        <table class="pos">
+            <tr><td>{{ChkInspektur}}&nbsp; Inspektur</td><td>{{ChkAuditorTrainer}}&nbsp; Auditor in trainer</td></tr>
+            <tr><td>{{ChkLead}}&nbsp; Lead Auditor</td><td>{{ChkAhli}}&nbsp; Tenaga Ahli</td></tr>
+            <tr><td>{{ChkLeadTrainer}}&nbsp; Lead Auditor in trainer</td><td>{{ChkPanel}}&nbsp; Tim Panel</td></tr>
+            <tr><td>{{ChkAuditor}}&nbsp; Auditor</td><td>{{ChkLain}}&nbsp; Lain-lain, {{LainText}}</td></tr>
+        </table>
+
+        <p>Saya menyatakan bahwa semua informasi yang terkait dengan pihak kedua (klien), baik yang saya dapatkan sebelum, selama ataupun setelah penugasan akan saya perlakukan sebagai informasi yang bersifat rahasia dan tidak akan digandakan atau dibuka kepada pihak ketiga.</p>
+
+        <p>Saya menjamin bahwa tidak ada konflik kepentingan antara saya, PT Qualis Indonesia dan/atau pihak kedua (klien) ketika menerima penugasan.</p>
+
+        <p>Saya menyatakan tidak adanya tekanan komersial, atau tekanan lainnya serta tidak menerima imbalan dalam bentuk apapun demi kepentingan pribadi dari pihak kedua (klien) yang dapat mempengaruhi dalam pengambilan keputusan selama penugasan ini.</p>
+
+        <p>Saya menjamin dan menjunjung tinggi prinsip-prinsip ketidakberpihakan dan tidak diskriminatif, untuk menjaga integritas dari PT Qualis Indonesia dengan :</p>
+
+        <ul>
+            <li>Tidak menawarkan atau menyediakan konsultasi kepada pihak kedua klien;</li>
+            <li>Tidak menawarkan atau menyediakan konsultasi sistem manajemen atau audit internal bila skema sertifikasi mensyaratakan evaluasi terhadap sistem manajemen;</li>
+            <li>Tidak mempunyai hubungan bisnis dengan pihak kedua (klien);</li>
+            <li>Tidak mempunyai saudara kandung yang bekerja ditempat pihak kedua (klien);</li>
+            <li>Tidak pernah bekerja ditempat klien atau pernah bekerja akan tetapi sudah tidak bekerja lebih dari 2 tahun.</li>
+        </ul>
+
+        <p>Saya tidak akan melakukan praktek Korupsi, Kolusi dan Nepotisme (KKN).</p>
+
+        <p>Saya bersedia menerima sanksi sesuai dengan peraturan perundang-undangan yang berlaku apabila diketahui bahwa pernyataan saya tidak benar.</p>
+
+        <table class="ttd">
+            <tr>
+                <td style="width:52%">
+                    <table style="border-collapse:collapse">
+                        <tr><td style="width:27mm">Nama</td><td>: {{Nama}}</td></tr>
+                        <tr><td>Departement</td><td>: {{Departemen}}</td></tr>
+                        <tr><td>No STA</td><td>: {{NoSTA}}</td></tr>
+                    </table>
+                </td>
+                <td>
+                    <table style="border-collapse:collapse">
+                        <tr><td style="width:27mm">Tanggal</td><td>: {{Tanggal}}</td></tr>
+                        <tr><td>Tanda tangan</td><td>:<div class="sig"></div></td></tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
+
+        <div class="fn">*) centang sesuai dengan posisi Anda<br />**) coret yang tidak perlu</div>
+
+        <div class="screen-foot"><span>No.Dok : TSQ-QMS-FM-027 &nbsp;|&nbsp; No.Rev : 02 &nbsp;|&nbsp; Tanggal efektif : 15 Maret 2024</span></div>
+
+    </div>
+    <!--/PAGE-->
+
+</body>
+</html>

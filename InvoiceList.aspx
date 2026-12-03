@@ -96,9 +96,9 @@
                             &nbsp;&nbsp;
                             <asp:Button ID="btnClearFilter" runat="server" Text="Clear" CssClass="btn btn-primary" OnClick="btnClearFilter_Click" />
                             &nbsp;&nbsp;
-                            <asp:Button ID="bnCoretax" runat="server" Text="CoreTax" CssClass="btn btn-primary" OnClick="bnCoretax_Click"/>
-                        &nbsp;&nbsp;
-                            <asp:Button ID="btnPay" runat="server" Text="Pay" CssClass="btn btn-primary" OnClick="btnPay_Click"/>
+                            <asp:Button ID="bnCoretax" runat="server" Text="CoreTax" CssClass="btn btn-primary" OnClick="bnCoretax_Click" />
+                            &nbsp;&nbsp;
+                            <asp:Button ID="btnPay" runat="server" Text="Pay" CssClass="btn btn-primary" OnClick="btnPay_Click" />
                         </div>
                         <div class="col-sm-4"></div>
                     </div>
@@ -110,7 +110,7 @@
                             <asp:Button ID="btnMerge" runat="server" Text="Merge Files" OnClick="btnMerge_Click" CssClass="btn btn-primary" />
                             <asp:GridView ID="gvInvoices"
                                 runat="server"
-                                AutoGenerateColumns="false"        
+                                AutoGenerateColumns="false"
                                 AllowSorting="true"
                                 OnSorting="gvInvoices_Sorting"
                                 DataKeyNames="InvoiceID,BalanceDue,InvoiceDate"
@@ -127,7 +127,14 @@
                                     <asp:BoundField DataField="CompanyName" SortExpression="CompanyName" HeaderText="Customer" HeaderStyle-Width="20%" />
                                     <asp:TemplateField HeaderText="InvoiceNumber" SortExpression="InvoiceNumber">
                                         <ItemTemplate>
-                                            <asp:HyperLink ID="hypInvoice" runat="server" Text='<%# Eval("InvoiceNumber") %>' NavigateUrl='<%#"Invoice/INV-" + Eval("QuotationID") + ".htm" %>' Target="_blank"></asp:HyperLink>
+                                            <asp:HyperLink
+                                                ID="hypInvoice"
+                                                runat="server"
+                                                Text='<%# Eval("InvoiceNumber").ToString().ToUpper() %>'
+                                                Target="_blank"
+                                                NavigateUrl='<%# Eval("InvoiceID", "GenerateInvoice.aspx?ID={0}") %>'>
+                                            </asp:HyperLink>
+                                            <%--<asp:HyperLink ID="hypInvoice" runat="server" Text='<%# Eval("InvoiceNumber") %>' NavigateUrl='<%#"Invoice/INV-" + Eval("QuotationID") + ".htm" %>' Target="_blank"></asp:HyperLink>--%>
                                         </ItemTemplate>
                                     </asp:TemplateField>
 

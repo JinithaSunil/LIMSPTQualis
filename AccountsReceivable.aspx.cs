@@ -8,6 +8,7 @@ using System.Data;
 using System.Drawing;
 using System.Web.UI.WebControls;
 using DocumentFormat.OpenXml.Math;
+using System.Web.UI;
 
 namespace LIMS
 {
@@ -44,6 +45,17 @@ namespace LIMS
                 ViewState["sortdr"] = "Asc";
             }
         }
+        private void LoadQuotations()
+        {
+            if (radFilter.SelectedIndex != -1)
+            {
+                DataTable dt1 = ARModule.GetInvoices(radFilter.SelectedValue);
+                gvQuotation.DataSource = dt1;
+                gvQuotation.DataBind();
+                ViewState["dirState"] = dt1;
+                ViewState["sortdr"] = "Asc";
+            }
+        }
 
         public class InvoiceView
         {
@@ -68,69 +80,135 @@ namespace LIMS
                 var invoices = ARModule.GetPendingInvoices(ddlCustomers.SelectedValue);
                 if (invoices != null)
                 {
-                    chkInvoice.DataSource = invoices;
-                    chkInvoice.DataTextField = "InvoiceNumber";
-                    chkInvoice.DataValueField = "InvoiceID";
-                    chkInvoice.DataBind();
+
+                    rptInvoice.DataSource = invoices;
+                    rptInvoice.DataBind();
                 }
                 else
                 {
-                    chkInvoice.DataSource = null;
-                    chkInvoice.DataBind();
+
+                    rptInvoice.DataSource = null;
+                    rptInvoice.DataBind();
                 }
             }
         }
+        //protected void btnAddInvoice_Click(object sender, EventArgs e)
+        //{
+        //    int flag = 0;
+        //    if (ddlCustomers.SelectedIndex == 0) { flag = 1; ddlCustomers.BackColor = Color.LightPink; } else { ddlCustomers.BackColor = Color.Empty; }
+        //    if (chkInvoice.SelectedIndex == -1) { flag = 1; chkInvoice.BackColor = Color.LightPink; } else { chkInvoice.BackColor = Color.Empty; }
+        //    if (flag == 0)
+        //    {
+        //        if (Session["EmployeeID"] != null) { _ar.EmployeeID = Convert.ToInt32(Session["EmployeeID"]); }
+        //        _ar.CustomerID = int.Parse(ddlCustomers.SelectedValue);
+        //        _ar.CurrencyCode = ddlCurrency.SelectedValue;
+        //        _ar.TotalAmount = decimal.Parse(txtAmount.Text);
+        //        _ar.Status = "Pending";
+        //        string value = "";
+        //        string text = "";
+        //        foreach (ListItem item in chkInvoice.Items)
+        //        {
+        //            if (item.Selected)
+        //            {
+        //                text += item.Text;     // display text
+        //                value += item.Value +",";   // value
+
+        //            }
+        //        }
+        //        if (value.Length > 0)
+        //        {
+        //            value = value.Remove(value.Length - 1);
+        //        }
+        //        _ar.InvoiceID = value;
+        //        _ar.AmountPaid = 0;
+        //        _ar.InvoiceARID = _ar.AddInvoice(_ar);
+
+        //        Clear();
+        //    }
+        //    LoadInvoices();
+        //}
         protected void btnAddInvoice_Click(object sender, EventArgs e)
         {
             int flag = 0;
-            if (ddlCustomers.SelectedIndex == 0) { flag = 1; ddlCustomers.BackColor = Color.LightPink; } else { ddlCustomers.BackColor = Color.Empty; }
-            if (chkInvoice.SelectedIndex == -1) { flag = 1; chkInvoice.BackColor = Color.LightPink; } else { chkInvoice.BackColor = Color.Empty; }
+
+            if (ddlCustomers.SelectedIndex == 0)
+            {
+                flag = 1;
+                ddlCustomers.BackColor = Color.LightPink;
+            }
+            else
+            {
+                ddlCustomers.BackColor = Color.Empty;
+            }
+
+            // Get selected invoices from Repeater
+            List<string> selectedInvoiceIDs = new List<string>();
+
+            foreach (RepeaterItem item in rptInvoice.Items)
+            {
+                CheckBox chk = (CheckBox)item.FindControl("chkInvoice");
+                HiddenField hf = (HiddenField)item.FindControl("hfInvoiceID");
+
+                if (chk != null && chk.Checked && hf != null)
+                {
+                    selectedInvoiceIDs.Add(hf.Value);
+                }
+            }
+
+            if (selectedInvoiceIDs.Count == 0)
+            {
+                flag = 1;
+            }
+
             if (flag == 0)
             {
-                if (Session["EmployeeID"] != null) { _ar.EmployeeID = Convert.ToInt32(Session["EmployeeID"]); }
+                if (Session["EmployeeID"] != null)
+                {
+                    _ar.EmployeeID = Convert.ToInt32(Session["EmployeeID"]);
+                }
+
                 _ar.CustomerID = int.Parse(ddlCustomers.SelectedValue);
                 _ar.CurrencyCode = ddlCurrency.SelectedValue;
                 _ar.TotalAmount = decimal.Parse(txtAmount.Text);
                 _ar.Status = "Pending";
-                string value = "";
-                string text = "";
-                foreach (ListItem item in chkInvoice.Items)
-                {
-                    if (item.Selected)
-                    {
-                        text += item.Text;     // display text
-                        value += item.Value +",";   // value
 
-                    }
-                }
-                if (value.Length > 0)
-                {
-                    value = value.Remove(value.Length - 1);
-                }
-                _ar.InvoiceID = value;
+                // Maintain existing comma-separated InvoiceID format
+                _ar.InvoiceID = string.Join(",", selectedInvoiceIDs);
+
                 _ar.AmountPaid = 0;
+
                 _ar.InvoiceARID = _ar.AddInvoice(_ar);
-                
+
                 Clear();
             }
+
             LoadInvoices();
         }
         protected void Clear()
         {
             ddlCustomers.ClearSelection();
-            chkInvoice.ClearSelection();
             txtAmount.Text = "";
         }
         protected void radFilter_SelectedIndexChanged(object sender, EventArgs e)
         {
             LoadCustomers();
-            LoadInvoices();
+            if((radFilter.SelectedValue == "1")|| (radFilter.SelectedValue == "2"))
+            {
+                gvInvoices.Visible = true;
+                gvQuotation.Visible = false;
+                LoadInvoices();
+            }
+            else
+            {
+                gvInvoices.Visible = false;
+                gvQuotation.Visible = true;
+                LoadQuotations();
+            }
         }
 
         protected void gvInvoices_RowCommand(object sender, System.Web.UI.WebControls.GridViewCommandEventArgs e)
         {
             string InvoiceARID = "", customerID = "";
-
             if (e.CommandName == "Payments")
             {
                 int rowIndex = Convert.ToInt32(e.CommandArgument);
@@ -159,6 +237,7 @@ namespace LIMS
                     Response.Write("<script> window.open( '" + url + "','_blank' ); </script>");
                 }
             }
+            
         }
 
         protected void gvInvoices_RowDataBound(object sender, GridViewRowEventArgs e)
@@ -259,32 +338,64 @@ namespace LIMS
             }
         }
 
-        protected void chkInvoice_SelectedIndexChanged(object sender, EventArgs e)
+        protected void chkInvoice_CheckedChanged(object sender, EventArgs e)
         {
-            decimal totalAmount = 0; string InvoiceNo = "";decimal AmountPaid = 0;
-            foreach (ListItem item in chkInvoice.Items)
+            decimal totalAmount = 0;
+            string invoiceNo = "";
+            decimal amountPaid = 0;
+
+            foreach (RepeaterItem item in rptInvoice.Items)
             {
-                if (item.Selected)
+                CheckBox chk = (CheckBox)item.FindControl("chkInvoice");
+                HiddenField hf = (HiddenField)item.FindControl("hfInvoiceID");
+
+                if (chk != null && chk.Checked && hf != null)
                 {
-                    string text = item.Text;     // display text
-                    string value = item.Value;   // value
-                    DataTable dt = _ar.GetInvoiceDetails(Convert.ToInt32(value));
+                    string invoiceID = hf.Value;
+
+                    // Get invoice number
+                    string text = "";
+
+                    if (item.FindControl("lnkInvoice") is HyperLink lnk)
+                    {
+                        text = lnk.Text;
+                    }
+
+                    DataTable dt = _ar.GetInvoiceDetails(Convert.ToInt32(invoiceID));
+
                     if (dt.Rows.Count > 0)
                     {
-                        InvoiceNo += text + ",";
-                        totalAmount += Convert.ToDecimal(dt.Rows[0]["TotalAmount"].ToString());
-                        AmountPaid += Convert.ToDecimal(dt.Rows[0]["AmountPAid"].ToString());
+                        invoiceNo += text + ",";
+
+                        totalAmount += Convert.ToDecimal(dt.Rows[0]["TotalAmount"]);
+
+                        amountPaid += Convert.ToDecimal(dt.Rows[0]["AmountPaid"]);
                     }
                 }
             }
-            if (InvoiceNo.Length > 0)
+
+            if (invoiceNo.Length > 0)
             {
-                // Assign the new string back to the variable
-                InvoiceNo = InvoiceNo.Remove(InvoiceNo.Length - 1);
+                invoiceNo = invoiceNo.TrimEnd(',');
             }
-            hdInvoiceNumber.Value = InvoiceNo;
-            hdAmountPaid.Value = AmountPaid.ToString();
-            txtAmount.Text = totalAmount.ToString();
+
+            hdInvoiceNumber.Value = invoiceNo;
+            hdAmountPaid.Value = amountPaid.ToString("0.00");
+            txtAmount.Text = totalAmount.ToString("0.00");
+        }
+
+        protected void gvQuotation_RowCommand(object sender, GridViewCommandEventArgs e)
+        {
+            if (e.CommandName == "InvoiceGenerate")
+            {
+                Control ctl = e.CommandSource as Control;
+                GridViewRow currentRow = ctl.NamingContainer as GridViewRow;
+                int rowIndex = currentRow.RowIndex;
+                int quotationMasterID = Convert.ToInt32(gvQuotation.DataKeys[rowIndex].Values["QuotationMasterID"]);
+                int RevisionCount = Convert.ToInt32(gvQuotation.DataKeys[rowIndex].Values["RevisionCount"]);
+                string url = "InvoiceGenerate.aspx?ID=" + quotationMasterID + "&c=" + RevisionCount.ToString();
+                Response.Redirect(url);
+            }
         }
     }
 }

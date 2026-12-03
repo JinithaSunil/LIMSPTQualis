@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8" />
+    <title>Verification of Audit Stage 1 - {{Klien}}</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 10mm 14mm 16mm 14mm;
+            @bottom-center {
+                content: "No Dok : TSQ-LSM-FM-01.10  |  Revisi : 00  |  Tgl Efektif : 14 Agustus 2023  |  Hal : Page " counter(page) " of " counter(pages);
+                font-family: "Book Antiqua", Palatino, Georgia, serif;
+                font-size: 10pt;
+                border: 1px solid #000;
+                padding: 1px 8px;
+            }
+        }
+        * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 11pt;
+            color: #000;
+            margin: 0;
+            padding: 0;
+            background: #e5e5e5;
+        }        .toolbar { text-align: center; padding: 10px; }
+        .toolbar button { padding: 6px 18px; font-size: 14px; cursor: pointer; }
+        .sheet { width: 182mm; margin: 0 auto 20px; background: #fff; padding: 10mm 14mm; box-sizing: content-box; }
+
+        table.wrap { width: 100%; border-collapse: collapse; }
+        table.wrap > thead > tr > td, table.wrap > tbody > tr > td { padding: 0; border: 0; }
+
+        .head { position: relative; border: 1px solid #000; padding: 7mm 5mm; margin-bottom: 6mm; min-height: 12mm; }
+        .head .t { font-weight: bold; font-size: 19pt; }
+        .head .logo { position: absolute; right: 6mm; top: 50%; margin-top: -9mm; width: 20mm; }
+
+        table.info { width: calc(100% - 4mm); margin: 0 2mm 7mm; border-collapse: collapse; }
+        table.info td { border: 1px solid #000; padding: 1px 6px; vertical-align: top; }
+        table.info td.l { width: 48mm; }
+
+        table.ver { width: calc(100% - 4mm); margin: 0 2mm; border-collapse: collapse; }
+        table.ver th, table.ver td { border: 1px solid #000; padding: 1px 6px; vertical-align: top; }
+        table.ver th { font-weight: normal; text-align: center; }
+        table.ver td.c { text-align: center; }
+        table.ver td:nth-child(2) { text-align: justify; }
+        table.ver td:first-child { text-align: center; }
+        table.ver tr { page-break-inside: avoid; break-inside: avoid; }
+        table.ver thead { display: table-header-group; }
+        .att img { max-width: 100%; max-height: 40mm; margin-top: 1mm; }
+        .att { font-size: 9.5pt; margin-top: 1mm; }
+
+        .ttd { margin: 7mm 2mm 0; page-break-inside: avoid; }
+        .ttd .space { height: 22mm; }
+
+        .screen-foot { text-align: center; font-size: 10pt; margin-top: 8mm; }
+        .screen-foot span { border: 1px solid #000; padding: 1px 8px; }
+
+        @media print {
+            body { background: #fff; }
+            .toolbar, .screen-foot { display: none; }
+            .sheet { width: auto; margin: 0; padding: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="toolbar">
+        <button type="button" onclick="window.print();">Print / Save as PDF</button>
+    </div>
+
+    <div class="sheet">
+        <table class="wrap">
+            <thead>
+                <tr><td>
+                    <div class="head">
+                        <div class="t">Verification of Audit Stage 1</div>
+                        <img class="logo" src="assets/img/logo.png" alt="Qualis" />
+                    </div>
+                </td></tr>
+            </thead>
+            <tbody>
+                <tr><td>
+
+                    <table class="info">
+                        <tr><td class="l">Nama Klien</td><td>{{Klien}}</td></tr>
+                        <tr><td class="l">Kriteria Audit</td><td>{{Kriteria}}</td></tr>
+                        <tr><td class="l">Tipe Audit</td><td>{{TipeAudit}}</td></tr>
+                        <tr><td class="l">Ruang Lingkup</td><td>{{Lingkup}}</td></tr>
+                        <tr><td class="l">Tanggal Audit</td><td>{{TanggalAudit}}</td></tr>
+                        <tr><td class="l">Tim Auditor</td><td>{{TimAuditor}}</td></tr>
+                    </table>
+
+                    <table class="ver">
+                        <thead>
+                            <tr>
+                                <th style="width:8%">No</th>
+                                <th style="width:40%">Potensi Ketidaksesuaian</th>
+                                <th style="width:27%">Perbaikan</th>
+                                <th style="width:25%">Hasil dan Tanggal Verifikasi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {{ItemRows}}
+                        </tbody>
+                    </table>
+
+                    <div class="ttd">
+                        Tanggal verifikasi : {{TanggalVerifikasi}}<br />
+                        Lead Auditor,
+                        <div class="space"></div>
+                        ({{LeadName}})
+                    </div>
+
+                </td></tr>
+            </tbody>
+        </table>
+
+        <div class="screen-foot"><span>No Dok : TSQ-LSM-FM-01.10 &nbsp;|&nbsp; Revisi : 00 &nbsp;|&nbsp; Tgl Efektif : 14 Agustus 2023</span></div>
+    </div>
+
+</body>
+</html>

@@ -21,7 +21,19 @@ namespace LIMS
 
             tvOrg.Nodes.Clear();
 
-            foreach (DataRow row in dt.Select("PID IS NULL OR PID=0"))
+            int totalRows = dt.Rows.Count;
+            DataRow[] rootRows = dt.Select("PID=0"); //dt.Select("PID IS NULL OR PID=0");
+
+            System.Diagnostics.Debug.WriteLine("Total Rows: " + totalRows);
+            System.Diagnostics.Debug.WriteLine("Root Rows: " + rootRows.Length);
+
+            foreach (DataRow row in dt.Rows)
+            {
+                System.Diagnostics.Debug.WriteLine(
+                    $"OrgID: {row["OrgID"]}, PID: {row["PID"]}, Employee: {row["EmployeeName"]}");
+            }
+
+            foreach (DataRow row in dt.Select("PID=0"))
             {
                 TreeNode node = new TreeNode(
                     $"{row["EmployeeName"]} ({row["DesignationName"]})",
@@ -33,10 +45,10 @@ namespace LIMS
             }
 
             // Assign approval levels after the entire tree is built
-            foreach (TreeNode node in tvOrg.Nodes)
-            {
-                AssignApprovalLevels(node); 
-            }
+            //foreach (TreeNode node in tvOrg.Nodes)
+            //{
+            //    AssignApprovalLevels(node); 
+            //}
 
             tvOrg.ExpandAll();
         }

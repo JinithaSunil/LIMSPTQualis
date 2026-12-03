@@ -116,10 +116,10 @@
 
                     <hr />
 
-                    <div class="text-right">
+                    <div class="text-center">
                         <asp:Button ID="btnSave" runat="server" Text="Save" CssClass="btn btn-primary" OnClick="btnSave_Click" />
                         <asp:Button ID="btnGenerate" runat="server" Text="Generate Attendance Register" CssClass="btn btn-success" OnClick="btnGenerate_Click" />
-                        <asp:Button ID="btnNext" runat="server" Text="Next >>" CssClass="btn btn-warning" OnClick="btnNext_Click" />
+                       <%-- <asp:Button ID="btnNext" runat="server" Text="Next >>" CssClass="btn btn-warning" OnClick="btnNext_Click" />--%>
                     </div>
 
                 </asp:Panel>

@@ -183,9 +183,18 @@ namespace LIMS
                     txtItemCode.Text = dt.Rows[0]["ItemCode"].ToString();
                     txtItemCode.ReadOnly = true;  // Make ItemCode read-only during edit
                     txtItemCode.Enabled = false;
-                    ddlPurchaseGroup.Items.FindByValue(dt.Rows[0]["PurchaseGroupID"].ToString()).Selected = true;
-                    ddlSubGroup.Items.FindByValue(dt.Rows[0]["PurchaseSubGroupID"].ToString()).Selected = true;
-                    ddlStoreType.Items.FindByValue(dt.Rows[0]["ItemTypeID"].ToString()).Selected = true;
+                    if (dt.Rows[0]["PurchaseGroupID"].ToString() != "")
+                    {
+                        ddlPurchaseGroup.Items.FindByValue(dt.Rows[0]["PurchaseGroupID"].ToString()).Selected = true;
+                    }
+                    if (dt.Rows[0]["PurchaseSubGroupID"].ToString() != "")
+                    {
+                        ddlSubGroup.Items.FindByValue(dt.Rows[0]["PurchaseSubGroupID"].ToString()).Selected = true;
+                    }
+                    if (dt.Rows[0]["ItemTypeID"].ToString() != "")
+                    {
+                        ddlStoreType.Items.FindByValue(dt.Rows[0]["ItemTypeID"].ToString()).Selected = true;
+                    }                    
                     if (dt.Rows[0]["VATId"] != DBNull.Value && !string.IsNullOrEmpty(dt.Rows[0]["VATId"].ToString()))
                     {
                         ddlVAT.Items.FindByValue(dt.Rows[0]["VATId"].ToString()).Selected = true;
@@ -206,9 +215,15 @@ namespace LIMS
                     txtStock.Text = dt.Rows[0]["StockQuantity"] != DBNull.Value ? dt.Rows[0]["StockQuantity"].ToString() : string.Empty;
                     txtMinStock.Text = dt.Rows[0]["Minstock"] != DBNull.Value ? dt.Rows[0]["Minstock"].ToString() : string.Empty;
                     txtMaxStock.Text = dt.Rows[0]["MaxStock"] != DBNull.Value ? dt.Rows[0]["MaxStock"].ToString() : string.Empty;
-
-                    ddlUnit.Items.FindByValue(dt.Rows[0]["UOMID"].ToString()).Selected = true;
-                    ddlCOA.Items.FindByValue(dt.Rows[0]["AccountCode"].ToString()).Selected = true;
+                    if (dt.Rows[0]["UOMID"].ToString() != "") 
+                    {
+                        ddlUnit.Items.FindByValue(dt.Rows[0]["UOMID"].ToString()).Selected = true;
+                    }
+                    
+                    if(dt.Rows[0]["AccountCode"].ToString() != ""){
+                        ddlCOA.Items.FindByValue(dt.Rows[0]["AccountCode"].ToString()).Selected = true;
+                    }
+                    
 
                     txtHSN.Text = dt.Rows[0]["HSNCode"] != DBNull.Value ? dt.Rows[0]["HSNCode"].ToString() : string.Empty;
                     txtLeadTime.Text = dt.Rows[0]["LeadTime"] != DBNull.Value ? dt.Rows[0]["LeadTime"].ToString() : string.Empty;

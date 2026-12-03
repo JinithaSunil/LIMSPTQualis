@@ -203,6 +203,13 @@ namespace LIMS
                 {
                     _ap.Counter = dtLast.Rows.Count + 1;
                 }
+                if (radPaymentMode.SelectedItem.ToString() == "BANK")
+                { _ap.Number = "PQI-BK/" + ddlCrAccount.SelectedItem.ToString(); hdPaymentMode.Value = "Bank"; }
+                else if (radPaymentMode.SelectedItem.ToString() == "CASH")
+                { _ap.Number = "PQI-CASH-BK"; hdPaymentMode.Value = "Cash"; }
+                else if (radPaymentMode.SelectedItem.ToString() == "CHEQUE")
+                { _ap.Number = "PQI-CHQ-BK"; hdPaymentMode.Value = "Cheque"; }
+
                 _ap.Number = _ap.Counter.ToString("D4") + "-" + _ap.PaymentDate.ToString("MM") + "-" + _ap.Year + "/" + _ap.Number;
 
                 DataTable dt = new DataTable();
@@ -289,10 +296,10 @@ namespace LIMS
                 DataTable dtBank = _gl.GetBankAndCashAccounts(hdCOAAccountIDCr.Value);
                 if (dtBank != null)
                 {
-                    if (dtBank.Rows[0]["AccountType"].ToString() == "Bank")
+                    //if (dtBank.Rows[0]["AccountType"].ToString() == "Bank")
+                    if(radPaymentMode.SelectedItem.ToString()=="Bank")
                     {
-                        hdPaymentMode.Value = "Bank";
-                        _ap.Number = "PQI-BK/" + ddlCrAccount.SelectedItem.ToString();
+                        hdPaymentMode.Value = "Bank";                        
                         _bk.BankAccountId = hdAccountID.Value;// ddlAccount.SelectedValue;
                         _bk.StatementDate = Convert.ToDateTime(txtDate.Text);
 
@@ -323,9 +330,7 @@ namespace LIMS
                         DataTable bankRecon = _bk.BankReconciliation();
                         bankRecon.Rows.Add(StatementID, JournalID, Convert.ToDateTime(txtDate.Text), Session["EmployeeName"].ToString(), txtReference.Text);
                         _bk.AddBankReconciliation(bankRecon);
-
-                    }
-                    else { _ap.Number = "PQI-CASH-BK"; hdPaymentMode.Value = "Cash"; }
+                    }                   
                 }
 
               

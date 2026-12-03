@@ -297,6 +297,7 @@ namespace LIMS
                     _ar.VoucherID = VoucherID;
                     _ar.UpdateVoucherID(_ar); // Update VoucherID in Receipts
 
+
                     log = new GLModule.AccountActivityLog();
                     log.UserId = Convert.ToInt32(Session["UserID"].ToString());
                     log.UserName = Session["UserName"].ToString();
@@ -307,7 +308,6 @@ namespace LIMS
                     log.AccountId = ddlCOA.SelectedItem.ToString();
                     log.Amount = Convert.ToDecimal(dtReceipt.Rows[0]["ReceiptAmount"].ToString());
                     _gl.LogAccountActivity(log);
-
 
                     if (radPaymentMode.SelectedItem.ToString() == "CHEQUE")
                     {

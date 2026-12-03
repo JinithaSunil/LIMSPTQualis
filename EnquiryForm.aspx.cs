@@ -1562,25 +1562,54 @@ namespace LIMS
             TextBox txtDiscount = (TextBox)row.FindControl("txtDiscount");
 
             int currencyId = 0;
+
             if (!string.IsNullOrEmpty(ddlQuoteCurrency.SelectedValue))
                 currencyId = int.Parse(ddlQuoteCurrency.SelectedValue);
 
-            if (string.IsNullOrEmpty(txtRate.Text) || string.IsNullOrEmpty(lblOrderedQty.Text))
+            if (string.IsNullOrEmpty(txtRate.Text) ||
+                string.IsNullOrEmpty(lblOrderedQty.Text))
             {
                 txtRate.BorderColor = Color.Red;
                 lblTotalAmount.Text = "0.00";
             }
             else
             {
-                if (decimal.TryParse(lblOrderedQty.Text, out decimal OrderedQty))
+                if (decimal.TryParse(lblOrderedQty.Text, out decimal orderedQty))
                 {
-                    decimal Rate = _cm.ConvertCurrencyStringToDecimal(txtRate.Text);
+                    decimal rate = _cm.ConvertCurrencyStringToDecimal(txtRate.Text);
+
+                    // Preserve discount decimal value
+                    decimal discount = 0;
+
+                    if (!string.IsNullOrWhiteSpace(txtDiscount.Text))
+                    {
+                        decimal.TryParse(
+                            txtDiscount.Text,
+                            NumberStyles.Any,
+                            CultureInfo.InvariantCulture,
+                            out discount
+                        );
+                    }
+
                     txtRate.BorderColor = Color.Empty;
 
-                    // Format for display based on selected currency
-                    txtRate.Text = FormatCurrency(Rate, currencyId);
+                    txtRate.Text = FormatCurrency(rate, currencyId);
 
-                    CalculateRowTotal(row, OrderedQty, Rate, txtDiscount, lblTotalAmount, currencyId);
+                    // Restore discount without removing decimals
+                    txtDiscount.Text = discount.ToString(
+                        "0.##",
+                        CultureInfo.InvariantCulture
+                    );
+
+                    CalculateRowTotal(
+                        row,
+                        orderedQty,
+                        rate,
+                        txtDiscount,
+                        lblTotalAmount,
+                        currencyId
+                    );
+
                     UpdateTotals();
                 }
                 else
@@ -1589,9 +1618,20 @@ namespace LIMS
                     lblTotalAmount.Text = "0.00";
                 }
             }
+
             string currencySymbol = GetCurrencySymbolById(currencyId);
-            string script = $"simpleCurrencyProtect('{txtRate.ClientID}', '{currencySymbol}');";
-            ScriptManager.RegisterStartupScript(this, this.GetType(), $"protect_{txtRate.ClientID}", script, true);
+
+            string script =
+                $"simpleCurrencyProtect('{txtRate.ClientID}', '{currencySymbol}');";
+
+            ScriptManager.RegisterStartupScript(
+                this,
+                this.GetType(),
+                $"protect_{txtRate.ClientID}",
+                script,
+                true
+            );
+
             txtRate.Style["border"] = "none";
             txtRate.Style["border-bottom"] = "1px solid #ced4da";
         }
@@ -1599,44 +1639,73 @@ namespace LIMS
         {
             TextBox txtDiscount = sender as TextBox;
             GridViewRow row = (GridViewRow)txtDiscount.NamingContainer;
+
             TextBox txtRate = (TextBox)row.FindControl("txtRate");
             Label lblOrderedQty = (Label)row.FindControl("lblOrderedQty");
             Label lblTotalAmount = (Label)row.FindControl("lblTotalAmount");
 
             int currencyId = 0;
+
             if (!string.IsNullOrEmpty(ddlQuoteCurrency.SelectedValue))
                 currencyId = int.Parse(ddlQuoteCurrency.SelectedValue);
 
-            if (!string.IsNullOrEmpty(txtRate.Text) && !string.IsNullOrEmpty(lblOrderedQty.Text))
+            if (!string.IsNullOrEmpty(txtRate.Text) &&
+                !string.IsNullOrEmpty(lblOrderedQty.Text))
             {
-                if (decimal.TryParse(lblOrderedQty.Text, out decimal OrderedQty))
+                if (decimal.TryParse(lblOrderedQty.Text, out decimal orderedQty))
                 {
-                    decimal Rate = _cm.ConvertCurrencyStringToDecimal(txtRate.Text);
+                    decimal rate = _cm.ConvertCurrencyStringToDecimal(txtRate.Text);
 
-                    if (!txtDiscount.Text.Trim().EndsWith("%"))
+                    string discountText = txtDiscount.Text.Trim();
+
+                    if (!discountText.EndsWith("%"))
                     {
-                        decimal discountValue = _cm.ConvertCurrencyStringToDecimal(txtDiscount.Text);
-
-                        if (discountValue <= 100)
+                        // Preserve decimal discount
+                        if (decimal.TryParse(
+                            discountText,
+                            NumberStyles.Any,
+                            CultureInfo.InvariantCulture,
+                            out decimal discountValue))
                         {
-
-                            txtDiscount.Text = FormatDiscount(discountValue, currencyId);
-                        }
-                        else
-                        {
-                            txtDiscount.Text = currencyId > 0 ? FormatCurrency(discountValue, currencyId) : FormatCurrency(discountValue);
+                            if (discountValue <= 100)
+                            {
+                                txtDiscount.Text = discountValue.ToString(
+                                    "0.##",
+                                    CultureInfo.InvariantCulture);
+                            }
+                            else
+                            {
+                                txtDiscount.Text = FormatCurrency(discountValue, currencyId);
+                            }
                         }
                     }
 
-                    CalculateRowTotal(row, OrderedQty, Rate, txtDiscount, lblTotalAmount, currencyId);
+                    CalculateRowTotal(
+                        row,
+                        orderedQty,
+                        rate,
+                        txtDiscount,
+                        lblTotalAmount,
+                        currencyId
+                    );
+
                     UpdateTotals();
                 }
             }
-            // RE-APPLY THE JAVASCRIPT PROTECTION FOR RATE TEXTBOX
-            string currencySymbol = GetCurrencySymbolById(currencyId);
-            string script = $"simpleCurrencyProtect('{txtRate.ClientID}', '{currencySymbol}');";
-            ScriptManager.RegisterStartupScript(this, this.GetType(), $"protect_{txtRate.ClientID}", script, true);
 
+            // Reapply JavaScript protection for rate
+            string currencySymbol = GetCurrencySymbolById(currencyId);
+
+            string script =
+                $"simpleCurrencyProtect('{txtRate.ClientID}', '{currencySymbol}');";
+
+            ScriptManager.RegisterStartupScript(
+                this,
+                this.GetType(),
+                $"protect_{txtRate.ClientID}",
+                script,
+                true
+            );
 
             txtDiscount.Style["border"] = "none";
             txtDiscount.Style["border-bottom"] = "1px solid #ced4da";

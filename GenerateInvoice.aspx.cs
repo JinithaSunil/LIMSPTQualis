@@ -99,9 +99,9 @@ namespace LIMS
                         CurrencyName = dtQM.Rows[0]["CurrencyName"].ToString();
                         CurrencyCode = dtQM.Rows[0]["CurrencyCode"].ToString();
                         Remarks = dtQM.Rows[0]["Remarks"].ToString();
-                        if (dtQM.Rows[0]["Discount"].ToString() != "")
+                        if (dtQM.Rows[0]["Discount1"].ToString() != "")
                         {
-                            Discount = Convert.ToDecimal(dtQM.Rows[0]["Discount"].ToString());
+                            Discount = Convert.ToDecimal(dtQM.Rows[0]["Discount1"].ToString());
                         }
                         if (dtQM.Rows[0]["DownPayment"].ToString() != "")
                         {

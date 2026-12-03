@@ -280,7 +280,9 @@ namespace LIMS
                                     ItemSpecification = currentRow["ItemSpecification"].ToString();
                                     ItemCode = currentRow["ItemCode"].ToString();
                                     UOM = currentRow["UOMName"].ToString();
-                                    OrderedQty = Convert.ToInt32(currentRow["Quantity"]).ToString();
+                                    decimal qty = Convert.ToDecimal(currentRow["Quantity"]);
+                                    OrderedQty = qty == 0 ? "" : qty.ToString("0.##");
+
                                     QuotationNumber = currentRow["QuotationNumber"].ToString();
                                     DiscountAmt = currentRow["Discount"].ToString();
                                     TotalAfterDiscount = currentRow["TotalAfterDiscount"].ToString();

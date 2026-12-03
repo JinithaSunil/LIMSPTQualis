@@ -1,4 +1,5 @@
-﻿using System;
+﻿using LIMS.DAL;
+using System;
 using System.Collections.Generic;
 using System.Configuration;
 using System.Data;
@@ -18,36 +19,48 @@ namespace LIMS
         string time = DateTime.Now.ToString("h:mm:ss tt");
         string CreateDateTime = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
         string UpdateDateTime = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
-
+        DAL.CM _cm = new DAL.CM();
         string constr = ConfigurationManager.ConnectionStrings["CM"].ConnectionString;
         //DataAccessLayer dal = new DataAccessLayer();
 
+        public decimal TimeDifference { get; private set; }
+
         protected void Page_Load(object sender, EventArgs e)
         {
-            Response.Cache.SetCacheability(HttpCacheability.NoCache);
-            Response.Cache.SetExpires(DateTime.Now.AddDays(-1));
-            Response.Cache.SetNoStore();
-            string pageName = System.IO.Path.GetFileName(Request.Url.AbsolutePath);
+            System.Diagnostics.Debug.WriteLine("===== MASTER PAGE START =====");
 
-            // Skip session check for VendorNew.aspx
-            if (pageName.Equals("VendorNew.aspx", StringComparison.OrdinalIgnoreCase))
-            {
-                return;
-            }
+            System.Diagnostics.Debug.WriteLine(
+                "Session ID: " + Session.SessionID);
+
+            System.Diagnostics.Debug.WriteLine(
+                "Email: " + Convert.ToString(Session["Email"]));
+
+            System.Diagnostics.Debug.WriteLine(
+                "UserID: " + Convert.ToString(Session["UserID"]));
+
+            System.Diagnostics.Debug.WriteLine(
+                "OrganizationID: " + Convert.ToString(Session["OrganizationID"]));
+
+            System.Diagnostics.Debug.WriteLine(
+                "Session Keys: " + Session.Count);
+
+
             try
             {
-                if (Session["Email"] == null)
+                if (Session["UserID"] == null)
                 {
                     Response.Redirect("Login.aspx");
-                    //Page.ClientScript.RegisterStartupScript(this.GetType(), "Scripts", "<script> alert('Session Timeout'); setTimeout(function() { window.location = 'Login.aspx'; }, 100); </script>");
+                    Context.ApplicationInstance.CompleteRequest();
                 }
                 else
                 {
                     if (!IsPostBack)
                     {
+                        int userID =Convert.ToInt32(Session["UserID"]);
                         string str1 = @"SELECT * FROM Employees e
                                         INNER JOIN Users u ON u.employeeID = e.ID
-                                        Where u.UserID ='" + Session["UserID"] + "' ";
+                                        Where u.UserID ='" + userID + "' ";
+
                         SqlDataAdapter sda = new SqlDataAdapter(str1, con);
                         con.Open();
                         DataTable dt = new DataTable();
@@ -64,14 +77,44 @@ namespace LIMS
                                 Response.Redirect("Login.aspx");
                             }
 
-                         
+                            if (cem == fem)
+                            {
+                                if (Session["RoleID"] == null)
+                                {
+                                    Response.Redirect("Login.aspx");
+                                    Page.ClientScript.RegisterStartupScript(this.GetType(), "Scripts", "<script> alert('Role Not Getting'); setTimeout(function() { window.location = 'Login.aspx'; }, 100); </script>");
+                                }
+                                else
+                                {
+                                   
+                                }
+                            }
                         }
                         con.Close();
 
+                        if (Session["TimeDifference"] == null)
+                        {
+                            int organizationID = Convert.ToInt32(
+                                Session["OrganizationID"]);
 
+                            TimeDifference = _cm.GetTimeDifference(organizationID);
+
+                            Session["TimeDifference"] = TimeDifference;
+                        }
+                        else
+                        {
+                            TimeDifference = Convert.ToDecimal(
+                                Session["TimeDifference"]);
+                        }
+                        CM.TimeDifference = Convert.ToDecimal(Session["TimeDifference"]);
+
+                        Response.Cache.SetCacheability(HttpCacheability.NoCache);
+                        Response.Cache.SetExpires(DateTime.Now.AddDays(-1));
+                        Response.Cache.SetNoStore();
 
                     }
                 }
+                base.OnInit(e);
             }
             catch (Exception ex)
             {
@@ -81,6 +124,13 @@ namespace LIMS
                 }
             }
         }
+
+        private void RedirectToLogin()
+        {
+            Response.Redirect("Login.aspx", false);
+            Context.ApplicationInstance.CompleteRequest();
+        }
+
 
         public List<Models.MenuItem> FetchMenuItemsFromDatabase(string roleId)
         {
@@ -205,8 +255,12 @@ namespace LIMS
 
             return false;
         }
-
-        
+        public decimal GetTimeDifference()
+        {
+            return Session["TimeDifference"] != null
+                ? Convert.ToDecimal(Session["TimeDifference"])
+                : 0;
+        }
 
     }
 

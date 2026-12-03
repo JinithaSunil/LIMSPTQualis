@@ -202,6 +202,7 @@ namespace LIMS
                 switch (DepartmentID)
                 {
                     case "2":
+                    case "5":
                         DepartmentID = DepartmentID + ",4";
                         break;
                     case "4":

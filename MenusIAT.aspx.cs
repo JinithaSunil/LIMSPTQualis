@@ -109,7 +109,7 @@ namespace LIMS
                 Remark = "Form Floats to Allocated inspectors, but who fills it ? or this form is to to be shown to single inspector ?",
                 Links = new List<StepLink>
                 {
-                    new StepLink { Text = "Inspection Plan", Url = "~/InspectionPlan.aspx" }
+                    new StepLink { Text = "Inspection Plan", Url = "~/InspectionPlan.aspx?ID=" }
                 }
             });
 

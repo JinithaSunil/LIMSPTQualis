@@ -309,7 +309,7 @@
                                     <asp:TemplateField HeaderText="Enquiry Qty" HeaderStyle-Width="5%">
                                         <ItemTemplate>
                                             <asp:TextBox ID="txtEnquiryQty" runat="server" Width="50px" MaxLength="4"
-                                                Text='<%# Eval("PRQty") %>' />
+                                                Text='<%# Eval("PRQty") %>' Enabled="false" />
                                             <ajaxToolkit:FilteredTextBoxExtender ID="FilteredTextBoxExtender27" runat="server"
                                                 FilterType="Numbers, Custom" ValidChars="." TargetControlID="txtEnquiryQty" />
                                         </ItemTemplate>

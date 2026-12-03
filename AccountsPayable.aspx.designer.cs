@@ -42,6 +42,15 @@ namespace LIMS
         protected global::System.Web.UI.WebControls.DropDownList ddlVendors;
 
         /// <summary>
+        /// hdVAT control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.HiddenField hdVAT;
+
+        /// <summary>
         /// ddlPO control.
         /// </summary>
         /// <remarks>
@@ -49,6 +58,15 @@ namespace LIMS
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::System.Web.UI.WebControls.DropDownList ddlPO;
+
+        /// <summary>
+        /// btnViewPO control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.LinkButton btnViewPO;
 
         /// <summary>
         /// txtAmount control.
@@ -94,6 +112,15 @@ namespace LIMS
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::System.Web.UI.WebControls.HiddenField hdGRNID;
+
+        /// <summary>
+        /// btnViewGRN control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.LinkButton btnViewGRN;
 
         /// <summary>
         /// btnAdd control.

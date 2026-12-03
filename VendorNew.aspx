@@ -11,6 +11,18 @@
     <link href="css/style.css" rel="stylesheet">
 
     <style type="text/css">
+                .aspNetTreeView input[type="checkbox"] {
+    display: inline-block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    position: static !important;
+    width: 15px !important;
+    height: 15px !important;
+    margin-right: 6px !important;
+    appearance: auto !important;
+    -webkit-appearance: checkbox !important;
+    cursor: pointer;
+}
         .ContentPlaceHolderBody_tvTables_0 {
             margin-left: 15px;
         }
@@ -328,7 +340,7 @@
                                                                 <table style="width: 100%">
                                                                     <tr>
                                                                         <td>
-                                                                            <asp:TreeView ID="tvTables" runat="server" ForeColor="#767676" Font-Size="14px" ShowCheckBoxes="All" OnClick="OnTreeClick(event)">
+                                                                            <asp:TreeView ID="tvTables" runat="server" ForeColor="#767676" Font-Size="14px" CssClass="aspNetTreeView" ShowCheckBoxes="All" OnClick="OnTreeClick(event)">
                                                                             </asp:TreeView>
                                                                         </td>
                                                                         <td>

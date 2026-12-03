@@ -9,6 +9,18 @@
         });
     </script>
     <style>
+        .aspNetTreeView input[type="checkbox"] {
+    display: inline-block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    position: static !important;
+    width: 15px !important;
+    height: 15px !important;
+    margin-right: 6px !important;
+    appearance: auto !important;
+    -webkit-appearance: checkbox !important;
+    cursor: pointer;
+}
         .profile-field {
             display: flex;
             align-items: center;
@@ -51,9 +63,9 @@
             padding: 0 !important;
         }
 
-        /* Reduce space between expand icon and checkbox */
+        /* Reduce space between expand icon and      */
         .aspNetTreeView input[type="checkbox"] {
-            margin-left: -11px !important;
+            margin-left: 11px !important;
             margin-right: 4px !important;
             vertical-align: middle;
         }

@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8" />
+    <title>Corrective Action Request - {{Klien}}</title>
+    <style>
+        @page {
+            size: A4 landscape;
+            margin: 9mm 12mm 14mm 12mm;
+            @bottom-center {
+                content: "No Dok : TSQ-LSM-FM-01.12   |   Revisi : 01   |   Tgl Efektif : 4 Februari 2026   |   Hal : Page " counter(page) " of " counter(pages);
+                font-family: "Book Antiqua", Palatino, Georgia, serif;
+                font-size: 9pt;
+                color: #555;
+                border: 1px solid #888;
+                padding: 1px 8px;
+            }
+        }
+        * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+        body {
+            margin: 0;
+            background: #e5e5e5;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 12pt;
+            color: #000;
+        }        .toolbar { text-align: center; padding: 10px; }
+        .toolbar button { padding: 6px 18px; font-size: 14px; cursor: pointer; }
+        .sheet { width: 273mm; margin: 0 auto 20px; background: #fff; padding: 9mm 12mm; box-sizing: content-box; }
+
+        table.wrap { width: 100%; border-collapse: collapse; }
+        table.wrap > thead > tr > td, table.wrap > tbody > tr > td { padding: 0; border: 0; }
+
+        .head { position: relative; border: 1px solid #000; padding: 4mm 3mm; margin-bottom: 5mm; min-height: 9mm; }
+        .head .t { font-weight: bold; font-size: 17pt; color: #666; }
+        .head .logo { position: absolute; right: 6mm; top: 50%; margin-top: -8mm; width: 17mm; }
+
+        table.kv { border-collapse: collapse; margin: 0 0 6mm 4mm; }
+        table.kv td { padding: 0 2px; vertical-align: top; }
+        table.kv td:first-child { width: 32mm; }
+        table.kv td:nth-child(2) { width: 6mm; }
+
+        table.tm { width: 100%; border-collapse: collapse; margin-bottom: 6mm; }
+        table.tm td { border: 1px solid #000; padding: 0 5px; vertical-align: top; }
+        table.tm td.c { text-align: center; }
+        table.tm .sm { font-size: 8pt; }
+
+        h4 { margin: 0 0 2mm 2mm; font-size: 11pt; }
+        h4 small { font-size: 8pt; font-weight: normal; }
+
+        table.car { width: 100%; border-collapse: collapse; margin-bottom: 7mm; }
+        table.car th, table.car td { border: 1px solid #000; padding: 1px 5px; vertical-align: top; }
+        table.car th { font-weight: normal; text-align: center; }
+        table.car td.c { text-align: center; }
+        table.car td { height: 28mm; }
+        table.car.obs td { height: 6mm; }
+        table.car tr { page-break-inside: avoid; break-inside: avoid; }
+        table.car thead { display: table-header-group; }
+        .u { display: flex; flex-direction: column; justify-content: space-between; min-height: 27mm; }
+        .u .k { margin-top: 6mm; }
+        table.obs th { font-weight: bold; }
+
+        .screen-foot { text-align: center; font-size: 9pt; color: #555; margin-top: 8mm; }
+        .screen-foot span { border: 1px solid #888; padding: 1px 8px; }
+
+        @media print {
+            body { background: #fff; }
+            .toolbar, .screen-foot { display: none; }
+            .sheet { width: auto; margin: 0; padding: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="toolbar">
+        <button type="button" onclick="window.print();">Print / Save as PDF</button>
+    </div>
+
+    <div class="sheet">
+        <table class="wrap">
+            <thead>
+                <tr><td>
+                    <div class="head">
+                        <div class="t">Corrective Action Request</div>
+                        <img class="logo"  src="assets/img/logo.png" alt="Qualis" />
+                    </div>
+                </td></tr>
+            </thead>
+            <tbody>
+                <tr><td>
+
+                    <table class="kv">
+                        <tr><td>Nama Klien</td><td>:</td><td>{{Klien}}</td></tr>
+                        <tr><td>Kriteria Audit</td><td>:</td><td>{{Kriteria}}</td></tr>
+                        <tr><td>Tipe Audit</td><td>:</td><td>{{TipeAudit}}</td></tr>
+                        <tr><td>Ruang Lingkup</td><td>:</td><td>{{Lingkup}}</td></tr>
+                        <tr><td>Tanggal Audit</td><td>:</td><td>{{TanggalAudit}}</td></tr>
+                        <tr><td>Lokasi</td><td>:</td><td>{{Lokasi}}</td></tr>
+                    </table>
+
+                    <table class="tm">
+                        <tr>
+                            <td colspan="2">Tim Audit :<br /><span class="sm">Sebutkan nama dan tugas personel dalam tim (lead auditor, auditor atau tenaga ahli)</span></td>
+                            <td class="c" style="width:35%">Jumlah Ketidaksesuaian</td>
+                        </tr>
+                        {{TeamRows}}
+                    </table>
+
+                    <h4>A.&nbsp; Uraikan temuan ketidaksesuaian selama proses audit <small>(major/minor)*</small></h4>
+                    <table class="car">
+                        <thead>
+                            <tr>
+                                <th style="width:4%">No</th>
+                                <th style="width:26%">Uraian Ketidaksesuaian</th>
+                                <th style="width:17%">Akar Penyebab</th>
+                                <th style="width:17%">Koreksi</th>
+                                <th style="width:19%">Tindakan Korektif</th>
+                                <th style="width:17%">Hasil dan Tanggal Verifikasi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {{ItemRows}}
+                        </tbody>
+                    </table>
+
+                    <h4>B.&nbsp; Uraikan temuan Observasi</h4>
+                    <table class="car obs">
+                        <thead>
+                            <tr>
+                                <th style="width:4%">No</th>
+                                <th style="width:48%">Uraian Temuan</th>
+                                <th>Rencana Perbaikan</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {{ObsRows}}
+                        </tbody>
+                    </table>
+
+                </td></tr>
+            </tbody>
+        </table>
+
+        <div class="screen-foot"><span>No Dok : TSQ-LSM-FM-01.12 &nbsp;|&nbsp; Revisi : 01 &nbsp;|&nbsp; Tgl Efektif : 4 Februari 2026</span></div>
+    </div>
+
+</body>
+</html>

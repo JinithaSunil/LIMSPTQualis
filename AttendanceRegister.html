@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8" />
+    <title>Daftar Hadir Audit - {{PlanNo}}</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 14mm 14mm 16mm 14mm;
+            @bottom-center {
+                content: "No Dok : TSQ-LSM-FM-01.06  |  Revisi : 01  |  Tgl Efektif : 26 Januari 2024  |  Hal : Page " counter(page) " of " counter(pages);
+                font-family: "Book Antiqua", Palatino, Georgia, serif;
+                font-size: 10pt;
+                border: 1px solid #000;
+                padding: 1px 8px;
+            }
+        }
+
+        * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+        body {
+            margin: 0;
+            background: #e5e5e5;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 12pt;
+            color: #000;
+        }
+
+        .toolbar { text-align: center; padding: 10px; }
+        .toolbar button { padding: 6px 18px; font-size: 14px; cursor: pointer; }
+
+        .sheet { width: 182mm; margin: 0 auto 20px; background: #fff; padding: 14mm; box-sizing: content-box; }
+
+        .head { position: relative; border: 1px solid #000; text-align: center; padding: 9mm 0 8mm; margin-bottom: 8mm; }
+        .head .t { font-weight: bold; font-size: 16pt; line-height: 1.5; }
+        .head .logo { position: absolute; right: 5mm; top: 50%; margin-top: -9mm; width: 20mm; }
+
+        table.info { border-collapse: collapse; margin: 0 0 6mm 8mm; }
+        table.info td { padding: 2px 0; vertical-align: top; }
+        table.info td:first-child { width: 36mm; }
+        table.info td:nth-child(2) { width: 6mm; }
+
+        table.att { width: 100%; border-collapse: collapse; }
+        table.att th, table.att td { border: 1px solid #000; padding: 1px 6px; }
+        table.att th { font-weight: bold; text-align: center; font-size: 11pt; }
+        table.att td.no { text-align: center; width: 10mm; }
+        table.att td.sg { width: 33mm; }
+        table.att tbody tr { height: 11mm; page-break-inside: avoid; break-inside: avoid; }
+        table.att thead { display: table-header-group; }
+
+        .screen-foot { text-align: center; font-size: 10pt; margin-top: 8mm; }
+        .screen-foot span { border: 1px solid #000; padding: 1px 8px; }
+
+        @media print {
+            body { background: #fff; }
+            .toolbar, .screen-foot { display: none; }
+            .sheet { width: auto; margin: 0; padding: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="toolbar">
+        <button type="button" onclick="window.print();">Print / Save as PDF</button>
+    </div>
+
+    <div class="sheet">
+
+        <div class="head">
+            <div class="t">FORM<br />DAFTAR HADIR AUDIT</div>
+            <img class="logo" src="assets/img/logo.png" alt="Qualis" />
+        </div>
+
+        <table class="info">
+            <tr><td>Klien</td><td>:</td><td>{{Klien}}</td></tr>
+            <tr><td>Tipe Audit</td><td>:</td><td>{{TipeAudit}}</td></tr>
+            <tr><td>Standar Acuan</td><td>:</td><td>{{StandarAcuan}}</td></tr>
+            <tr><td>Tanggal</td><td>:</td><td>{{Tanggal}}</td></tr>
+            <tr><td>Waktu</td><td>:</td><td>{{Waktu}}</td></tr>
+        </table>
+
+        <table class="att">
+            <thead>
+                <tr>
+                    <th rowspan="2">No</th>
+                    <th rowspan="2">NAMA</th>
+                    <th rowspan="2">DEPARTEMEN/PERUSAHAAN</th>
+                    <th colspan="2">Tanda Tangan</th>
+                </tr>
+                <tr><th>Opening</th><th>Closing</th></tr>
+            </thead>
+            <tbody>
+                {{AttendeeRows}}
+            </tbody>
+        </table>
+
+        <div class="screen-foot"><span>No Dok : TSQ-LSM-FM-01.06 &nbsp;|&nbsp; Revisi : 01 &nbsp;|&nbsp; Tgl Efektif : 26 Januari 2024</span></div>
+    </div>
+
+</body>
+</html>

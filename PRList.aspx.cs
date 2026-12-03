@@ -33,8 +33,9 @@ namespace LIMS
                     currentDepartment = ViewState["CurrentDepartment"].ToString();
 
                     if (Session["RoleID"] != null)
-                    {                        
-                        BindPR();
+                    {
+                        BindPendingPR();
+                        //BindPR();
                     }
 
                 }
@@ -49,6 +50,22 @@ namespace LIMS
                 // Retrieve department from ViewState on postback
                 currentDepartment = ViewState["CurrentDepartment"]?.ToString() ?? string.Empty;
             }
+        }
+
+        protected void BindPendingPR()
+        {
+            int EmployeeID = 0;
+            if (Session["EmployeeID"] != null)
+            {
+                EmployeeID= Convert.ToInt32(Session["EmployeeID"]);
+                DataTable dt = _cm.GetPendingPRApproval(EmployeeID);
+                if (dt.Rows.Count > 0)
+                {
+                    gvRequests.DataSource = dt;
+                    gvRequests.DataBind();
+                    gvRequests.Visible = true;
+                }
+            }            
         }
         protected void BindPR()        
         {
@@ -121,7 +138,7 @@ namespace LIMS
                         where pr.PRID in(
                         select distinct pd.PRID from PRHistory ph
                         inner join PurchaseRequisitionDetails pd on ph.PurchaseRequisitionDetailsID = pd.PurchaseRequisitionID
-                        where ph.employeeid=@EmployeeID and RoleID=@RoleID)";
+                        where ph.employeeid=@EmployeeID and RoleID=@RoleID)  order by RequestDate desc";
 
                 try
                 {
@@ -137,7 +154,7 @@ namespace LIMS
                                 sda.Fill(dt);
                                 gvCompleted.DataSource = dt;
                                 gvCompleted.DataBind();
-                                ViewState["dirState"] = dt;
+                                ViewState["dirState"] = dt; 
                                 ViewState["sortdr"] = "Asc";
                             }
                         }

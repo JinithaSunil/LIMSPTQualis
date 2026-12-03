@@ -466,5 +466,32 @@ namespace LIMS
                 }
             }
         }
+
+
+        protected void GridView1_RowDataBound(object sender, GridViewRowEventArgs e)
+        {
+            if (e.Row.RowType == DataControlRowType.DataRow)
+            {
+                DataRowView drv = (DataRowView)e.Row.DataItem;
+
+                decimal orderQty = Convert.ToDecimal(drv["Quantity"]);
+                decimal prevReceivedQty = Convert.ToDecimal(drv["POReceivedQty"]);
+
+                if (prevReceivedQty >= orderQty)
+                {
+                    // Disable the automatically generated Edit button
+                    LinkButton btnEdit = e.Row.Cells[0].Controls
+                        .OfType<LinkButton>()
+                        .FirstOrDefault();
+
+                    if (btnEdit != null)
+                    {
+                        btnEdit.Enabled = false;
+                        btnEdit.ForeColor = System.Drawing.Color.Gray;
+                        btnEdit.ToolTip = "Ordered quantity already fully received.";
+                    }
+                }
+            }
+        }
     }
 }

@@ -1,14 +1,15 @@
-﻿using System;
+﻿using DocumentFormat.OpenXml.Math;
+using LIMS.DAL;
+using System;
 using System.Collections.Generic;
 using System.Configuration;
 using System.Data;
 using System.Data.SqlClient;
+using System.IO;
+using System.Linq;
 using System.Web.UI;
 using System.Web.UI.WebControls;
 using Excel = Microsoft.Office.Interop.Excel;
-using System.IO;
-using System.Linq;
-using DocumentFormat.OpenXml.Math;
 
 namespace LIMS
 {
@@ -397,6 +398,9 @@ namespace LIMS
                             case "Rejected":
                                 pillClass += " Rejected";
                                 break;
+                            case "Pending":
+                                pillClass += " Rejected";
+                                break;
                             case "Approved by Tier-1":
                                 pillClass += " ApprovedByHOD";
                                 break;
@@ -458,42 +462,199 @@ namespace LIMS
 
             BindGrid(sortExpression, sortDirection);
         }
-        protected void rptStatus_ItemDataBound(object sender, RepeaterItemEventArgs e)
+                
+        private DataTable GetPRApprovalLevels(int PurchaseRequisitionDetailsID)
         {
-            if (e.Item.ItemType == ListItemType.Item ||
-                e.Item.ItemType == ListItemType.AlternatingItem)
+            DataTable dt = new DataTable();
+
+            string query = @"
+              SELECT
+            pa.PRHistoryID,
+            pa.PRID,
+            pa.ApprovalLevel,
+            pa.employeeid,
+            pa.Status,pa.PRStatus,ps.Status as StatusName,
+            pa.createddate,
+            ISNULL(e.EmployeeName, '') AS ApproverName
+        FROM PRHistory pa
+        left join Employees e on e.id=pa.employeeid
+        INNER JOIN PurchaseRequisition pr ON pr.PRID = pa.PRID
+        INNER JOIN PurchaseRequisitionDetails pd ON pa.PurchaseRequisitionDetailsID = pd.PurchaseRequisitionID
+        LEFT JOIN PurchaseRequisitionStatus ps on ps.StatusID = pa.PRStatus
+        WHERE pd.PurchaseRequisitionID = @PurchaseRequisitionID
+          AND pa.ApprovalLevel <=
+              ISNULL(
+                  (
+                      SELECT MAX(pa2.ApprovalLevel)
+                      FROM PRHistory pa2
+                      WHERE pa2.PurchaseRequisitionDetailsID = @PurchaseRequisitionID
+                        AND pa2.employeeid = pr.HighestApprovalOrgTreeID 
+                        AND PRStatus not in(1)
+                  ),
+                  999
+              )
+        ORDER BY pa.ApprovalLevel";
+
+            using (SqlConnection con = new SqlConnection(
+                ConfigurationManager.ConnectionStrings["CM"].ConnectionString))
+            using (SqlCommand cmd = new SqlCommand(query, con))
+            using (SqlDataAdapter da = new SqlDataAdapter(cmd))
             {
-                DataRowView drv = (DataRowView)e.Item.DataItem;
+                cmd.Parameters.AddWithValue("@PurchaseRequisitionID", PurchaseRequisitionDetailsID);
 
-                SetApprovalStatus(
-                    (Label)e.Item.FindControl("lblDeptStatus"),
-                    drv["DeptStatus"] == DBNull.Value ? "-" : drv["DeptStatus"].ToString());
+                da.Fill(dt);
+            }
 
-                SetApprovalStatus(
-                    (Label)e.Item.FindControl("lblITHCGAStatus"),
-                    drv["ITHCGAStatus"] == DBNull.Value ? "-" : drv["ITHCGAStatus"].ToString());
+            return dt;
+        }
 
-                SetApprovalStatus(
-                    (Label)e.Item.FindControl("lblDirSalesStatus"),
-                    drv["DirSalesStatus"] == DBNull.Value ? "-" : drv["DirSalesStatus"].ToString());
 
-                SetApprovalStatus(
-                    (Label)e.Item.FindControl("lblDirectorStatus"),
-                    drv["DirectorStatus"] == DBNull.Value ? "-" : drv["DirectorStatus"].ToString());
+        protected void rptApprovalLevels_ItemDataBound(object sender, RepeaterItemEventArgs e)
+        {
+            if (e.Item.ItemType != ListItemType.Item &&
+                e.Item.ItemType != ListItemType.AlternatingItem)
+                return;
 
-                SetFlowStatus(
-                    (Label)e.Item.FindControl("lblQuote"),
-                    drv["QuoteStatus"].ToString());
+            DataRowView row = e.Item.DataItem as DataRowView;
 
-                SetFlowStatus(
-                    (Label)e.Item.FindControl("lblPO"),
-                    drv["POStatus"].ToString());
+            if (row == null)
+                return;
 
-                SetFlowStatus(
-                    (Label)e.Item.FindControl("lblGRN"),
-                    drv["GRNStatus"].ToString());
+            Label lblApprover =
+                e.Item.FindControl("lblApprover") as Label;
+
+            Label lblStatus =
+                e.Item.FindControl("lblApprovalStatus") as Label;
+
+            HiddenField hdPRStatus =
+                e.Item.FindControl("hdPRStatus") as HiddenField;
+
+            int approvalLevel = Convert.ToInt32(row["ApprovalLevel"]);
+
+            int status = row["Status"] == DBNull.Value
+                ? 0
+                : Convert.ToInt32(row["Status"]);
+
+            int approverID = row["EmployeeID"] == DBNull.Value
+                ? 0
+                : Convert.ToInt32(row["EmployeeID"]);
+
+            string approverName =
+                row["ApproverName"] == DBNull.Value
+                ? ""
+                : row["ApproverName"].ToString();
+
+            // Approver
+            if (approverID == 0)
+            {
+                if (approvalLevel == 3)
+                    lblApprover.Text = "Functional Manager";
+                else
+                    lblApprover.Text = "Not Assigned";
+            }
+            else
+            {
+                lblApprover.Text = approverName;
+            }
+
+            // Status
+            switch (status)
+            {
+                case 2:
+                    if(hdPRStatus.Value == "Approved")
+                    {
+                        lblStatus.Text = "A";
+                        lblStatus.ToolTip = "Approved";
+                        lblStatus.CssClass = "status-circle approved";
+                    }
+                    if (hdPRStatus.Value == "Rejected")
+                    {
+                        lblStatus.Text = "R";
+                        lblStatus.ToolTip = "Approved";
+                        lblStatus.CssClass = "status-circle reject";
+                    }
+                    break;
+
+                case 1:
+                    lblStatus.Text = "P";
+                    lblStatus.ToolTip = "Pending";
+                    lblStatus.CssClass = "status-circle pending";
+                    break;
+
+                case 3:
+                    lblStatus.Text = "S";
+                    lblStatus.ToolTip = "Skipped";
+                    lblStatus.CssClass = "status-circle skipped";
+                    break;
+
+                case 0:
+                default:
+                    lblStatus.Text = "-";
+                    lblStatus.ToolTip = "Not Set";
+                    lblStatus.CssClass = "status-circle not-set";
+                    break;
             }
         }
+        protected void rptStatus_ItemDataBound(object sender, RepeaterItemEventArgs e)
+        {
+            if (e.Item.ItemType != ListItemType.Item &&
+                e.Item.ItemType != ListItemType.AlternatingItem)
+                return;
+
+            DataRowView row = e.Item.DataItem as DataRowView;
+
+            if (row == null)
+                return;
+
+            int PurchaseRequisitionDetailsID = Convert.ToInt32(row["purchaserequisitionid"]);
+
+            Repeater rptApprovalLevels =
+                e.Item.FindControl("rptApprovalLevels") as Repeater;
+
+            if (rptApprovalLevels != null)
+            {
+                DataTable dtApproval = GetPRApprovalLevels(PurchaseRequisitionDetailsID);
+
+                rptApprovalLevels.DataSource = dtApproval;
+                rptApprovalLevels.DataBind();
+            }
+        }
+        //protected void rptStatus_ItemDataBound(object sender, RepeaterItemEventArgs e)
+        //{
+        //    if (e.Item.ItemType == ListItemType.Item ||
+        //        e.Item.ItemType == ListItemType.AlternatingItem)
+        //    {
+        //        DataRowView drv = (DataRowView)e.Item.DataItem;
+
+        //        SetApprovalStatus(
+        //            (Label)e.Item.FindControl("lblDeptStatus"),
+        //            drv["DeptStatus"] == DBNull.Value ? "-" : drv["DeptStatus"].ToString());
+
+        //        SetApprovalStatus(
+        //            (Label)e.Item.FindControl("lblITHCGAStatus"),
+        //            drv["ITHCGAStatus"] == DBNull.Value ? "-" : drv["ITHCGAStatus"].ToString());
+
+        //        SetApprovalStatus(
+        //            (Label)e.Item.FindControl("lblDirSalesStatus"),
+        //            drv["DirSalesStatus"] == DBNull.Value ? "-" : drv["DirSalesStatus"].ToString());
+
+        //        SetApprovalStatus(
+        //            (Label)e.Item.FindControl("lblDirectorStatus"),
+        //            drv["DirectorStatus"] == DBNull.Value ? "-" : drv["DirectorStatus"].ToString());
+
+        //        SetFlowStatus(
+        //            (Label)e.Item.FindControl("lblQuote"),
+        //            drv["QuoteStatus"].ToString());
+
+        //        SetFlowStatus(
+        //            (Label)e.Item.FindControl("lblPO"),
+        //            drv["POStatus"].ToString());
+
+        //        SetFlowStatus(
+        //            (Label)e.Item.FindControl("lblGRN"),
+        //            drv["GRNStatus"].ToString());
+        //    }
+        //}
         //protected void rptStatus_ItemDataBound(object sender, RepeaterItemEventArgs e)
         //{
         //    if (e.Item.ItemType == ListItemType.Item || e.Item.ItemType == ListItemType.AlternatingItem)

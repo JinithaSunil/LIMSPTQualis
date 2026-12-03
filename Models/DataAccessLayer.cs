@@ -4641,7 +4641,7 @@ namespace LIMS.Models
 											    gd.ReceivedQty as IT_ReceivedQty, gd.ReceivedQty as IT_AcceptedQty,0 as IT_RejectedQty,
 											    (gd.Quantity - gd.ReceivedQty) IT_BalanceQty,po.CreatedDate as PO_CreatedDateTime,
                                                 pod.Rate as IT_BasicPrice,Discount,
-                                                DiscountAmount,TotalAmount,pod.VATID,GrandTotal,TotalVAT,vds.VAT,
+                                                DiscountAmount,pod.TotalAmount,pod.VATID,GrandTotal,TotalVAT,vds.VAT,
                                                 po.additionalChargeDescription,po.additionalCharges,0 Percentage, 1 GRN_CompanyUnitId,itm.ItemID IT_Id, 
 											    gm.GRNStatus GDStatusId,itm.ItemCode GDPoItemCode,gm.InwardID GDITId
                                                 FROM TransactionMaster gm
@@ -4652,7 +4652,7 @@ namespace LIMS.Models
                                                 INNER JOIN ItemType it ON it.ItemTypeID = itm.ItemTypeID
                                                 INNER JOIN VendorDetails vds ON vds.VendorId = po.VendorID
                                                 INNER JOIN UOM um ON um.UOMId = itm.UOMID
-                                                 where po.purchaseOrderID='"+PurchaseOrderID+
+                                                 where po.purchaseOrderID='" + PurchaseOrderID+
                                           @"'  ) AS DistinctResults                                           
                                             ORDER BY CONVERT(datetime, GRN_CreatedDateTime, 120) DESC";
 

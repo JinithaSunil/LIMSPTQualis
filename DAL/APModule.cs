@@ -17,7 +17,7 @@ namespace LIMS.DAL
         DAL.CM _cm = new DAL.CM();
         private static string connStr = ConfigurationManager.ConnectionStrings["CM"].ConnectionString;
         int _VendorID; public int VendorID { get { return _VendorID; } set { _VendorID = value; } }
-        int _EmployeeID; public int EmployeeID { get { return _EmployeeID; } set { _EmployeeID=value;} }
+        int _EmployeeID; public int EmployeeID { get { return _EmployeeID; } set { _EmployeeID = value; } }
         string _VendorTaxInvoiceNumber; public string VendorTaxInvoiceNumber { get { return _VendorTaxInvoiceNumber; } set { _VendorTaxInvoiceNumber = value; } }
         string _InvoiceNumber; public string InvoiceNumber { get { return _InvoiceNumber; } set { _InvoiceNumber = value; } }
         DateTime _InvoiceDate; public DateTime InvoiceDate { get { return _InvoiceDate; } set { _InvoiceDate = value; } }
@@ -160,7 +160,7 @@ namespace LIMS.DAL
 					  where PayeeType='" + PayeeType + "' order by p.PaymentID desc"
             );
         }
-        public DataTable GetPayments(int EmployeeID,int dummy)
+        public DataTable GetPayments(int EmployeeID, int dummy)
         {
             return DbHelper.ExecuteQuery(
                 @"SELECT * from Payments p
@@ -194,6 +194,21 @@ namespace LIMS.DAL
                     inner join PaymentDetails pd on pd.PaymentId = p.PaymentId
                     inner join ChartOfAccountsDetail cd on cd.AccountCode = pd.COAAccountCode
 					where p.paymentid=" + PaymentID
+            );
+        }
+        public DataTable GetCustomerAdvance(int AdvanceID)
+        {
+            return DbHelper.ExecuteQuery(
+                @"select distinct VoucherCount,VoucherNumber,companyName as PayeeName,
+                    c.createddate as PaymentDate,pm.TotalAmount,AdvanceAmount as PaymentAmount,                    
+                    rd.COAAccountCode,r.BankAccountCode, AccountName
+					from CustomerAdvance c
+					inner join ProformaInvoiceMaster pm on pm.ProformaInvoiceID = c.ProformaInvoiceID
+                    inner join CompanyDetails cd on cd.CustomerMasterId = c.CustomerID
+                    inner join Receipts r on r.InvoiceARId = c.proformainvoiceID
+                    inner join ReceiptDetails rd on rd.ReceiptID = r.ReceiptId
+                    inner join ChartOfAccountsDetail coa on coa.AccountCode = rd.COAAccountCode
+					where c.AdvanceID=" + AdvanceID
             );
         }
         public DataTable GetPayments(int PurchaseOrderID)
@@ -230,7 +245,7 @@ namespace LIMS.DAL
                         FROM InvoiceAP
                         CROSS APPLY STRING_SPLIT(GRNID, ',')
                         WHERE GRNID IS NOT NULL) and t.GRNStatus=13 and po.VendorID=" + VendorID
-            ) ;
+            );
         }
         public int AddInvoice(DAL.APModule obj)
         {
@@ -291,7 +306,7 @@ namespace LIMS.DAL
                         new SqlParameter("@CreatedBy", obj.EmployeeID)
                     };
                     InvoiceID = Convert.ToInt32(DbHelper.ExecuteInsertWithReturn(sql, param));
-                    
+
                 }
                 catch
                 {
@@ -422,7 +437,7 @@ namespace LIMS.DAL
                         cmdDetail.Parameters.AddWithValue("@PaymentId", newId);
                         cmdDetail.Parameters.AddWithValue("@ID", d["ID"]);
                         cmdDetail.Parameters.AddWithValue("@BankAccountCode", d["BankAccountCode"].ToString());
-                        cmdDetail.Parameters.AddWithValue("@PaymentDescription", d["PaymentDescription"].ToString());                        
+                        cmdDetail.Parameters.AddWithValue("@PaymentDescription", d["PaymentDescription"].ToString());
                         cmdDetail.Parameters.AddWithValue("@COAAccountIDDr", d["COAAccountIDDr"].ToString());
                         cmdDetail.Parameters.AddWithValue("@COAAccountCode", d["COAAccountCode"].ToString());
                         cmdDetail.Parameters.AddWithValue("@COAAccountNameDr", d["COAAccountNameDr"].ToString());
@@ -579,14 +594,14 @@ namespace LIMS.DAL
         {
             return DbHelper.ExecuteQuery(@"SELECT *,dd.TotalPrice as Amount FROM PaymentRequisitionMaster dm 
                                             inner join Employees e on e.ID = dm.RequisitionBy
-                                            inner join PaymentRequisitionDetails dd on dd.PaymentRequisitionID=dm.PaymentRequisitionID "+
+                                            inner join PaymentRequisitionDetails dd on dd.PaymentRequisitionID=dm.PaymentRequisitionID " +
                                           @" where dd.PaymentRequisitionID = '" + PaymentRequisitionID + "'");
         }
         public DataTable GetRequisitionPayment(int PaymentRequisitionID)
         {
             return DbHelper.ExecuteQuery(@"select * from PaymentDetails pd
                             inner join Payments p on p.PaymentId = pd.PaymentId
-                            where pd.ID="+ PaymentRequisitionID + " and p.PayeeType='Employee'");
+                            where pd.ID=" + PaymentRequisitionID + " and p.PayeeType='Employee'");
         }
         public DataTable GetEmployeePaymentRequisition(string EmployeeID)
         {
@@ -594,7 +609,7 @@ namespace LIMS.DAL
                                             FROM PaymentRequisitionMaster dm 
                                             inner join Employees e on e.ID = dm.RequisitionBy
                                             inner join PaymentRequisitionDetails dd on dd.PaymentRequisitionID=dm.PaymentRequisitionID 
-                                            where e.ID='"+ EmployeeID + "' and TotalAmount > isnull(AmountPaid,0) and dd.StatusID=1015");
+                                            where e.ID='" + EmployeeID + "' and TotalAmount > isnull(AmountPaid,0) and dd.StatusID=1015");
         }
         public DataTable GetEmployees()
         {
@@ -662,6 +677,243 @@ namespace LIMS.DAL
             }
             catch (Exception ex)
             {
+            }
+        }
+
+        public int AddInvoiceWithGRNAllocations(
+    DAL.APModule obj,
+    DataTable dtGRN,
+    DataTable dtAllocation)
+        {
+            int invoiceID = 0;
+
+            using (SqlConnection con = new SqlConnection(connStr))
+            {
+                con.Open();
+
+                using (SqlTransaction tran = con.BeginTransaction())
+                {
+                    try
+                    {
+                        // 1. Insert InvoiceAP master
+
+                        string sql = @"
+                    INSERT INTO InvoiceAP
+                    (
+                        VendorId,
+                        VendorTaxInvoiceNumber,
+                        InvoiceNumber,
+                        InvoiceDate,
+                        DueDate,
+                        CurrencyCode,
+                        TotalAmount,
+                        TotalVAT,
+                        Status,
+                        PurchaseOrderID,
+                        AmountPaid,
+                        PIYear,
+                        PICount,
+                        PINumber,
+                        GRNID,
+                        CreatedBy
+                    )
+                    OUTPUT INSERTED.InvoiceID
+                    VALUES
+                    (
+                        @VendorId,
+                        @VendorTaxInvoiceNumber,
+                        @InvoiceNumber,
+                        @InvoiceDate,
+                        @DueDate,
+                        @CurrencyCode,
+                        @TotalAmount,
+                        @TotalVAT,
+                        @Status,
+                        @PurchaseOrderID,
+                        @AmountPaid,
+                        @PIYear,
+                        @PICount,
+                        @PINumber,
+                        @GRNID,
+                        @CreatedBy
+                    )";
+
+                        using (SqlCommand cmd = new SqlCommand(sql, con, tran))
+                        {
+                            cmd.Parameters.AddWithValue("@VendorId", obj.VendorID);
+                            cmd.Parameters.AddWithValue("@VendorTaxInvoiceNumber", obj.VendorTaxInvoiceNumber);
+                            cmd.Parameters.AddWithValue("@InvoiceNumber", obj.InvoiceNumber);
+                            cmd.Parameters.AddWithValue("@InvoiceDate", obj.InvoiceDate);
+                            cmd.Parameters.AddWithValue("@DueDate", obj.DueDate);
+                            cmd.Parameters.AddWithValue("@CurrencyCode", obj.CurrencyCode);
+                            cmd.Parameters.AddWithValue("@TotalAmount", obj.TotalAmount);
+                            cmd.Parameters.AddWithValue("@TotalVAT", obj.TotalVAT);
+                            cmd.Parameters.AddWithValue("@Status", obj.Status);
+                            cmd.Parameters.AddWithValue("@PurchaseOrderID", obj.PurchaseOrderID);
+                            cmd.Parameters.AddWithValue("@AmountPaid", obj.AmountPaid);
+                            cmd.Parameters.AddWithValue("@PIYear", obj.Year);
+                            cmd.Parameters.AddWithValue("@PICount", obj.Counter);
+                            cmd.Parameters.AddWithValue("@PINumber", obj.Number);
+                            cmd.Parameters.AddWithValue("@GRNID", obj.GRNIDs);
+                            cmd.Parameters.AddWithValue("@CreatedBy", obj.EmployeeID);
+
+                            invoiceID = Convert.ToInt32(cmd.ExecuteScalar());
+                        }
+
+                        // 2. Insert InvoiceGRNMapping
+
+                        foreach (DataRow row in dtAllocation.Rows)
+                        {
+                            int inwardID = Convert.ToInt32(row["InwardID"]);
+
+                            string mappingSQL = @"
+                        INSERT INTO InvoiceGRNMapping
+                        (
+                            InvoiceID,
+                            InwardID
+                        )
+                        VALUES
+                        (
+                            @InvoiceID,
+                            @InwardID
+                        )";
+
+                            using (SqlCommand cmd = new SqlCommand(
+                                mappingSQL, con, tran))
+                            {
+                                cmd.Parameters.AddWithValue("@InvoiceID", invoiceID);
+                                cmd.Parameters.AddWithValue("@InwardID", inwardID);
+
+                                cmd.ExecuteNonQuery();
+                            }
+
+                            // 3. Insert GRNInvoiceAllocation
+
+                            string allocationSQL = @"
+                        INSERT INTO GRNInvoiceAllocation
+                        (
+                            InvoiceID,
+                            InwardID,
+                            SubTotalAmount,
+                            VATPercentage,
+                            VATAmount,
+                            InvoiceAmount
+                        )
+                        VALUES
+                        (
+                            @InvoiceID,
+                            @InwardID,
+                            @SubTotalAmount,
+                            @VATPercentage,
+                            @VATAmount,
+                            @InvoiceAmount
+                        );
+
+                        SELECT CAST(SCOPE_IDENTITY() AS INT);";
+
+                            int allocationID;
+
+                            using (SqlCommand cmd = new SqlCommand(
+                                allocationSQL, con, tran))
+                            {
+                                cmd.Parameters.AddWithValue("@InvoiceID", invoiceID);
+                                cmd.Parameters.AddWithValue("@InwardID", inwardID);
+                                cmd.Parameters.AddWithValue("@SubTotalAmount", row["SubTotalAmount"]);
+                                cmd.Parameters.AddWithValue("@VATPercentage", row["VATPercentage"]);
+                                cmd.Parameters.AddWithValue("@VATAmount", row["VATAmount"]);
+                                cmd.Parameters.AddWithValue("@InvoiceAmount", row["InvoiceAmount"]);
+
+                                allocationID = Convert.ToInt32(cmd.ExecuteScalar());
+                            }
+
+                            // 4. Insert item-wise GRN allocation details
+
+                            foreach (DataRow grnRow in dtGRN.AsEnumerable()
+                                .Where(r => Convert.ToInt32(r["InwardID"]) == inwardID))
+                            {
+                                decimal qty = Convert.ToDecimal(grnRow["Quantity"]);
+                                decimal rate = Convert.ToDecimal(grnRow["rate"]);
+
+                                decimal grossAmount =
+                                    Convert.ToDecimal(grnRow["GrossAmount"]);
+
+                                decimal discountAmount =
+                                    Convert.ToDecimal(grnRow["DiscountAmount"]);
+
+                                decimal netAmount =
+                                    Convert.ToDecimal(grnRow["amount"]);
+
+                                decimal discount =
+                                    Convert.ToDecimal(grnRow["discount"]);
+
+                                int itemID = Convert.ToInt32(grnRow["ItemID"]);
+
+                                int poDetailsID =
+                                    Convert.ToInt32(grnRow["PODetailsID"]);
+
+                                string detailSQL = @"
+                            INSERT INTO GRNInvoiceAllocationDetails
+                            (
+                                AllocationID,
+                                PODetailsID,
+                                ItemID,
+                                Quantity,
+                                Rate,
+                                Discount,
+                                GrossAmount,
+                                DiscountAmount,
+                                NetAmount
+                            )
+                            VALUES
+                            (
+                                @AllocationID,
+                                @PODetailsID,
+                                @ItemID,
+                                @Quantity,
+                                @Rate,
+                                @Discount,
+                                @GrossAmount,
+                                @DiscountAmount,
+                                @NetAmount
+                            )";
+
+                                using (SqlCommand cmd = new SqlCommand(
+                                    detailSQL, con, tran))
+                                {
+                                    cmd.Parameters.AddWithValue("@AllocationID", allocationID);
+
+                                    cmd.Parameters.AddWithValue("@PODetailsID",
+                                        grnRow.Table.Columns.Contains("PODetailsID")
+                                            ? grnRow["PODetailsID"]
+                                            : DBNull.Value);
+
+                                    cmd.Parameters.AddWithValue("@ItemID",
+                                        grnRow["ItemID"]);
+
+                                    cmd.Parameters.AddWithValue("@Quantity", qty);
+                                    cmd.Parameters.AddWithValue("@Rate", rate);
+                                    cmd.Parameters.AddWithValue("@Discount", discount);
+                                    cmd.Parameters.AddWithValue("@GrossAmount", grossAmount);
+                                    cmd.Parameters.AddWithValue("@DiscountAmount", discountAmount);
+                                    cmd.Parameters.AddWithValue("@NetAmount", netAmount);
+
+                                    cmd.ExecuteNonQuery();
+                                }
+                            }
+                        }
+
+                        // 5. Commit all records together
+
+                        tran.Commit();
+
+                        return invoiceID;
+                    }
+                    catch
+                    {
+                        tran.Rollback();
+                        throw;
+                    }
+                }
             }
         }
     }

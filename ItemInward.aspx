@@ -133,7 +133,7 @@
                                             <asp:GridView ID="GridView1" runat="server" DataKeyNames="PODetailsID" AutoGenerateColumns="False"
                                                 AutoGenerateEditButton="true" OnRowEditing="GridView1_RowEditing"
                                                 OnRowCancelingEdit="GridView1_RowCancelingEdit" OnRowUpdating="GridView1_RowUpdating" CssClass="table table-bordered"
-                                                HeaderStyle-CssClass="table-header-bg">
+                                                HeaderStyle-CssClass="table-header-bg" OnRowDataBound="GridView1_RowDataBound">
                                                 <Columns>
                                                     <asp:TemplateField HeaderText="Item">
                                                         <ItemTemplate>

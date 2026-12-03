@@ -682,12 +682,12 @@ namespace LIMS.DAL
                     INSERT INTO CustomerAdvance
                     (
                         CustomerID, QuotationID,
-                        AdvanceAmount, AdjustedAmount, Status
+                        AdvanceAmount, AdjustedAmount, Status, ProformaInvoiceID
                     )
                     VALUES
                     (
                         @CustomerID, @QuotationID,
-                        @AdvanceAmount, 0, 'Open'
+                        @AdvanceAmount, 0, 'Open', @ProformaInvoiceID
                     );
 
                     SELECT CAST(SCOPE_IDENTITY() AS INT);";
@@ -695,6 +695,7 @@ namespace LIMS.DAL
                     cmd.Parameters.Add("@CustomerID", SqlDbType.Int).Value = _ar.CustomerID;
                     cmd.Parameters.Add("@QuotationID", SqlDbType.VarChar).Value = _ar.QuotationID;
                     cmd.Parameters.Add("@AdvanceAmount", SqlDbType.Decimal).Value = _ar.TotalAmount;
+                    cmd.Parameters.Add("@ProformaInvoiceID", SqlDbType.Int).Value = _ar.ProformaInvoiceID;
                     con.Open();
                     AdvanceID = (int)cmd.ExecuteScalar();
                     con.Close();
@@ -703,8 +704,6 @@ namespace LIMS.DAL
                 return AdvanceID;
             }
         }
-
-
     }
 
 }

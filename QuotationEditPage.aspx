@@ -173,10 +173,83 @@
                                 </div>
                             </div>
 
+                            <div class="row clearfix">
+    <div class="col-sm-2">
+        <div class="form-group">
+            <div class="form-line">
+                <label>Type:</label>
+                <asp:DropDownList ID="ddlType" runat="server" CssClass="form-control" OnSelectedIndexChanged="ddlType_SelectedIndexChanged" AutoPostBack="true">
+                    <asp:ListItem>-- Select Type --</asp:ListItem>
+                    <asp:ListItem>TESTING</asp:ListItem>
+                    <asp:ListItem>CERTIFICATION / LSPRO</asp:ListItem>
+                    <asp:ListItem>PICK UP SAMPLE</asp:ListItem>
+                    <asp:ListItem>OTHERS</asp:ListItem>
+                </asp:DropDownList>
+                <asp:HiddenField ID="hdCOA" runat="server" />
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-1">
+        <div class="form-group">
+            <div class="form-line">
+                <label>Quantity:</label>
+                <asp:TextBox ID="txtQuantity" runat="server" CssClass="form-control" TextMode="Number"
+                    AutoPostBack="true" OnTextChanged="CalculateTotal" min="1" />
+            </div>
+        </div>
+    </div>
 
+    <div class="col-sm-2">
+        <div class="form-group">
+            <div class="form-line">
+                <asp:Label ID="lblPrice" runat="server" Text="Price (IDR):" Font-Bold="true"></asp:Label>
+                <asp:TextBox ID="txtPrice" runat="server" CssClass="form-control" TextMode="Number"
+                    AutoPostBack="true" OnTextChanged="CalculateTotal" />
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-2">
+        <div class="form-group">
+            <div class="form-line">
+                <asp:Label ID="lblTotalAmount" runat="server" Text="Total Amount (IDR):" Font-Bold="true"></asp:Label>
+                <asp:TextBox ID="txtTotalAmount" runat="server" CssClass="form-control" Enabled="false" />
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-1">
+        <div class="form-group">
+            <div class="form-line">
+                <label>UOM:</label>
+                <asp:DropDownList ID="ddlUOM" runat="server" CssClass="form-control" Font-Size="12px" AutoPostBack="true">
+                    <asp:ListItem Text="Nos." Value="1032" />
+                </asp:DropDownList>
+                <asp:HiddenField ID="hdnUOMId" runat="server" />
+
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-3">  
+        <div class="form-group">
+            <div class="form-line">
+                <label>Currency:</label>
+                <asp:DropDownList ID="ddlCurrency" runat="server" CssClass="form-control"
+                    AutoPostBack="true" OnSelectedIndexChanged="ddlCurrency_SelectedIndexChanged">
+                </asp:DropDownList>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-sm-1">
+        <label>&nbsp;</label>
+        <asp:Button ID="btnPlus" runat="server" Text="+" CssClass="btn btn-primary" OnClick="btnPlus_Click" />
+    </div>
+
+</div>
 
                             <!-- Quantity, UOM, Price, VAT, Discount, Total Amount -->
-                            <div class="row clearfix">
+                            <%--<div class="row clearfix">
 
                                 <div class="col-sm-2">
                                     <div class="form-group">
@@ -238,7 +311,7 @@
                                     <asp:Button ID="btnPlus" runat="server" Text="+" CssClass="btn btn-primary" OnClick="btnPlus_Click" />
                                 </div>
 
-                            </div>
+                            </div>--%>
 
                             <div class="row clearfix">
                                 <div>
@@ -246,7 +319,7 @@
                                         <div>
                                             <div class="row clearfix">
                                                 <div class="col-lg-12 col-md-12 col-sm-12 col-xs-12">
-
+                                                    <asp:HiddenField ID="hdDepartmentID" runat="server" />
                                                     <asp:GridView ID="gvQuotationDetails" runat="server"
                                                         CssClass="table table-bordered table-striped table-hover"
                                                         AutoGenerateColumns="false"
@@ -258,12 +331,20 @@
                                                             <asp:TemplateField HeaderText="Sample Name">
                                                                 <ItemTemplate>
                                                                     <div style="white-space: normal; line-height: 1.5;">
-                                                                    <asp:Literal ID="litSampleName" runat="server" Text='<%# FormatHtmlAsText(Eval("TestItems")) %>' />
-                                                                        </div>
+                                                                        <asp:Literal ID="litSampleName" runat="server" Text='<%# FormatHtmlAsText(Eval("TestItems")) %>' />
+                                                                    </div>
                                                                 </ItemTemplate>
                                                             </asp:TemplateField>
                                                             <asp:BoundField DataField="SampleDescription" HeaderText="Sample Description" />
-                                                            <asp:BoundField DataField="TestItemDetails" HeaderText="Item Description" />
+                                                            <%--<asp:BoundField DataField="TestItemDetails" HeaderText="Item Description" />--%>
+                                                            <asp:TemplateField HeaderText="Item Description">
+                                                                <ItemTemplate>
+                                                                    <asp:Literal ID="litItemDescription" runat="server"
+                                                                        Mode="PassThrough"
+                                                                        Text='<%# System.Web.HttpUtility.HtmlDecode(Eval("TestItemDetails").ToString()) %>'>
+                                                                    </asp:Literal>
+                                                                </ItemTemplate>
+                                                            </asp:TemplateField>
                                                             <asp:BoundField DataField="Quantity" HeaderText="Product Quantity" />
                                                             <asp:BoundField DataField="UOMName" HeaderText="UOM" />
                                                             <asp:BoundField DataField="Price" HeaderText="Product Price" DataFormatString="{0:N2}" />

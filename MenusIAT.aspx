@@ -20,6 +20,15 @@
             text-align: left;
         }
     </style>
+    <script>
+        function askInspectionId(a) {
+            if (a.href.indexOf('InspectionPlan.aspx') === -1) return true; // other links behave normally
+            var id = prompt("Enter Inspection Plan ID:");
+            if (!id) return false;
+            a.href = 'InspectionPlan.aspx?ID=' + encodeURIComponent(id.trim());
+            return true;
+        }
+    </script>
 </asp:Content>
 
 <asp:Content ID="Content2" ContentPlaceHolderID="ContentPlaceHolderBody" runat="server">
@@ -57,7 +66,8 @@
                                         <ItemTemplate>
                                             <asp:HyperLink runat="server" CssClass="btn btn-primary btn-xs link-btn"
                                                 Target="_blank" rel="noopener"
-                                                NavigateUrl='<%# Eval("Url") %>'><%# Eval("Text") %></asp:HyperLink>
+                                                NavigateUrl='<%# Eval("Url") %>'
+                                                onclick="return askInspectionId(this);"><%# Eval("Text") %></asp:HyperLink>
                                         </ItemTemplate>
                                     </asp:Repeater>
                                     <asp:Label runat="server"

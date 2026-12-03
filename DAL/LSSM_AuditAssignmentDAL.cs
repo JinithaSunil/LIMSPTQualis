@@ -178,5 +178,29 @@ namespace LIMS.DAL
             UpdateLetterFile(assignmentID, file, null);
             return file;
         }
+        public DataTable ExecuteTable(string sp, params SqlParameter[] parameters)
+        {
+            return Fill(sp, c => c.Parameters.AddRange(parameters));
+        }
+        public DataTable GetApplication(int applicationId)
+        {
+            return Fill("usp_LSSM_GetApplicationById",
+                c => c.Parameters.AddWithValue("@ApplicationID", applicationId));
+        }
+
+        public DataTable GetCustomerByEnquiry(int enquiryId)
+        {
+            return Fill("usp_LSSM_GetCustomerByEnquiry",
+                c => c.Parameters.AddWithValue("@InquiryId", enquiryId));
+        }
+
+        public DataTable GetAssignmentIdByApplication(int applicationId, int stage)
+        {
+            return Fill("usp_LSSM_GetAssignmentIdByApplication", c =>
+            {
+                c.Parameters.AddWithValue("@ApplicationID", applicationId);
+                c.Parameters.AddWithValue("@AuditStage", stage);
+            });
+        }
     }
 }

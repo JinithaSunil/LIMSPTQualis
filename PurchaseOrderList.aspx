@@ -106,14 +106,14 @@
             .hyperlink-column a:hover {
                 text-decoration: underline;
             }
-            
+
         .btn-primary {
             color: #fff;
             background-color: #2196F3;
             border-color: #2196F3;
             margin-right: 5px;
         }
-            
+
             .btn-primary:hover {
                 background-color: #0b7dda;
                 border-color: #0b7dda;
@@ -158,17 +158,29 @@
                             </div>
                         </div>
                     </div>
-                    
+
                     <div class="row clearfix">
                         <div class="col-sm-3">
                             <div class="form-group">
                                 <div class="form-line">
-                                  
                                     <asp:DropDownList ID="ddlVendor1" runat="server" CssClass="form-control"></asp:DropDownList>
                                 </div>
                             </div>
                         </div>
-                        <div class="col-sm-5">
+                        <div class="col-sm-3">
+                            <div class="form-group">
+                                <div class="form-line">
+                                    <asp:DropDownList ID="ddlPOStatus" runat="server" OnSelectedIndexChanged="ddlPOStatus_SelectedIndexChanged" AutoPostBack="true"
+                                        CssClass="form-control">
+                                        <asp:ListItem Text="-- All PO Status --" Value=""></asp:ListItem>
+                                        <asp:ListItem Text="Pending" Value="1"></asp:ListItem>
+                                        <asp:ListItem Text="Approved" Value="6"></asp:ListItem>
+                                        <asp:ListItem Text="Rejected" Value="7"></asp:ListItem>
+                                    </asp:DropDownList>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-sm-3">
                             <div class="form-group">
                                 <div class="form-line">
                                     <asp:TextBox ID="txtponumber" runat="server" placeholder="PO Number" CssClass="form-control"></asp:TextBox>
@@ -179,11 +191,11 @@
                             <div class="btn-group">
                                 <asp:Button ID="btnGet" runat="server" Text="Find" OnClick="btnGet_Click" CssClass="btn btn-primary" />
                                 <asp:Button ID="btnClear" runat="server" Text="Clear" OnClick="btnClear_Click" CssClass="btn btn-secondary" />
-                               <asp:Button ID="btnDownload" runat="server" Text="Download Excel" CssClass="btn btn-success" OnClick="btnDownload_Click" />
+                                <asp:Button ID="btnDownload" runat="server" Text="Download Excel" CssClass="btn btn-success" OnClick="btnDownload_Click" />
                             </div>
                         </div>
                     </div>
-                    
+
                     <div class="row clearfix">
                         <div class="col-12">
                             <asp:Label ID="lblRecords" runat="server"></asp:Label>
@@ -232,12 +244,12 @@
                                             </ItemTemplate>
                                             <ItemStyle Width="5%"></ItemStyle>
                                         </asp:TemplateField>
-                                      
+
                                         <asp:TemplateField HeaderText="Remarks">
                                             <ItemTemplate>
                                                 <asp:Label ID="lblRejectReason" runat="server" Text='<%# Eval("Reason").ToString() %>'></asp:Label><br />
-                                                <asp:LinkButton ID="lnkAmendPO" runat="server" CausesValidation="false" CommandName="AmendPO" ToolTip="Amend PO" Text="Amend PO" 
-                                                                               CommandArgument='<%# Eval("PurchaseOrderID") %>' Visible="false" CssClass="btn btn-primary btn-xs" ></asp:LinkButton>&nbsp;&nbsp;
+                                                <asp:LinkButton ID="lnkAmendPO" runat="server" CausesValidation="false" CommandName="AmendPO" ToolTip="Amend PO" Text="Amend PO"
+                                                    CommandArgument='<%# Eval("PurchaseOrderID") %>' Visible="false" CssClass="btn btn-primary btn-xs"></asp:LinkButton>&nbsp;&nbsp;
                                             </ItemTemplate>
                                             <ItemStyle Width="5%"></ItemStyle>
                                         </asp:TemplateField>

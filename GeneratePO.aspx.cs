@@ -203,7 +203,9 @@ namespace LIMS
 
                                 ItemDescription = row["ModelNo"].ToString() + " " + " " + row["ItemDescription"].ToString();
                                 ItemSpecification = row["ItemSpecification"].ToString();
-                                Quantity = (int)decimal.Parse(row["Quantity"].ToString(), CultureInfo.InvariantCulture);
+                                decimal qty = Convert.ToDecimal(row["Quantity"]);
+                                string quantity = qty == 0 ? "" : qty.ToString("0.##");
+                               // Quantity = (int)decimal.Parse(row["Quantity"].ToString(), CultureInfo.InvariantCulture);
                                 UOMName = row["UOMName"].ToString();
 
                                 decimal price = Convert.ToDecimal(row["Rate"]);
@@ -257,7 +259,7 @@ namespace LIMS
                                 }
                                 //sb.Append($"<td style='border:1px solid #ddd; padding:5px;'>{ItemDescription}<br/>{PRRemarks}</td>");2Sep'26 Nova requested for PR remarks removal. Anton confirmed
                                 sb.Append($"<td style='border:1px solid #ddd; padding:5px;'>{ItemDescription}<br/>{ItemSpecification}</td>");
-                                sb.Append($"<td style='border:1px solid #ddd; padding:5px; text-align:center;'>{Quantity}</td>");
+                                sb.Append($"<td style='border:1px solid #ddd; padding:5px; text-align:center;'>{qty}</td>");
                                 sb.Append($"<td style='border:1px solid #ddd; padding:5px; text-align:center;'>{UOMName}</td>");
 
 

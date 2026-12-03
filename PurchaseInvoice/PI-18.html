@@ -6,49 +6,71 @@
     <!--<link rel="stylesheet" href="http://CiscoLIMS.rnisolutions.in:8608/css/CRF_style.css" media="all" />-->
     <link rel="stylesheet" href="css/CRF_style.css" media="all" />
     <link rel="stylesheet" href="../css/CRF_style.css" media="all" />
-    <style>
-        .a4-page {
-            background: white; /* The page color */
-            width: 21cm; /* A4 width */
-            display: block;
-            margin: 0 auto; /* Center the page horizontally */
-            margin-bottom: 0.5cm; /* Space between multiple pages in a long scroll */
-            box-shadow: 0 0 0.5cm rgba(0, 0, 0, 0.5); /* Adds a subtle shadow for depth */
-            box-sizing: border-box; /* Ensures padding/border are included in the specified width/height */
-            padding: 1cm 1.5cm; /* Example internal margins/padding for content */
+    <style>       
+        * {
+            box-sizing: border-box;
         }
 
+        html,
+        body {
+            margin: 0;
+            padding: 0;
+            background: white;
+            font-family: Arial, sans-serif;
+            font-size: 11px;
+        }
+
+        .invoice-container {
+            width: 1170px;
+            max-width: 100%;
+            margin: 0 auto;
+            box-sizing: border-box;
+        }
+        
         @media print {
-            .a4-page {
-                background: white; /* The page color */
-                width: 21cm; /* A4 width */
-                display: block;
-                margin: 0 auto; /* Center the page horizontally */
-                margin-bottom: 0.5cm; /* Space between multiple pages in a long scroll */
-                box-shadow: none !important; /* Adds a subtle shadow for depth */
-                box-sizing: border-box; /* Ensures padding/border are included in the specified width/height */
-                padding: 1cm 1.5cm; /* Example internal margins/padding for content */
+            @page {
+                margin: 4mm;
+            }
+
+            body {
+                margin: 0;
+                padding: 0;
             }
 
             .no-print {
-                display: none;
+                display: none !important;
+            }
+
+          
+        }
+        
+
+        @media print {
+
+
+            html,
+            body {
+                width: auto !important;
+                height: auto !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: white !important;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            .invoice-container {
+                width: 100%;
+                max-width: 1170px;
+                margin: 0 auto;
             }
         }
 
         .space {
             border-collapse: separate;
             border-spacing: 0 15px;
-        }
-
-        .page {
-            width: 21cm;
-            min-height: 29.7cm;
-            padding: 2cm;
-            margin: 1cm auto;
-            border: 1px #D3D3D3 solid;
-            border-radius: 5px;
-            background: white;
-            box-shadow: 0 0 5px rgba(0, 0, 0, 0.1);
         }
 
         .tab1 {
@@ -138,131 +160,99 @@
             padding: 5px;
         }
     </style>
-    <style type="text/css" media="print">
-        @page {
-            size: auto; /* auto is the initial value */
-            margin: 0; /* this affects the margin in the printer settings */
-        }
-        /*   table {
-            table-layout: fixed;
-        }*/
-    </style>
+   
 </head>
-<body style="background-color:lightgray">
+<body style="background-color:white">   
     <div class="no-print">
         <button onclick="window.print()">Print</button>
     </div>
-    <center>
-        <div class='a4-page'>
-            <table style="margin-right:5px">
-                <thead>
-                    <tr>
-                        <td width="15%">
-                            <img src="assets/img/qualis-2.png" alt="Logo" height="80" />
-                        </td>
-                        <td width="25%">
-                            <span style="color: #b34788; font-weight: bold">PT Qualis Indonesia</span><br />
-                            <span style="font-size:10px">
-                                Laboratory:<br />
-                                Jalan Pajajaran No. 17<br />
-                                Desa Gandasari Kec. Jati Uwung<br />
-                                Tangerang 15137, Indonesia
-                            </span>
-                        </td>
-                        <td>&nbsp;</td>
-                        <td style="font-size: 22px; float: right;">
-                            PURCHASE INVOICE <br />
+    <div class="invoice-container">
+        <table style="margin-right:5px">
+            <thead>
+                <tr>
+                    <td width="15%">
+                        <img src="assets/img/qualis-2.png" alt="Logo" height="80" />
+                    </td>
+                    <td width="25%">
+                        <span style="color: #b34788; font-weight: bold">PT Qualis Indonesia</span><br />
+                        <span style="font-size:10px">
+                            Laboratory:<br />
+                            Jalan Pajajaran No. 17<br />
+                            Desa Gandasari Kec. Jati Uwung<br />
+                            Tangerang 15137, Indonesia
+                        </span>
+                    </td>
+                    <td>&nbsp;</td>
+                    <td style="font-size:22px; float:right">
+                        PURCHASE INVOICE <br />
                         <span style="float:right; font-size:14px!important">No: 0010-01-2026/PQI-PI</span>
-                        </td>
-                    </tr>
-                   
-                    <tr><td></td><td></td><td colspan="2" style="border-bottom: 4px solid #b34788"></td></tr>
-                </thead>
-                <tbody>
-                    <tr>
-                        <td></td>
-                        <td></td>
-                        <td></td>
-                        <td style="float:right">Page No.: 1</td>
-                    </tr>
-                    <tr><td colspan="4">&nbsp;</td></tr>
-                    <tr><td colspan="4">&nbsp;</td></tr>
-                    <tr>
-                        <td colspan="4">
-                            <table width="100%">
-                                <tr>
-                                    <td>Vendor Name</td>
-                                    <td>: SHOPEE</td>
-                                    <td>Date</td>
-                                    <td>: 15-09-2026</td>
-                                </tr>
-                                <tr>
-                                    <td>Vendor Invoice#</td>
-                                    <td>: -</td>
-                                    <td>No. Purchase Order</td>
-                                    <td>: 0065-09-2026/PQI-PO-TRN</td>
-                                </tr>
+                    </td>
+                </tr>
 
-                                <tr>
-                                    <td>Vendor TIN#</td>
-                                    <td>: </td>
-                                    <td>No. Purchase Requisition</td>
-                                    <td>: 0827/08/2026/TRN</td>
-                                </tr>
-                                <tr>
-                                    <td>No. Delivery Order</td>
-                                    <td>: 012457
+                <tr><td></td><td></td><td colspan="2" style="border-bottom: 4px solid #b34788"></td></tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td></td>
+                    <td></td>
+                    <td></td>
+                    <td style="float:right">Page No.: 1</td>
+                </tr>
+                <tr><td colspan="4">&nbsp;</td></tr>
+                <tr><td colspan="4">&nbsp;</td></tr>
+                <tr>
+                    <td colspan="4">
+                        <table width="100%">
+                            <tr>
+                                <td>Vendor Name</td>
+                                <td>: SHOPEE</td>
+                                <td>Date</td>
+                                <td>: 17-11-2026</td>
+                            </tr>
+                            <tr>
+                                <td>Vendor Invoice#</td>
+                                <td>: 980980</td>
+                                <td>No. Purchase Order</td>
+                                <td>: 0066-09-2026/PQI-PO-BAT</td>
+                            </tr>
+
+                            <tr>
+                                <td>Vendor TIN#</td>
+                                <td>: 9898</td>
+                                <td>No. Purchase Requisition</td>
+                                <td>: 0998/09/2026/BAT</td>
+                            </tr>
+                            <tr>
+                                <td>No. Delivery Order</td>
+                                <td>: JT10622935485
                                         <div>
-                                            <a href='UploadedFiles/GRNDocs/41_fbc6cdaf.pdf' target='_blank'>
+                                            <a href='UploadedFiles/GRNDocs/30_9516d643.pdf' target='_blank'>
                                                 📎 DOFile
                                             </a>
                                         </div></td>
-                                   
-                                </tr>
-                            </table>
-                        </td>
 
+                            </tr>
+                        </table>
+                    </td>
+                </tr>
 
-                    </tr>
-                  
-                    <tr><td>&nbsp;</td></tr>
-                    <tr><td>&nbsp;</td></tr>
-                    <tr>
-                        <td colspan="4" height="350px"><table style='width:100%' class='tab1'><thead><tr><td>No.</td><td>GR Date</td><td>GR No.</td><td>Item Code</td><td>Item</td><td>Qty</td><td>Measr</td><td>Price</td><td>Disc.(%)</td><td>Amount</td><td>Currency</td></tr></thead><tbody><tr><td>1</td><td>22-09-2026</td><td>GRN/2026/0041</td><td>001745</td><td>Sarung Tangan Latex (ukuran XL Powder)</td><td>3</td><td>BOX</td><td>35.946,67</td><td>0%</td><td>107.840,01</td><td style='text-align:center'>IDR</td></tr></tbody></table><table class=footer-table'><tr><td width=80%' style='text-align:right'><b>SubTotal : </b></td><td colspan='2' style='text-align:right'><b>107.840,01</b></td></tr><tr><td width=80%' style='text-align:right'><b>PPN : </b></td><td colspan='2' style='text-align:right'><b>0,00</b></td></tr><tr><td width=80%' style='text-align:right'><b>Total : </b></td><td colspan='2' style='text-align:right'><b>107.840,01</b></td></tr></table></td>
-                    </tr>
-                    <tr><td colspan="4">&nbsp;</td></tr>
-                </tbody>
-                <tfoot>
-                    <tr>
-                        <td colspan="4" style="text-align:center">
-                            <table class='tab1' width='100%' style='font-size:10px;'>
+                <tr>
+                    <td colspan="4" height="auto"><table style='width:100%' class='tab1'><thead><tr><td>No.</td><td>GR Date</td><td>GR No.</td><td>Item Code</td><td>Item</td><td>Qty</td><td>Measr</td><td>Price</td><td>Disc.(%)</td><td>Amount</td><td>Currency</td></tr></thead><tbody><tr><td>1</td><td>17-09-2026</td><td>GRN/2026/0030</td><td>000061</td><td>AQUABIDEST, 20L</td><td>30</td><td>Nos.</td><td>90.758,33</td><td>0%</td><td>2.722.749,90</td><td style='text-align:center'>IDR</td></tr></tbody></table><table class=footer-table'><tr><td width=80%' style='text-align:right'><b>SubTotal : </b></td><td colspan='2' style='text-align:right'><b>2.722.749,90</b></td></tr><tr><td width=80%' style='text-align:right'><b>PPN : </b></td><td colspan='2' style='text-align:right'><b>0,00</b></td></tr><tr><td width=80%' style='text-align:right'><b>Total : </b></td><td colspan='2' style='text-align:right'><b>2.722.749,90</b></td></tr></table></td>
+                </tr>
+            </tbody>
+        </table>
+        <div class="signature-section">
+            <table width='100%' style='font-size:10px;'>
                     <tr>
                     <td style='width:25%; text-align:center'>Dibuat Oleh</td>
                     <td style='width:25%; text-align:center'>Mengetahui</td>
                     <td style='width:25%; text-align:center'>Disetujui Oleh</td>
                     <td style='width:25%; text-align:center'>Disetujui Oleh</td>
                     </tr>
-                    <tr><td height='100px'><div style='width:160px;text-align:center;font-family:Times New Roman;'><div style='font-family:SignatureFont,cursive;font-size:20px;line-height:40px;height:40px;font-weight:bold'>Denis</div><div style='position:relative;display:inline-block;'><img src='assets/img/Signature/ValidSign.png' width='auto' height='100'><div style='position:absolute; top:85px; font-size:10px; font-weight:bold;'> Date/Time: 15-09-2026</div></div></div></td><td></td><td></td><td></td></tr><tr><td style='width:25%; text-align:center'><b>Denis</b> / Accounting & Tax</td><td style='width:25%; text-align:center'><b></b> / </td> <td style='width:25%; text-align:center'><b></b> / </td> <td style='width:25%; text-align:center'><b></b> / </td> </tr>
+                    <tr><td height='60px'><div style='text-align:center;font-family:Times New Roman;'><div style='font-family:SignatureFont,cursive;font-size:20px;line-height:40px;height:40px;font-weight:bold'>Accounts User</div><div style='position:relative;display:inline-block;'><div style='top:20px; font-size:10px; font-weight:bold;'> Date/Time: 17-11-2026</div></div></div></td><td></td><td></td><td></td></tr><tr><td style='width:25%; text-align:center'><b>Accounts User</b> / Accounts Employee</td><td style='width:25%; text-align:center'><b></b> / </td> <td style='width:25%; text-align:center'><b></b> / </td> <td style='width:25%; text-align:center'><b></b> / </td> </tr>
                     </table>
-                            <!--<table width="100%" style="font-size:12px; text-align:center !important" class="tab1">
-                                <tr>
-                                    <td>Created By:</td>
-                                    <td>Authorized By:</td>
-                                    <td>Approved By:</td>
-                                    <td>Receipt By:</td>
-                                </tr>
-                                <tr>
-                                    <td>Denis<br /><br /><br /></td>
-                                    <td><br /><br /><br /><br /></td>
-                                    <td><br /><br /><br /><br /></td>
-                                    <td><br /><br /><br /><br /></td>
-                                </tr>
-                            </table>-->
-                        </td>
-                    </tr>
-                </tfoot>
-            </table>
         </div>
-    </center>
+    </div>
+
 </body>
 </html>

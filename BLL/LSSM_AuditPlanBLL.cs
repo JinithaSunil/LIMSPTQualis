@@ -19,7 +19,7 @@ namespace LIMS.BLL
         /// <summary>Validates and saves. Throws ApplicationException with a user-friendly message.</summary>
         public int Save(LSSM_AuditPlan_Class p)
         {
-            if (p.AuditStage != 1 && p.AuditStage != 2)
+            if (p.AuditStage != 1 && p.AuditStage != 2 && p.AuditStage != 6)
                 throw new ApplicationException("Invalid audit stage.");
             if (p.AssignmentID <= 0)
                 throw new ApplicationException("Please select an assignment.");
@@ -52,6 +52,7 @@ namespace LIMS.BLL
         /// <summary>"Sertifikasi Awal – Stage 1"</summary>
         public static string TipeAudit(int stage, string certificationType)
         {
+            if (stage == 6) return LSSM_LetterFormat.TipeSertifikasi(6, certificationType);
             string t = certificationType == "Initial" ? "Sertifikasi Awal" : certificationType;
             return t + " – Stage " + stage;
         }

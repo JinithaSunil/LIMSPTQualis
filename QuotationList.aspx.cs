@@ -9,6 +9,7 @@ using System.Data.SqlClient;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Net.NetworkInformation;
 using System.Web;
 using System.Web.UI;
 using System.Web.UI.WebControls;
@@ -39,6 +40,83 @@ namespace LIMS
                 gvQuotation.DataBind();
                 ViewState["dirState"] = dt;
                 ViewState["sortdr"] = "Asc";
+                if (gvQuotation.HeaderRow != null)
+                {
+                    ((TextBox)gvQuotation.HeaderRow.FindControl("txtQuotationNumber")).Text =
+                        ViewState["QuotationNo"]?.ToString() ?? "";
+
+                    ((TextBox)gvQuotation.HeaderRow.FindControl("txtCustomerName")).Text =
+                        ViewState["Customer"]?.ToString() ?? "";
+
+                    ((TextBox)gvQuotation.HeaderRow.FindControl("txtDate")).Text =
+                        ViewState["QuotationDate"]?.ToString() ?? "";
+
+                    ((TextBox)gvQuotation.HeaderRow.FindControl("txtQuotationStatus")).Text =
+                        ViewState["QuotationStatus"]?.ToString() ?? "";
+
+                    string quotationNo = ViewState["QuotationNo"]?.ToString() ?? "";
+                    string customer = ViewState["Customer"]?.ToString() ?? "";
+                    string quotationDate = ViewState["QuotationDate"]?.ToString() ?? "";
+                    string status = ViewState["QuotationStatus"]?.ToString() ?? "";
+
+                    DataTable filteredDT = dt.Clone();
+
+                    string filter = "1=1";
+
+                    if (!string.IsNullOrEmpty(quotationNo))
+                        filter += " AND QuotationNo LIKE '%" + quotationNo.Replace("'", "''") + "%'";
+
+                    if (!string.IsNullOrEmpty(customer))
+                        filter += " AND CustomerName LIKE '%" + customer.Replace("'", "''") + "%'";
+
+                    if (!string.IsNullOrEmpty(status))
+                        filter += " AND QuotationStatus LIKE '%" + status.Replace("'", "''") + "%'";
+
+                    DataRow[] rows = dt.Select(filter);
+
+                    foreach (DataRow row in rows)
+                        filteredDT.ImportRow(row);
+
+                    if (!string.IsNullOrEmpty(quotationDate))
+                    {
+                        DateTime selectedDate;
+
+                        if (DateTime.TryParse(quotationDate, out selectedDate))
+                        {
+                            var matchingRows = filteredDT.AsEnumerable()
+                                .Where(r =>
+                                    r.Field<DateTime?>("QuotationDate")?.Date == selectedDate.Date
+                                );
+
+                            DataTable tempDT = filteredDT.Clone();
+
+                            foreach (DataRow row in matchingRows)
+                            {
+                                tempDT.ImportRow(row);
+                            }
+
+                            filteredDT = tempDT;
+                        }
+                    }
+                    lblRecords.Text = filteredDT.Rows.Count.ToString();
+
+                    gvQuotation.DataSource = filteredDT;
+                    gvQuotation.DataBind();
+
+                    ViewState["dirState"] = filteredDT;
+                    ViewState["sortdr"] = "Asc";
+
+                    if (gvQuotation.HeaderRow != null)
+                    {
+                        ((TextBox)gvQuotation.HeaderRow.FindControl("txtQuotationNumber")).Text = quotationNo;
+
+                        ((TextBox)gvQuotation.HeaderRow.FindControl("txtCustomerName")).Text = customer;
+
+                        ((TextBox)gvQuotation.HeaderRow.FindControl("txtDate")).Text = quotationDate;
+
+                        ((TextBox)gvQuotation.HeaderRow.FindControl("txtQuotationStatus")).Text = status;
+                    }
+                }
             }
             else
             {
@@ -75,12 +153,36 @@ namespace LIMS
         }
         protected void gvQuotation_PageIndexChanging(object sender, GridViewPageEventArgs e)
         {
+            SaveFilters();
             // Set the new page index
             gvQuotation.PageIndex = e.NewPageIndex;
             // Re-bind the GridView with the same data source
             BindQuotation();
         }
+        private void SaveFilters()
+        {
+            GridViewRow header = gvQuotation.HeaderRow;
 
+            if (header != null)
+            {
+                TextBox txtQuotationNo =
+                    header.FindControl("txtQuotationNumber") as TextBox;
+
+                TextBox txtCustomer =
+                    header.FindControl("txtCustomerName") as TextBox;
+
+                TextBox txtDate =
+                    header.FindControl("txtDate") as TextBox;
+
+                TextBox txtQuotationStatus =
+                    header.FindControl("txtQuotationStatus") as TextBox;
+
+                ViewState["QuotationNo"] = txtQuotationNo?.Text.Trim() ?? "";
+                ViewState["Customer"] = txtCustomer?.Text.Trim() ?? "";
+                ViewState["QuotationDate"] = txtDate?.Text.Trim() ?? "";
+                ViewState["QuotationStatus"] = txtQuotationStatus?.Text.Trim() ?? "";
+            }
+        }
         protected void gvQuotation_RowDataBound(object sender, GridViewRowEventArgs e)
         {
             if (Session["DepartmentID"] != null)
@@ -278,13 +380,35 @@ namespace LIMS
 
 
         protected void gvQuotation_RowCommand(object sender, GridViewCommandEventArgs e)
-        {
+        {// Get row using CommandSource instead of CommandArgument
+            GridViewRow row = null;
+
+            Control source = e.CommandSource as Control;
+
+            if (source != null)
+                row = source.NamingContainer as GridViewRow;
+
+            if (row == null)
+                return;
+
+            int index = row.RowIndex;
+
+            int quotationMasterID = Convert.ToInt32(gvQuotation.DataKeys[index].Values["QuotationMasterID"]);
+
+            int revisionCount = Convert.ToInt32(gvQuotation.DataKeys[index].Values["RevisionCount"]);
+
+            HiddenField hdDepartmentID =
+                row.FindControl("hdDepartmentID") as HiddenField;
+
+            string[] substrings = { "4011", "4012", "4013", "4014" };
+
+            bool containsAny = hdDepartmentID != null &&
+                               substrings.Any(s =>
+                                   (hdDepartmentID.Value ?? "").Contains(s));
+
             if (e.CommandName == "Page")
                 return;
-            string quotationMasterID = e.CommandArgument.ToString();
-            //int index = Convert.ToInt32(((GridViewRow)((Control)e.CommandSource).NamingContainer).RowIndex);
-            int index;
-
+           
             if (!int.TryParse(e.CommandArgument.ToString(), out index))
                 return;
 
@@ -293,16 +417,7 @@ namespace LIMS
                 Response.Redirect("QuotationEditPage.aspx?QuotationMasterID=" + quotationMasterID);
             }
 
-            if (index < 0 || index >= gvQuotation.Rows.Count)
-                return;
-            // Find FileUpload in that row
-            GridViewRow row = gvQuotation.Rows[index];
-            HiddenField hdDepartmentID = (HiddenField)row.FindControl("hdDepartmentID");
-
-            string[] substrings = { "4011", "4012", "4013", "4014" };//If Enquiry belongs to Calibration Division
-            bool containsAny = false;
-
-            containsAny = substrings.Any(s => hdDepartmentID.Value.Contains(s));
+            
             if (e.CommandName == "Filter")
             {
                 TextBox txtCustomerName = (TextBox)gvQuotation.HeaderRow.FindControl("txtCustomerName");
@@ -503,7 +618,7 @@ namespace LIMS
             }
             if (e.CommandName == "ProformaInvoice")
             {
-                Response.Redirect("GenerateProformaInvoice.aspx?ID=" + quotationMasterID);
+                Response.Redirect("ProformaInvoiceGenerate.aspx?ID=" + quotationMasterID + "&c=" + revisionCount);
             }
             if (e.CommandName == "CoverLetter")
             {
@@ -646,6 +761,8 @@ namespace LIMS
             ViewState["QuotationNumber"] = txtQuotationNumber.Text;
             ViewState["Date"] = txtDate.Text;
             ViewState["QuotationStatus"] = txtQuotationStatus.Text;
+
+            SaveFilters();
 
             BindQuotationFilter(_cm);
         }

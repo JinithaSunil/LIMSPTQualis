@@ -166,15 +166,15 @@
                                 <asp:ListItem Text="25" Value="25" />
                                 <asp:ListItem Text="50" Value="50" />
                                 <asp:ListItem Text="100" Value="100" />
-                                <asp:ListItem Text="500" Value="500" /> 
+                                <asp:ListItem Text="500" Value="500" />
                             </asp:DropDownList>
                             <span>records</span>
                         </span>
                     </div>
                 </div>
-                <div class="row-clearfix table-responsive">
-                    <div class="col-12">
-                        <asp:GridView ID="gvList" runat="server" Width="100%"  OnRowDataBound="gvList_RowDataBound"
+                <div class="row-clearfix">
+                    <div style="width: 98%; overflow-x: scroll">
+                        <asp:GridView ID="gvList" runat="server" Width="100%" OnRowDataBound="gvList_RowDataBound"
                             class="table table-bordered table-striped table-hover"
                             AutoGenerateColumns="false" AllowSorting="true"
                             OnSorting="gvList_Sorting"
@@ -198,7 +198,18 @@
                                         </asp:LinkButton>
                                     </ItemTemplate>
                                 </asp:TemplateField>
-                                <asp:BoundField DataField="PRNumber" HeaderText="PRNumber" SortExpression="PRNumber" />
+                                <%--<asp:BoundField DataField="PRNumber" HeaderText="PRNumber" SortExpression="PRNumber" />--%>
+                                <asp:TemplateField HeaderText="PP#">
+                                    <ItemTemplate>
+                                        <asp:HyperLink ID="lnkItemTracking"
+                                            runat="server"
+                                            Text='<%# Eval("PRNumber") %>'
+                                            NavigateUrl='<%# Eval("PRID",
+                                            "PurchaseTracking.aspx?PRID={0}") %>'
+                                            CssClass="item-tracking-link">
+                                        </asp:HyperLink>
+                                    </ItemTemplate>
+                                </asp:TemplateField>
                                 <asp:BoundField DataField="RequestDate" HeaderText="RequestDate" SortExpression="RequestDate" DataFormatString="{0:dd-MM-yyyy}" />
                                 <asp:BoundField DataField="RequestBy" HeaderText="RequestBy" SortExpression="RequestBy" />
                                 <asp:BoundField DataField="EmployeeDepartmentName" HeaderText="EmployeeDepartmentName" SortExpression="EmployeeDepartmentName" />
@@ -209,7 +220,17 @@
                                 <asp:BoundField DataField="RequiredOn" HeaderText="RequiredOn" SortExpression="RequiredOn" DataFormatString="{0:dd-MM-yyyy}" />
                                 <asp:BoundField DataField="Status" HeaderText="Status" SortExpression="Status" />
                                 <asp:BoundField DataField="CurrentTier" HeaderText="CurrentTier" SortExpression="CurrentTier" />
-                                <asp:BoundField DataField="CurrentApproverRole" HeaderText="CurrentApproverRole" SortExpression="CurrentApproverRole" />
+                                <asp:TemplateField HeaderText="Current Approver">
+                                    <ItemTemplate>
+                                        <asp:HyperLink ID="lnkPRTracking"
+                                            runat="server"
+                                            Text='<%# Eval("CurrentApproverRole") %>'
+                                            NavigateUrl='<%# Eval("PRID",
+                                            "PRApprovalTimeLine.aspx?PRID={0}") %>'
+                                            CssClass="item-tracking-link">
+                                        </asp:HyperLink>
+                                    </ItemTemplate>
+                                </asp:TemplateField>
                                 <asp:BoundField DataField="Remarks" HeaderText="Remarks" SortExpression="Remarks" ItemStyle-Width="5%" />
                                 <asp:BoundField DataField="QuotationSummary" HeaderText="QuotationSummary" SortExpression="QuotationSummary" ItemStyle-Width="5%" />
                             </Columns>

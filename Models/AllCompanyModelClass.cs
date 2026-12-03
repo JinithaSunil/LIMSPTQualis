@@ -2227,8 +2227,37 @@ namespace LIMS.Models
 
         public int StatusID { get; set; }
         public string StatusTitle { get; set; }
+        
+
+
 
     }
 
+    public class EmployeeUserDetail_Class
+    {
+        // From Employees table
+        public int ID { get; set; }
 
+        // From Users table
+        public string UserName { get; set; }
+        public string Password { get; set; }
+
+        // Combined / Aliased fields
+        public int EmployeeID { get; set; }
+        public string EmployeeName { get; set; }
+        public string Email { get; set; }
+        public string EmployeeDepartmentName { get; set; }
+
+        // Role info
+        public int RoleID { get; set; }
+        public string RoleName { get; set; }
+
+        // Designation info
+        public int DesignationID { get; set; }
+        public string DesignationName { get; set; }
+
+        // Department info
+        public int DepartmentID { get; set; }
+        public string DepartmentName { get; set; }
+    }
 }

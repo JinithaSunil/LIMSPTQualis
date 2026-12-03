@@ -44,6 +44,12 @@ namespace LIMS
                                 string url = "CustomerFMN_IAT.aspx?ID=" + InquiryId;
                                 Response.Redirect(url);
                             }
+
+                            if (DepartmentID == 4014)
+                            {
+                                string url = "LSSM_Application.aspx?ID=" + InquiryId;
+                                Response.Redirect(url);
+                            }
                         }
                             if (dtInquiryStatus.Rows[0]["Instruments"].ToString() != "")
                         {

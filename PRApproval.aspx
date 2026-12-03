@@ -103,13 +103,14 @@
                                     <asp:HiddenField ID="hdCurrentApprover" runat="server" />
                                     <asp:HiddenField ID="hdStatus" runat="server" />
                                     <asp:HiddenField ID="hdNextApprovalLevel" runat="server" />
+                                    <asp:HiddenField ID="hdPRApprovalID" runat="server" />
                                 </div>
 
                             </div>
-                            <div class="row" id="divDir" runat="server">
+                            <div class="row" id="divDir" runat="server" Visible="false">
                                 <div class="col-sm-2">
-                                    <asp:LinkButton ID="btnApproveAll" runat="server" Text="Approve All" CommandName="Approve" CssClass="btn btn-success" OnClick="btnApproveAll_Click" Visible="false" />&nbsp;
-                                    <asp:LinkButton ID="btnRejectAll" runat="server" Text="Reject All" CommandName="Reject" CssClass="btn btn-danger" OnClick="btnRejectAll_Click" Visible="false" />
+                                    <asp:LinkButton ID="btnApproveAll" runat="server" Text="Approve All" CommandName="Approve" CssClass="btn btn-success" OnClick="btnApproveAll_Click" />&nbsp;
+                                    <asp:LinkButton ID="btnRejectAll" runat="server" Text="Reject All" CommandName="Reject" CssClass="btn btn-danger" OnClick="btnRejectAll_Click" />
                                 </div>
                             </div>
                             <br />

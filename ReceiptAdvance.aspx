@@ -54,13 +54,6 @@
                                     <b>Receipt Date</b>
                                     <asp:TextBox ID="txtDate" runat="server" CssClass="form-control" TextMode="Date"></asp:TextBox>
                                 </div>
-                                <div class="col-sm-9">
-                                    <b>Reference</b>
-                                    <asp:TextBox ID="txtReference" runat="server" CssClass="form-control" Placeholder="Reference" Enabled="false"></asp:TextBox>
-                                    <asp:HiddenField ID="hdQuotationID" runat="server" />
-                                </div>
-                            </div>
-                            <div class="row">
                                 <div class="col-sm-3">
                                     <div class="form-group">
                                         <b>Customers</b>
@@ -69,10 +62,25 @@
                                         </div>
                                     </div>
                                 </div>
+                                <div class="col-sm-6">
+                                    <b>Reference</b>
+                                    <asp:TextBox ID="txtReference" runat="server" CssClass="form-control" Placeholder="Reference" Enabled="false"></asp:TextBox>
+                                    <asp:HiddenField ID="hdQuotationID" runat="server" />
+                                </div>
+
+                            </div>
+                            <div class="row">
+
                                 <div class="col-sm-3">
                                     <div class="form-group">
                                         <b>Quotation List</b>
                                         <asp:DropDownList ID="ddlQuotation" runat="server" CssClass="form-control" OnSelectedIndexChanged="ddlQuotation_SelectedIndexChanged" AutoPostBack="true"></asp:DropDownList>
+                                    </div>
+                                </div>
+                                <div class="col-sm-3">
+                                    <div class="form-group">
+                                        <b>Proforma Invoice List</b>
+                                        <asp:DropDownList ID="ddlProformaInvoice" runat="server" CssClass="form-control" OnSelectedIndexChanged="ddlProformaInvoice_SelectedIndexChanged" AutoPostBack="true"></asp:DropDownList>
                                     </div>
                                 </div>
                                 <div class="col-sm-3">
@@ -104,14 +112,6 @@
                                     <asp:HiddenField ID="hdAccountID" runat="server" />
                                 </div>
                                 <div class="col-sm-3">
-                                    <div class="form-group">
-                                        <b>Advance Amount</b>
-                                        <div class="form-line">
-                                            <asp:TextBox ID="txtAdvanceAmount" runat="server" CssClass="form-control" Placeholder="Amount"></asp:TextBox>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="col-sm-6">
                                     <b>Payment Mode</b>
                                     <table>
                                         <tr>
@@ -157,6 +157,23 @@
                                     <br />
 
                                 </div>
+                                <div class="col-sm-3">
+                                    <div class="form-group">
+                                        <b>Amount Paid</b>
+                                        <div class="form-line">
+                                            <asp:TextBox ID="txtAmountPaid" runat="server" CssClass="form-control" Placeholder="Amount" Enabled="false"></asp:TextBox>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-sm-3">
+                                    <div class="form-group">
+                                        <b>Advance Amount</b>
+                                        <div class="form-line">
+                                            <asp:TextBox ID="txtAdvanceAmount" runat="server" CssClass="form-control" Placeholder="Amount"></asp:TextBox>
+                                        </div>
+                                    </div>
+                                </div>
+
                             </div>
                             <div class="row">
                                 <div class="col-sm-6">
@@ -176,10 +193,50 @@
                                 </ContentTemplate>
                             </asp:UpdatePanel>--%>
                     </div>
+                    <div class="row">
+                        <asp:GridView ID="gvAdvanceReceipts" runat="server"
+                            AutoGenerateColumns="False"
+                            CssClass="table table-bordered table-striped"
+                            EmptyDataText="No advance payments found."
+                            DataKeyNames="AdvanceID"
+                            Width="100%">
+
+                            <Columns>
+                                <asp:TemplateField HeaderText="Voucher#">
+                                    <ItemTemplate>
+                                        <asp:HyperLink ID="hypVoucher" runat="server" NavigateUrl='<%# "generateVoucher.aspx?o=3&x=" + Eval("AdvanceID") %>' Text='<%#Eval("VoucherNo")%>' Target="_blank"></asp:HyperLink>
+                                    </ItemTemplate>
+                                </asp:TemplateField>
+
+                                <asp:BoundField DataField="QuotationID"
+                                    HeaderText="Quotation ID" />
+
+                                <asp:BoundField DataField="ProformaInvoiceNumber"
+                                    HeaderText="Proforma Invoice" />
+
+                                <asp:BoundField DataField="InvoiceNumber"
+                                    HeaderText="Final Invoice" />
+
+                                <asp:BoundField DataField="AdvanceAmount"
+                                    HeaderText="Advance Amount"
+                                    DataFormatString="{0:N2}" />
+
+                                <asp:BoundField DataField="AdjustedAmount"
+                                    HeaderText="Adjusted Amount"
+                                    DataFormatString="{0:N2}" />
+
+                                <asp:BoundField DataField="BalanceDue"
+                                    HeaderText="Unadjusted Amount"
+                                    DataFormatString="{0:N2}" />
+
+                                <asp:BoundField DataField="Status"
+                                    HeaderText="Status" />
+                            </Columns>
+                        </asp:GridView>
+                    </div>
                 </div>
 
             </div>
         </div>
-    </div>
     </div>
 </asp:Content>

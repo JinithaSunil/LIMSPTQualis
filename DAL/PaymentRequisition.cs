@@ -33,16 +33,7 @@ namespace LIMS.DAL
             }
             return dt;
         }
-        public DataTable getApprovalList(string PRID)
-        {
-            DataTable dt = new DataTable();
-            string sQuery = @"select currenttier,currentApproverRole, al.* from PaymentRequisitionMaster pr
-                            left join ApprovalLevels al on al.ApprovalLevel = pr.currentTier+1
-                            where PaymentRequisitionID ='" + PRID + "' ";
-
-            dt = GetDataUsingQuery(sQuery);
-            return dt;
-        }
+        
     }
    
 }

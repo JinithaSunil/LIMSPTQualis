@@ -1,0 +1,16 @@
+body{background:#f6f7fb;color:#343a40;font-family:Segoe UI,Arial,sans-serif}
+.ls-page{padding:24px;max-width:1500px;margin:auto}
+.ls-title{font-size:24px;font-weight:650;margin-bottom:4px}
+.ls-subtitle{color:#77808b;margin-bottom:22px}
+.ls-card{background:#fff;border:1px solid #e7eaf0;border-radius:10px;padding:20px;margin-bottom:18px;box-shadow:0 2px 8px rgba(25,35,50,.035)}
+.ls-section{font-weight:650;font-size:16px;margin-bottom:16px}
+.form-label{font-weight:600;font-size:13px;color:#596273}
+.form-control,.form-select{min-height:39px}
+.btn-primary{background:#b34788;border-color:#b34788}
+.btn-primary:hover{background:#96376f;border-color:#96376f}
+.table thead th{background:#f5f6fa;color:#596273;font-size:13px;white-space:nowrap}
+.status-pill{display:inline-block;border-radius:20px;padding:4px 10px;font-size:12px;background:#eef1f5;color:#515b6b}
+.status-draft{background:#fff4d8;color:#8a6500}.status-submitted{background:#e5f1ff;color:#145b9a}
+.required:after{content:' *';color:#dc3545}
+.action-bar{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.small-help{font-size:12px;color:#7a8492}

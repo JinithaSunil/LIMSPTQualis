@@ -20,7 +20,7 @@ using static LIMS.InvoiceList;
 using static LIMS.PurchaseRequisitionForm;
 
 namespace LIMS.DAL
-{
+{   
     public class User
     {
         public string UserID { get; set; }
@@ -28,6 +28,7 @@ namespace LIMS.DAL
         public string RoleID { get; set; }
         public string DepartmentID { get; set; }
         public string Remarks { get; set; }
+        public int PRID { get; set; }
         public string PurchaseRequisitionDetailsID { get; set; }
         public string PRStatus { get; set; }
         public string PaymentRequisitionDetailsID { get; set; }
@@ -50,6 +51,18 @@ namespace LIMS.DAL
     }
     public class CM
     {
+        public static decimal TimeDifference { get; set; } = 0;
+
+        public static DateTime GetOrganizationDateTime()
+        {
+            return DateTime.Now.AddMinutes(
+                (double)(TimeDifference * 60));
+        }
+        public static DateTime GetDate()
+        {
+            return DateTime.Now.AddMinutes(
+                (double)(TimeDifference * 60));
+        }
         string cs = ConfigurationManager.ConnectionStrings["CM"].ConnectionString;
         //SqlConnection _sCon = new SqlConnection(ConfigurationManager.ConnectionStrings["CM"].ConnectionString);
 
@@ -980,6 +993,9 @@ namespace LIMS.DAL
         string _InvoiceNumber; public string InvoiceNumber { get { return _InvoiceNumber; } set { _InvoiceNumber = value; } }
         public DateTime InvoiceDate { get { return _InvoiceDate; } set { _InvoiceDate = value; } }
         public int InvoiceID { get { return _InvoiceID; } set { _InvoiceID = value; } }
+        public int _ProformaInvoiceID; public int ProformaInvoiceID { get { return _ProformaInvoiceID; } set { _ProformaInvoiceID = value; } }
+        string _ProformaInvoiceNumber; public string ProformaInvoiceNumber { get { return _ProformaInvoiceNumber; } set { _ProformaInvoiceNumber = value; } }
+        public DateTime _ProformaInvoiceDate; public DateTime ProformaInvoiceDate { get { return _ProformaInvoiceDate; } set { _ProformaInvoiceDate = value; } }
         public int InvoiceStatus { get { return _InvoiceStatus; } set { _InvoiceStatus = value; } }
         public DateTime DueDate { get { return _DueDate; } set { _DueDate = value; } }
         public string PurchaseRequisition { get { return _PurchaseRequisition; } set { _PurchaseRequisition = value; } }
@@ -5728,6 +5744,26 @@ namespace LIMS.DAL
             dt = GetDataUsingQuery(sQuery);
             return dt;
         }
+        public DataTable GetUserRolesNew(string EmployeeID)
+        {
+            DataTable dt = new DataTable();
+            sQuery = @"SELECT DISTINCT
+                        u.UserID,
+                        udm.RoleID,
+                        r.RoleName,
+                        udm.DepartmentID,
+                        ed.DeptCode                        
+                    FROM Users u
+                    INNER JOIN UserDepartmentMapping udm
+                        ON udm.UserID = u.UserID
+                    INNER JOIN Roles r
+                        ON r.RoleID = udm.RoleID
+                    INNER JOIN EmployeeDepartment ed 
+                        on ed.EmployeeDepartmentID = udm.departmentid
+                    WHERE u.EmployeeID = '" + EmployeeID + "' AND u.Deleted = 0  AND u.Status = 1 AND udm.IsActive = 1";
+            dt = GetDataUsingQuery(sQuery);
+            return dt;
+        }
         public DataTable getMenuItems(string MenuIDList)
         {
             string sQuery = "select * from MenuItems where menuid in (" + MenuIDList + ")";
@@ -6499,8 +6535,12 @@ namespace LIMS.DAL
         {
             DataTable dt = new DataTable();
             string sQuery = @"select * from orgtree o
-                                inner join Employees e on e.EmployeeID = o.ID
-                                where e.ID = '" + EmployeeID + "'";
+                                    inner join Employees e on e.EmployeeID = o.ID
+                                    inner join orgtree o1 on o1.id=o.pid
+                                    inner join Employees e1 on e1.EmployeeID = o.PID
+                                    inner join users u on u.employeeID = e1.id
+                                    inner join roles r on r.RoleID = u.RoleID
+                                    where e.ID ='" + EmployeeID + "'";
             dt = GetDataUsingQuery(sQuery);
             return dt;
         }
@@ -9435,6 +9475,151 @@ WHERE InquiryId = '" + InquiryID + "'" +
             return newID;
         }
 
+        public int AddProformaInvoice(DAL.CM obj, DataTable dt)
+        {
+            int newID = 0;
+
+
+            // Start Reseed to avoid identity jump
+            int prevIdentity = GetReseedIdentity("ProformaInvoiceMaster", "ProformaInvoiceID");
+            ReseedIdentity("ProformaInvoiceMaster", prevIdentity);
+            using (SqlConnection _sCon = new SqlConnection(cs))
+            {
+                _sCon.Open();
+                // End Reseed to avoid identity jump
+                SqlTransaction trans = _sCon.BeginTransaction();
+
+                try
+                {
+                    string sQuery = @"INSERT INTO ProformaInvoiceMaster (CompanyID,
+                            ProformaDate,
+                            DueDate,
+                            TotalAmount,
+                            AmountPaid,
+                            Status,
+                            QuotationID,
+                            ProformaInvoiceNumber,
+                            PaymentTermID,
+                            currencyid,
+                            workorderno,
+                            TransactionCodeId,
+                            PIC,
+                            PONumber,
+                            BuyerIDType,
+                            SubTotal,
+                            DownPayment,
+                            VATAmount,
+                            BalanceDue,
+                            CreatedBy) 
+                        output INSERTED.ProformaInvoiceID
+                        VALUES (@CompanyID,
+                            @ProformaDate,
+                            @DueDate,
+                            @TotalAmount,
+                            @AmountPaid,
+                            @Status,
+                            @QuotationID,
+                            @ProformaInvoiceNumber,
+                            @PaymentTermID,
+                            @currencyid,
+                            @workorderno,
+                            @TransactionCodeId,
+                            @PIC,
+                            @PONumber,
+                            @BuyerIDType,
+                            @SubTotal,
+                            @DownPayment,
+                            @VATAmount,
+                            @BalanceDue,
+                            @CreatedBy)";
+
+                    SqlCommand cmd = new SqlCommand(sQuery, _sCon, trans);
+                    {
+                        cmd.Parameters.AddWithValue("@CompanyID", obj.companyId);
+                        cmd.Parameters.AddWithValue("@ProformaDate", obj.ProformaInvoiceDate);
+                        cmd.Parameters.AddWithValue("@DueDate", obj.DueDate);
+                        cmd.Parameters.AddWithValue("@TotalAmount", obj.TotalAmount);
+                        cmd.Parameters.AddWithValue("@AmountPaid", obj.PaidAmount);
+                        cmd.Parameters.AddWithValue("@Status", obj.InvoiceStatus);
+                        cmd.Parameters.AddWithValue("@QuotationID", obj.QuotationID);
+                        cmd.Parameters.AddWithValue("@ProformaInvoiceNumber", obj.ProformaInvoiceNumber);
+                        cmd.Parameters.AddWithValue("@PaymentTermID", obj.PaymentTermID);
+                        cmd.Parameters.AddWithValue("@currencyid", obj.CurrencyID);
+                        cmd.Parameters.AddWithValue("@workorderno", obj.WONumber);
+                        cmd.Parameters.AddWithValue("@TransactionCodeId", obj.TransactionCodeID);
+                        cmd.Parameters.AddWithValue("@PIC", obj.PIC);
+                        cmd.Parameters.AddWithValue("@PONumber", obj.PONumber);
+                        cmd.Parameters.AddWithValue("@BuyerIDType", obj.BuyerIDType);
+                        cmd.Parameters.AddWithValue("@SubTotal", obj.SubTotal);
+                        cmd.Parameters.AddWithValue("@DownPayment", obj.DownPayment);
+                        cmd.Parameters.AddWithValue("@VATAmount", obj.VATAmount);
+                        cmd.Parameters.AddWithValue("@BalanceDue", obj.BalanceDue);
+                        cmd.Parameters.AddWithValue("@CreatedBy", obj.EmployeeID);
+
+                        newID = (int)cmd.ExecuteScalar();
+
+                        // Insert detail rows
+                        foreach (DataRow d in dt.Rows)
+                        {
+                            string detailSql = @"INSERT INTO ProformaInvoiceDetails
+                            (ProformaInvoiceId,
+                            ItemDescription,
+                            TestItems,
+                            TestItemDetails,
+                            SampleDescription,
+                            Quantity,
+                            UnitPrice,
+                            TotalAmount,
+                            QuotationDetailsID,
+                            QuotationQty,
+                            AccountCode
+                            )
+                            VALUES (@ProformaInvoiceId,
+                                    @ItemDescription,
+                                    @TestItems,
+                                    @TestItemDetails,
+                                    @SampleDescription,
+                                    @Quantity,
+                                    @UnitPrice,
+                                    @TotalAmount,
+                                    @QuotationDetailsID,
+                                    @QuotationQty,
+                                    @AccountCode)";
+
+                            SqlCommand cmdDetail = new SqlCommand(detailSql, _sCon, trans);
+                            cmdDetail.Parameters.AddWithValue("@ProformaInvoiceId", newID);
+                            cmdDetail.Parameters.AddWithValue("@ItemDescription", d["TestItems"].ToString() + ' ' + d["sampleDescription"].ToString());
+                            cmdDetail.Parameters.AddWithValue("@TestItems", d["TestItems"].ToString());
+                            cmdDetail.Parameters.AddWithValue("@TestItemDetails", d["TestItemDetails"].ToString());
+                            cmdDetail.Parameters.AddWithValue("@SampleDescription", d["sampleDescription"].ToString());
+                            cmdDetail.Parameters.AddWithValue("@Quantity", Convert.ToDecimal(d["Quantity"]));
+                            cmdDetail.Parameters.AddWithValue("@UnitPrice", Convert.ToDecimal(d["Price"]));
+                            cmdDetail.Parameters.AddWithValue("@TotalAmount", Convert.ToDecimal(d["TotalAmount"]));
+                            cmdDetail.Parameters.AddWithValue("@QuotationDetailsID", Convert.ToDecimal(d["QuotationDetailID"]));
+                            cmdDetail.Parameters.AddWithValue("@QuotationQty", Convert.ToDecimal(d["Quantity"]));
+                            cmdDetail.Parameters.AddWithValue("@AccountCode", d["AccountCode"].ToString());
+
+                            cmdDetail.ExecuteNonQuery();
+                        }
+                        trans.Commit();
+                    }
+                }
+                catch (Exception ex)
+                {
+                    trans.Rollback();
+                    Console.WriteLine($"SQL Error: {ex.Message}");
+                    throw;
+                }
+
+                finally
+                {
+
+
+                }
+            }
+            return newID;
+        }
+
         public void UpdateCustomerLedger(DAL.CM obj, string type)
         {
             int modified = 0;
@@ -11540,7 +11725,7 @@ inner join Verification v on v.Code=vn.VendorCode where vq.VendorQuotationID='" 
         {
             sQuery = @"select * 
                     FROM PurchaseRequisition pr
-                    LEFT JOIN PurchaseRequisitionDetails pd ON pr.PRID = pd.PRID where pr.PRID='" + PRID + "'";
+                    INNER JOIN PurchaseRequisitionDetails pd ON pr.PRID = pd.PRID where pr.PRID='" + PRID + "'";
             dt = GetDataUsingQuery(sQuery);
             return dt;
         }
@@ -11843,23 +12028,84 @@ inner join Verification v on v.Code=vn.VendorCode where vq.VendorQuotationID='" 
             dt = GetDataUsingQuery(sQuery);
             return dt;
         }
+        public void UpdatePRHistory(DAL.User obj)
+        {
+            string sql = @"
+                    UPDATE PRHistory
+                    SET
+                        PRStatus = @PRStatus,
+                        UserID = @UserID,
+                        RoleID = @RoleID,
+                        DepartmentID = @DepartmentID,
+                        CreatedDate = DATEADD(MINUTE,
+                                              CAST(@TimeDifference * 60 AS INT),
+                                              GETDATE()),
+                        Remarks = @Remarks
+                    WHERE PurchaseRequisitionDetailsID = @PurchaseRequisitionDetailsID
+                      AND EmployeeID = @EmployeeID
+                      AND Status = 1";
+
+            using (SqlConnection con = new SqlConnection(cs))
+            using (SqlCommand cmd = new SqlCommand(sql, con))
+            {
+                cmd.Parameters.Add("@PRStatus", SqlDbType.Int).Value =
+                    Convert.ToInt32(obj.PRStatus);
+
+                cmd.Parameters.Add("@UserID", SqlDbType.Int).Value =
+                    Convert.ToInt32(obj.UserID);
+
+                cmd.Parameters.Add("@RoleID", SqlDbType.Int).Value =
+                    Convert.ToInt32(obj.RoleID);
+
+                cmd.Parameters.Add("@DepartmentID", SqlDbType.Int).Value =
+                    Convert.ToInt32(obj.DepartmentID);
+
+                cmd.Parameters.Add("@Remarks", SqlDbType.NVarChar, 500).Value =
+                    (object)(obj.Remarks ?? "");
+
+                cmd.Parameters.Add("@PurchaseRequisitionDetailsID", SqlDbType.Int).Value =
+                    Convert.ToInt32(obj.PurchaseRequisitionDetailsID);
+
+                cmd.Parameters.Add("@EmployeeID", SqlDbType.Int).Value =
+                    Convert.ToInt32(obj.EmployeeID);
+
+                SqlParameter timeParam =
+                    cmd.Parameters.Add("@TimeDifference", SqlDbType.Decimal);
+
+                timeParam.Precision = 10;
+                timeParam.Scale = 2;
+                timeParam.Value = Convert.ToDecimal(CM.TimeDifference);
+
+                con.Open();
+
+                int rowsUpdated = cmd.ExecuteNonQuery();
+
+                if (rowsUpdated == 0)
+                {
+                    //throw new InvalidOperationException(
+                    //    "No pending PRHistory approval record was found to update.");
+                }
+            }
+        }
         public int AddPRHistory(DAL.User obj)
         {
-
-
             //Start Reseed to avoid identity jump
             int prevIdentity = GetReseedIdentity("PRHistory", "PRHistoryID");
             ReseedIdentity("PRHistory", prevIdentity);
             //End Reseed to avoid identity jump
 
-            string sQuery = @"insert into PRHistory(PurchaseRequisitionDetailsID,
+            string sQuery = @"insert into PRHistory(
+                                PRID,
+                                PurchaseRequisitionDetailsID,
                                 PRStatus,
                                 userid,
                                 employeeid,
                                 departmentid,
                                 roleid,
                                 createddate,
-                                Remarks)output INSERTED.PRHistoryID values(@PurchaseRequisitionDetailsID,
+                                Remarks)output INSERTED.PRHistoryID values(
+                                @PRID,
+                                @PurchaseRequisitionDetailsID,
                                 @PRStatus,
                                 @userid,
                                 @employeeid,
@@ -11871,13 +12117,14 @@ inner join Verification v on v.Code=vn.VendorCode where vq.VendorQuotationID='" 
             {
                 using (SqlCommand cmd = new SqlCommand(sQuery, _sCon))
                 {
+                    cmd.Parameters.AddWithValue("@PRID", obj.PRID);
                     cmd.Parameters.AddWithValue("@PurchaseRequisitionDetailsID", obj.PurchaseRequisitionDetailsID);
                     cmd.Parameters.AddWithValue("@PRStatus", obj.PRStatus);
                     cmd.Parameters.AddWithValue("@userid", obj.UserID);
                     cmd.Parameters.AddWithValue("@employeeid", obj.EmployeeID);
                     cmd.Parameters.AddWithValue("@departmentid", obj.DepartmentID);
                     cmd.Parameters.AddWithValue("@roleid", obj.RoleID);
-                    cmd.Parameters.AddWithValue("@createddate", DateTime.Now);
+                    cmd.Parameters.Add("@createddate", SqlDbType.DateTime).Value = CM.GetDate();
                     cmd.Parameters.AddWithValue("@Remarks", obj.Remarks);
 
                     _sCon.Open();
@@ -11886,6 +12133,695 @@ inner join Verification v on v.Code=vn.VendorCode where vq.VendorQuotationID='" 
             }
             return modified;
         }
+
+        public void AddPRApprovalHistory(DAL.User obj)
+        {
+            DataTable dtHierarchy =
+                BindApprovalHierarchy(Convert.ToInt32(obj.EmployeeID));
+
+            if (dtHierarchy == null || dtHierarchy.Rows.Count <= 1)
+                return;
+
+            // Find highest approval level, excluding requester (Level 0)
+            var approvalRows = dtHierarchy.AsEnumerable()
+                .Where(r => Convert.ToInt32(r["ApprovalLevel"]) > 0)
+                .ToList();
+
+            if (approvalRows.Count == 0)
+                return;
+
+            int maxApprovalLevel = approvalRows.Max(
+                r => Convert.ToInt32(r["ApprovalLevel"]));
+
+            // Insert Functional Manager whenever at least 2
+            // actual approval levels exist
+            bool insertFunctionalManager = maxApprovalLevel >= 2;
+
+            // Functional Manager position
+            int functionalManagerLevel = maxApprovalLevel == 2 ? 2 : 3;
+
+            using (SqlConnection con = new SqlConnection(cs))
+            {
+                con.Open();
+
+                using (SqlTransaction trans = con.BeginTransaction())
+                {
+                    try
+                    {
+                        DataTable dtDetails = new DataTable();
+
+                        // Get all PR detail IDs
+                        string detailsSql = @"
+                    SELECT PurchaseRequisitionID
+                    FROM PurchaseRequisitionDetails
+                    WHERE PRID = @PRID";
+
+                        using (SqlCommand cmd =
+                            new SqlCommand(detailsSql, con, trans))
+                        {
+                            cmd.Parameters.Add("@PRID", SqlDbType.Int)
+                                .Value = obj.PRID;
+
+                            using (SqlDataAdapter da = new SqlDataAdapter(cmd))
+                            {
+                                da.Fill(dtDetails);
+                            }
+                        }
+
+                        // Process each PR detail independently
+                        foreach (DataRow detailRow in dtDetails.Rows)
+                        {
+                            int detailsID = Convert.ToInt32(
+                                detailRow["PurchaseRequisitionID"]);
+
+                            // Lock individual PR detail
+                            using (SqlCommand lockCmd = new SqlCommand(@"
+                        DECLARE @Result INT;
+
+                        EXEC @Result = sp_getapplock
+                            @Resource = @LockResource,
+                            @LockMode = 'Exclusive',
+                            @LockOwner = 'Transaction',
+                            @LockTimeout = 15000;
+
+                        SELECT @Result;", con, trans))
+                            {
+                                lockCmd.Parameters.Add(
+                                    "@LockResource",
+                                    SqlDbType.NVarChar, 255)
+                                    .Value = "PRHistory_Detail_" + detailsID;
+
+                                int lockResult = Convert.ToInt32(
+                                    lockCmd.ExecuteScalar());
+
+                                if (lockResult < 0)
+                                {
+                                    throw new Exception(
+                                        "Unable to acquire PR detail approval lock. Detail ID: "
+                                        + detailsID);
+                                }
+                            }
+
+                            // Check whether approval history already exists
+                            // Ignore only New PR records
+                            string checkSql = @"
+                        SELECT CASE
+                            WHEN EXISTS
+                            (
+                                SELECT 1
+                                FROM PRHistory
+                                WHERE PurchaseRequisitionDetailsID = @DetailsID
+                                  AND
+                                  (
+                                      Remarks <> 'New PR'
+                                      OR Remarks IS NULL
+                                  )
+                            )
+                            THEN 1
+                            ELSE 0
+                        END;";
+
+                            bool alreadyExists;
+
+                            using (SqlCommand cmd =
+                                new SqlCommand(checkSql, con, trans))
+                            {
+                                cmd.Parameters.Add("@DetailsID",
+                                    SqlDbType.Int).Value = detailsID;
+
+                                alreadyExists =
+                                    Convert.ToInt32(cmd.ExecuteScalar()) == 1;
+                            }
+
+                            // Skip if approval history is already initialized
+                            if (alreadyExists)
+                                continue;
+
+                            // Insert actual approval hierarchy
+                            foreach (DataRow row in approvalRows)
+                            {
+                                int hierarchyLevel =
+                                    Convert.ToInt32(row["ApprovalLevel"]);
+
+                                // Calculate new approval level
+                                int approvalLevel;
+
+                                if (insertFunctionalManager)
+                                {
+                                    if (maxApprovalLevel == 2)
+                                    {
+                                        // Manager T1
+                                        // Functional Manager T2
+                                        // Director T3
+                                        approvalLevel =
+                                            hierarchyLevel == 2
+                                            ? 3
+                                            : hierarchyLevel;
+                                    }
+                                    else
+                                    {
+                                        // Preserve T1 and T2
+                                        // Shift T3 onwards by one level
+                                        approvalLevel =
+                                            hierarchyLevel >= 3
+                                            ? hierarchyLevel + 1
+                                            : hierarchyLevel;
+                                    }
+                                }
+                                else
+                                {
+                                    // Only one approval level
+                                    approvalLevel = hierarchyLevel;
+                                }
+
+                                // First approver active
+                                // Remaining approvers pending
+                                int status = approvalLevel == 1 ? 1 : 0;
+
+                                int approverID =
+                                    Convert.ToInt32(row["EID"]);
+
+                                string insertSql = @"
+                            INSERT INTO PRHistory
+                            (
+                                PRID,
+                                PurchaseRequisitionDetailsID,
+                                ApprovalLevel,
+                                userid,
+                                EmployeeID,
+                                Status,
+                                CreatedDate,
+                                Remarks
+                            )
+                            VALUES
+                            (
+                                @PRID,
+                                @DetailsID,
+                                @ApprovalLevel,
+                                @userid,
+                                @EmployeeID,
+                                @Status,
+                                @CreatedDate,
+                                @Remarks
+                            )";
+
+                                using (SqlCommand cmd =
+                                    new SqlCommand(insertSql, con, trans))
+                                {
+                                    cmd.Parameters.Add("@PRID", SqlDbType.Int)
+                                        .Value = obj.PRID;
+
+                                    cmd.Parameters.Add("@DetailsID",
+                                        SqlDbType.Int).Value = detailsID;
+
+                                    cmd.Parameters.Add("@ApprovalLevel",
+                                        SqlDbType.Int).Value = approvalLevel;
+
+                                    cmd.Parameters.Add("@userid",
+                                        SqlDbType.Int).Value = obj.UserID;
+
+                                    cmd.Parameters.Add("@EmployeeID",
+                                        SqlDbType.Int).Value = approverID;
+
+                                    cmd.Parameters.Add("@Status",
+                                        SqlDbType.Int).Value = status;
+
+                                    cmd.Parameters.Add("@CreatedDate",
+                                        SqlDbType.DateTime).Value = CM.GetDate();
+
+                                    cmd.Parameters.Add("@Remarks",
+                                        SqlDbType.NVarChar, 500).Value =
+                                        "Pending approval";
+
+                                    cmd.ExecuteNonQuery();
+                                }
+                            }
+
+                            // Insert Functional Manager placeholder
+                            if (insertFunctionalManager)
+                            {
+                                string placeholderSql = @"
+                            INSERT INTO PRHistory
+                            (
+                                PRID,
+                                PurchaseRequisitionDetailsID,
+                                ApprovalLevel,
+                                EmployeeID,
+                                PRStatus,
+                                CreatedDate,
+                                Remarks
+                            )
+                            VALUES
+                            (
+                                @PRID,
+                                @DetailsID,
+                                @ApprovalLevel,
+                                NULL,
+                                0,
+                                @CreatedDate,
+                                @Remarks
+                            )";
+
+                                using (SqlCommand cmd =
+                                    new SqlCommand(placeholderSql, con, trans))
+                                {
+                                    cmd.Parameters.Add("@PRID",
+                                        SqlDbType.Int).Value = obj.PRID;
+
+                                    cmd.Parameters.Add("@DetailsID",
+                                        SqlDbType.Int).Value = detailsID;
+
+                                    cmd.Parameters.Add("@ApprovalLevel",
+                                        SqlDbType.Int).Value =
+                                        functionalManagerLevel;
+
+                                    cmd.Parameters.Add("@CreatedDate",
+                                        SqlDbType.DateTime).Value = CM.GetDate();
+
+                                    cmd.Parameters.Add("@Remarks",
+                                        SqlDbType.NVarChar, 500).Value =
+                                        "Pending functional-manager assignment";
+
+                                    cmd.ExecuteNonQuery();
+                                }
+                            }
+                        }
+
+                        trans.Commit();
+                    }
+                    catch
+                    {
+                        trans.Rollback();
+                        throw;
+                    }
+                }
+            }
+        }
+
+        //public void AddPRApprovalHistory(DAL.User obj)//commented on 18th Nov'26
+        //{
+        //    DataTable dtHierarchy =
+        //        BindApprovalHierarchy(Convert.ToInt32(obj.EmployeeID));
+
+        //    if (dtHierarchy == null || dtHierarchy.Rows.Count <= 1)
+        //        return;
+
+        //    using (SqlConnection con = new SqlConnection(cs))
+        //    {
+        //        con.Open();
+
+        //        using (SqlTransaction trans = con.BeginTransaction())
+        //        {
+        //            try
+        //            {
+        //                DataTable dtDetails = new DataTable();
+
+        //                // Get all PR details
+        //                string detailsSql = @"
+        //            SELECT PurchaseRequisitionID
+        //            FROM PurchaseRequisitionDetails
+        //            WHERE PRID = @PRID";
+
+        //                using (SqlCommand cmd =
+        //                    new SqlCommand(detailsSql, con, trans))
+        //                {
+        //                    cmd.Parameters.Add("@PRID", SqlDbType.Int)
+        //                        .Value = obj.PRID;
+
+        //                    using (SqlDataAdapter da = new SqlDataAdapter(cmd))
+        //                    {
+        //                        da.Fill(dtDetails);
+        //                    }
+        //                }
+
+        //                bool hasLevel2 = dtHierarchy.AsEnumerable()
+        //                    .Any(r => Convert.ToInt32(r["ApprovalLevel"]) == 2);
+
+        //                // Process each PR detail independently
+        //                foreach (DataRow detailRow in dtDetails.Rows)
+        //                {
+        //                    int detailsID = Convert.ToInt32(
+        //                        detailRow["PurchaseRequisitionID"]);
+
+        //                    // Lock only this PurchaseRequisitionDetailsID
+        //                    using (SqlCommand lockCmd = new SqlCommand(@"
+        //                DECLARE @Result INT;
+
+        //                EXEC @Result = sp_getapplock
+        //                    @Resource = @LockResource,
+        //                    @LockMode = 'Exclusive',
+        //                    @LockOwner = 'Transaction',
+        //                    @LockTimeout = 15000;
+
+        //                SELECT @Result;", con, trans))
+        //                    {
+        //                        lockCmd.Parameters.Add(
+        //                            "@LockResource",
+        //                            SqlDbType.NVarChar, 255)
+        //                            .Value = "PRHistory_Detail_" + detailsID;
+
+        //                        int lockResult = Convert.ToInt32(
+        //                            lockCmd.ExecuteScalar());
+
+        //                        if (lockResult < 0)
+        //                            throw new Exception(
+        //                                "Unable to acquire PR detail approval lock. Detail ID: "
+        //                                + detailsID);
+        //                    }
+
+        //                    // Check whether history already exists
+        //                    // Ignore only 'New PR' records
+        //                    string checkSql = @"
+        //                SELECT CASE
+        //                    WHEN EXISTS
+        //                    (
+        //                        SELECT 1
+        //                        FROM PRHistory
+        //                        WHERE PurchaseRequisitionDetailsID = @DetailsID
+        //                          AND
+        //                          (
+        //                              Remarks <> 'New PR'
+        //                              OR Remarks IS NULL
+        //                          )
+        //                    )
+        //                    THEN 1
+        //                    ELSE 0
+        //                END;";
+
+        //                    bool alreadyExists;
+
+        //                    using (SqlCommand cmd =
+        //                        new SqlCommand(checkSql, con, trans))
+        //                    {
+        //                        cmd.Parameters.Add("@DetailsID", SqlDbType.Int)
+        //                            .Value = detailsID;
+
+        //                        alreadyExists =
+        //                            Convert.ToInt32(cmd.ExecuteScalar()) == 1;
+        //                    }
+
+        //                    // Skip if approval history is already initialized
+        //                    if (alreadyExists)
+        //                        continue;
+
+        //                    // Insert approval hierarchy
+        //                    foreach (DataRow row in dtHierarchy.Rows)
+        //                    {
+        //                        int hierarchyLevel =
+        //                            Convert.ToInt32(row["ApprovalLevel"]);
+
+        //                        // Skip requester
+        //                        if (hierarchyLevel == 0)
+        //                            continue;
+
+        //                        int approvalLevel = hierarchyLevel <= 2
+        //                            ? hierarchyLevel
+        //                            : hierarchyLevel + 1;
+
+        //                        int status = approvalLevel == 1 ? 1 : 0;
+
+        //                        int approverID =
+        //                            Convert.ToInt32(row["EID"]);
+
+        //                        string insertSql = @"
+        //                    INSERT INTO PRHistory
+        //                    (
+        //                        PRID,
+        //                        PurchaseRequisitionDetailsID,
+        //                        ApprovalLevel,
+        //                        userid,
+        //                        EmployeeID,
+        //                        Status,
+        //                        CreatedDate,
+        //                        Remarks
+        //                    )
+        //                    VALUES
+        //                    (
+        //                        @PRID,
+        //                        @DetailsID,
+        //                        @ApprovalLevel,
+        //                        @userid,
+        //                        @EmployeeID,
+        //                        @Status,
+        //                        @CreatedDate,
+        //                        @Remarks
+        //                    )";
+
+        //                        using (SqlCommand cmd =
+        //                            new SqlCommand(insertSql, con, trans))
+        //                        {
+        //                            cmd.Parameters.Add("@PRID", SqlDbType.Int)
+        //                                .Value = obj.PRID;
+
+        //                            cmd.Parameters.Add("@DetailsID", SqlDbType.Int)
+        //                                .Value = detailsID;
+
+        //                            cmd.Parameters.Add("@ApprovalLevel", SqlDbType.Int)
+        //                                .Value = approvalLevel;
+
+        //                            cmd.Parameters.Add("@userid", SqlDbType.Int)
+        //                                .Value = obj.UserID;
+
+        //                            cmd.Parameters.Add("@EmployeeID", SqlDbType.Int)
+        //                                .Value = approverID;
+
+        //                            cmd.Parameters.Add("@Status", SqlDbType.Int)
+        //                                .Value = status;
+
+        //                            cmd.Parameters.Add("@CreatedDate",
+        //                                SqlDbType.DateTime)
+        //                                .Value = CM.GetDate();
+
+        //                            cmd.Parameters.Add("@Remarks",
+        //                                SqlDbType.NVarChar, 500)
+        //                                .Value = "Pending approval";
+
+        //                            cmd.ExecuteNonQuery();
+        //                        }
+        //                    }
+
+        //                    // Level 3 routing placeholder
+        //                    if (hasLevel2)
+        //                    {
+        //                        string placeholderSql = @"
+        //                    INSERT INTO PRHistory
+        //                    (
+        //                        PRID,
+        //                        PurchaseRequisitionDetailsID,
+        //                        ApprovalLevel,
+        //                        EmployeeID,
+        //                        PRStatus,
+        //                        CreatedDate,
+        //                        Remarks
+        //                    )
+        //                    VALUES
+        //                    (
+        //                        @PRID,
+        //                        @DetailsID,
+        //                        3,
+        //                        NULL,
+        //                        0,
+        //                        GETDATE(),
+        //                        @Remarks
+        //                    )";
+
+        //                        using (SqlCommand cmd =
+        //                            new SqlCommand(placeholderSql, con, trans))
+        //                        {
+        //                            cmd.Parameters.Add("@PRID", SqlDbType.Int)
+        //                                .Value = obj.PRID;
+
+        //                            cmd.Parameters.Add("@DetailsID", SqlDbType.Int)
+        //                                .Value = detailsID;
+
+        //                            cmd.Parameters.Add("@Remarks",
+        //                                SqlDbType.NVarChar, 500)
+        //                                .Value =
+        //                                "Pending functional-manager assignment";
+
+        //                            cmd.ExecuteNonQuery();
+        //                        }
+        //                    }
+        //                }
+
+        //                trans.Commit();
+        //            }
+        //            catch
+        //            {
+        //                trans.Rollback();
+        //                throw;
+        //            }
+        //        }
+        //    }
+        //}
+
+        //public void AddPRApprovalHistory(DAL.User obj) //commented on 14Nov26
+        //{
+        //    DataTable dtHierarchy = BindApprovalHierarchy(Convert.ToInt32(obj.EmployeeID));
+
+        //    if (dtHierarchy == null || dtHierarchy.Rows.Count <= 1)
+        //        return;
+
+        //    using (SqlConnection con = new SqlConnection(cs))
+        //    {
+        //        con.Open();
+
+        //        using (SqlTransaction trans = con.BeginTransaction())
+        //        {
+        //            try
+        //            {
+        //                // Get all details belonging to this PR
+        //                DataTable dtDetails = new DataTable();
+
+        //                string detailsSql = @"
+        //            SELECT PurchaseRequisitionID
+        //            FROM PurchaseRequisitionDetails
+        //            WHERE PRID = @PRID";
+
+        //                using (SqlCommand cmd = new SqlCommand(detailsSql, con, trans))
+        //                {
+        //                    cmd.Parameters.Add("@PRID", SqlDbType.Int).Value = PRID;
+
+        //                    using (SqlDataAdapter da = new SqlDataAdapter(cmd))
+        //                    {
+        //                        da.SelectCommand.Transaction = trans;
+        //                        da.Fill(dtDetails);
+        //                    }
+        //                }
+
+        //                // Check whether Level 2 exists
+        //                bool hasLevel2 = dtHierarchy.AsEnumerable()
+        //                    .Any(r => Convert.ToInt32(r["ApprovalLevel"]) == 2);
+
+        //                // Generate approval history for each PR detail
+        //                foreach (DataRow detailRow in dtDetails.Rows)
+        //                {
+        //                    int detailsID = Convert.ToInt32(
+        //                        detailRow["PurchaseRequisitionID"]);
+
+        //                    foreach (DataRow row in dtHierarchy.Rows)
+        //                    {
+        //                        int hierarchyLevel =
+        //                            Convert.ToInt32(row["ApprovalLevel"]);
+
+        //                        // Skip requester
+        //                        if (hierarchyLevel == 0)
+        //                            continue;
+
+        //                        int approvalLevel = hierarchyLevel <= 2
+        //                            ? hierarchyLevel
+        //                            : hierarchyLevel + 1;
+
+        //                        int status = approvalLevel == 1 ? 1 : 0;
+        //                        int approverID = Convert.ToInt32(row["EID"]); //ID of employees table
+
+        //                        string sql = @"
+        //                    INSERT INTO PRHistory
+        //                    (
+        //                        PRID,
+        //                        PurchaseRequisitionDetailsID,
+        //                        ApprovalLevel,
+        //                        userid,
+        //                        EmployeeID,
+        //                        Status,
+        //                        CreatedDate,
+        //                        Remarks
+        //                    )
+        //                    VALUES
+        //                    (
+        //                        @PRID,
+        //                        @DetailsID,
+        //                        @ApprovalLevel,
+        //                        @userid,    
+        //                        @EmployeeID,
+        //                        @Status,
+        //                        @createddate,
+        //                        @Remarks
+        //                    )";
+
+        //                        using (SqlCommand cmd =
+        //                            new SqlCommand(sql, con, trans))
+        //                        {
+        //                            cmd.Parameters.Add("@PRID", SqlDbType.Int)
+        //                                .Value = obj.PRID;
+
+        //                            cmd.Parameters.Add("@DetailsID", SqlDbType.Int)
+        //                                .Value = detailsID;
+
+        //                            cmd.Parameters.Add("@ApprovalLevel", SqlDbType.Int)
+        //                                .Value = approvalLevel;
+
+        //                            cmd.Parameters.Add("@userid", SqlDbType.Int)
+        //                              .Value = obj.UserID;
+
+        //                            cmd.Parameters.Add("@EmployeeID", SqlDbType.Int)
+        //                                .Value = approverID;
+
+        //                            cmd.Parameters.Add("@Status", SqlDbType.Int)
+        //                                .Value = status;
+
+        //                            cmd.Parameters.Add("@Remarks", SqlDbType.NVarChar, 500)
+        //                                .Value = "Pending approval";
+
+        //                            cmd.Parameters.Add("@createddate", SqlDbType.DateTime).Value = CM.GetDate();
+
+        //                            cmd.ExecuteNonQuery();
+        //                        }
+        //                    }
+
+        //                    // Level 3 routing placeholder
+        //                    if (hasLevel2)
+        //                    {
+        //                        string sql = @"
+        //                    INSERT INTO PRHistory
+        //                    (
+        //                        PRID,
+        //                        PurchaseRequisitionDetailsID,
+        //                        ApprovalLevel,
+        //                        EmployeeID,
+        //                        PRStatus,
+        //                        CreatedDate,
+        //                        Remarks
+        //                    )
+        //                    VALUES
+        //                    (
+        //                        @PRID,
+        //                        @DetailsID,
+        //                        3,
+        //                        NULL,
+        //                        0,
+        //                        GETDATE(),
+        //                        @Remarks
+        //                    )";
+
+        //                        using (SqlCommand cmd =
+        //                            new SqlCommand(sql, con, trans))
+        //                        {
+        //                            cmd.Parameters.Add("@PRID", SqlDbType.Int)
+        //                                .Value = PRID;
+
+        //                            cmd.Parameters.Add("@DetailsID", SqlDbType.Int)
+        //                                .Value = detailsID;
+
+        //                            cmd.Parameters.Add("@Remarks", SqlDbType.NVarChar, 500)
+        //                                .Value = "Pending functional-manager assignment";
+
+        //                            cmd.ExecuteNonQuery();
+        //                        }
+        //                    }
+        //                }
+
+        //                trans.Commit();
+        //            }
+        //            catch (Exception ex)
+        //            {
+        //                string s = ex.Message;
+        //                trans.Rollback();
+        //                throw;
+        //            }
+        //        }
+        //    }
+        //}
         public DataTable GetPRHistory(string PRID, string PRStatus)
         {
             sQuery = @"select distinct EmployeeName,EmployeeDepartmentName,DesignationName, PRStatus,ph.userid,
@@ -11918,6 +12854,7 @@ inner join Verification v on v.Code=vn.VendorCode where vq.VendorQuotationID='" 
             sQuery = @" select * from PurchaseRequisition pr
                     inner join PurchaseRequisitionDetails pd on pr.PRID = pd.PRID
                     inner join items i on i.ItemCode=pd.ItemCode
+                    inner join uom u on u.UOMId = i.UOMID
                     where pr.PRID ='" + PRID + "'";
             dt = GetDataUsingQuery(sQuery);
             return dt;
@@ -12357,6 +13294,34 @@ ORDER BY
             string sQuery = "Update Purchaserequisition set CurrentTier='" + obj.CurrentTier + "',currentApproverRole='" + obj.CurrentApproverRole + "' where PRID='" + obj.PRID + "' ";
             int modified = UpdateSQLQuery(sQuery);
             return modified;
+        }
+        public int GetCurrentTier(int prid, int employeeID)
+        {
+            string sql = @"
+                           SELECT TOP 1 H.ApprovalLevel
+                                FROM PRHistory H
+                                INNER JOIN PurchaseRequisitionDetails D ON D.PurchaseRequisitionID = H.PurchaseRequisitionDetailsID
+                                INNER JOIN Employees e on e.ID = H.employeeid
+                                WHERE D.PRID = @PRID AND e.ID = @EmployeeID
+                                  AND H.Status = 1
+                                ORDER BY H.ApprovalLevel ASC";
+
+            using (SqlConnection con = new SqlConnection(cs))
+            using (SqlCommand cmd = new SqlCommand(sql, con))
+            {
+                cmd.Parameters.Add("@PRID", SqlDbType.Int).Value = prid;
+                cmd.Parameters.Add("@EmployeeID", SqlDbType.Int)
+                    .Value = employeeID;
+
+                con.Open();
+
+                object result = cmd.ExecuteScalar();
+
+                if (result == null || result == DBNull.Value)
+                    return 0;
+
+                return Convert.ToInt32(result);
+            }
         }
         public int PaymentrequisitionSetApprover(DAL.CM obj)
         {
@@ -13087,55 +14052,75 @@ ORDER BY
             dt = GetDataUsingQuery(sQuery);
             return dt;
         }
-        public DataTable GetAllPO(string from, string to, string code, string description, string Unit, string VendorID, string StoreType, string Amount, string ProjectID)
+        public DataTable GetAllPO(
+    string from,
+    string to,
+    string code,
+    string description,
+    string Unit,
+    string VendorID,
+    string POStatus,
+    string StoreType,
+    string Amount)
         {
-            sQuery = @"Select distinct e.enquiryid,po.PONumber,po.PODate,pd.DeliveryDate,po.SpecialInstructions,
-                        po.ReportFileName,vd.VendorName,po.PurchaseOrderID,vd.VendorID,ps.POStatus,po.reason,(pd.rate*pd.quantity) as price
-						from PurchaseOrder po 
-                        left join PurchaseOrderDetails pd on po.PurchaseOrderID=pd.PurchaseOrderID
-                        left join EnquiryDetails e on e.EnquiryDetailsID = pd.EnquiryDetailsID
-                        left join POStatus ps on ps.POStatusID = po.PurchaseOrderStatus
-						inner join items i on i.ItemID = pd.ItemID
-                        left join VendorDetails vd on vd.VendorID=po.VendorID 
-						where ";
-            if (from != "")
-            {
-                sQuery += from;
-            }
-            if (to != "")
-            {
-                sQuery += " and " + to;
-            }
-            if (code != "")
-            {
-                sQuery += " and " + code;
-            }
-            if (description != "")
-            {
-                sQuery += " and " + description;
-            }
-            if (Unit != "")
-            {
-                sQuery += " and " + Unit;
-            }
-            if (VendorID != "")
-            {
-                sQuery += " and " + VendorID;
-            }
-            if (StoreType != "")
-            {
-                sQuery += " and " + StoreType;
-            }
-            if (Amount != "")
-            {
-                sQuery += " and " + Amount;
-            }
-            if (ProjectID != "")
-            {
-                sQuery += " and " + ProjectID;
-            }
-            sQuery += " order by po.PODate desc";
+            sQuery = @"
+        SELECT DISTINCT
+            e.EnquiryID,
+            po.PONumber,
+            po.PODate,
+            pd.DeliveryDate,
+            po.SpecialInstructions,
+            po.ReportFileName,
+            vd.VendorName,
+            po.PurchaseOrderID,
+            vd.VendorID,
+            ps.POStatus,
+            po.Reason,
+            (pd.Rate * pd.Quantity) AS Price
+        FROM PurchaseOrder po
+        LEFT JOIN PurchaseOrderDetails pd
+            ON po.PurchaseOrderID = pd.PurchaseOrderID
+        LEFT JOIN EnquiryDetails e
+            ON e.EnquiryDetailsID = pd.EnquiryDetailsID
+        LEFT JOIN POStatus ps
+            ON ps.POStatusID = po.PurchaseOrderStatus
+        INNER JOIN Items i
+            ON i.ItemID = pd.ItemID
+        LEFT JOIN VendorDetails vd
+            ON vd.VendorID = po.VendorID
+        WHERE 1=1 ";
+
+            if (!string.IsNullOrWhiteSpace(from))
+                sQuery += " AND " + from;
+
+            if (!string.IsNullOrWhiteSpace(to))
+                sQuery += " AND " + to;
+
+            if (!string.IsNullOrWhiteSpace(code))
+                sQuery += " AND " + code;
+
+            if (!string.IsNullOrWhiteSpace(description))
+                sQuery += " AND " + description;
+
+            if (!string.IsNullOrWhiteSpace(Unit))
+                sQuery += " AND " + Unit;
+
+            if (!string.IsNullOrWhiteSpace(VendorID))
+                sQuery += " AND " + VendorID;
+
+            if (!string.IsNullOrWhiteSpace(POStatus))
+                sQuery += " AND " + POStatus;
+
+            if (!string.IsNullOrWhiteSpace(StoreType))
+                sQuery += " AND " + StoreType;
+
+            if (!string.IsNullOrWhiteSpace(Amount))
+                sQuery += " AND " + Amount;
+
+            sQuery += " ORDER BY po.PODate DESC";
+
             dt = GetDataUsingQuery(sQuery);
+
             return dt;
         }
         public DataTable getPODump()
@@ -13150,6 +14135,15 @@ ORDER BY
                         left join VendorDetails vd on vd.VendorID=po.VendorID 
 						where StoreType in('Engineering', 'SCRAP MATERIAL', 'FINISHED GOODS MATERIAL', 'RETURN FINISH GOODS', 'QC ITEMS') 
 						order by po.PurchaseOrderID desc";
+            dt = GetDataUsingQuery(sQuery);
+            return dt;
+        }
+        public DataTable GeEnquiryVendorQuotation(int EnquiryID)
+        {
+            sQuery = @"select distinct v.VendorID,VendorName,vq.VendorQuotationID from vendorquotationdetails vqd
+                        inner join VendorQuotation vq on vq.VendorQuotationID = vqd.VendorQuotationID
+                        inner join VendorDetails v on v.VendorID = vq.VendorID
+                        where enquiryid=" + EnquiryID;
             dt = GetDataUsingQuery(sQuery);
             return dt;
         }
@@ -13323,7 +14317,7 @@ ORDER BY
             sQuery = @"Select distinct v.VendorID,upper(VendorName) VendorName  from PurchaseOrder po
                             INNER JOIN PurchaseOrderDetails POD on po.PurchaseOrderID = pod.PurchaseOrderID
                             inner join VendorDetails v on v.VendorID = po.VendorID
-                            WHERE ISNULL(POD.ReceivedQty,0) < POD.Quantity 
+                            WHERE ISNULL(POD.ReceivedQty,0) < POD.Quantity and po.PurchaseOrderStatus=6
                             order by VendorName asc ";
             dt = GetDataUsingQuery(sQuery);
             return dt;
@@ -13343,7 +14337,7 @@ ORDER BY
             sQuery = @"Select distinct po.PurchaseOrderID, po.PONumber from PurchaseOrder po
                             INNER JOIN PurchaseOrderDetails POD on po.PurchaseOrderID = pod.PurchaseOrderID
                             inner join VendorDetails v on v.VendorID = po.VendorID
-                            WHERE ISNULL(POD.ReceivedQty,0) < POD.Quantity and v.VendorID='" + VendorID + "'";
+                            WHERE ISNULL(POD.ReceivedQty,0) < POD.Quantity and po.PurchaseOrderStatus=6 and v.VendorID='" + VendorID + "'";
             dt = GetDataUsingQuery(sQuery);
             return dt;
         }
@@ -14454,38 +15448,33 @@ where cl.enquiryId='" + InquiryID + "' and cl.sampleID='" + sampleidID + "'";
             if (string.IsNullOrWhiteSpace(input))
                 return 0m;
 
-            // Remove any letters, currency symbols, spaces
-            string cleaned = System.Text.RegularExpressions.Regex.Replace(input, @"[^\d,.\-]", "");
+            // Remove currency symbols, letters, spaces and percentage symbol
+            string cleaned = System.Text.RegularExpressions.Regex.Replace(
+                input.Trim(), @"[^\d,.\-]", "");
 
-            // If both ',' and '.' present, determine which one is decimal separator
             int lastComma = cleaned.LastIndexOf(',');
             int lastDot = cleaned.LastIndexOf('.');
 
             if (lastComma > lastDot)
             {
-                // Comma is decimal separator, remove dots (thousands separator)
-                cleaned = cleaned.Replace(".", "").Replace(',', '.');
+                cleaned = cleaned.Replace(".", "");
+                cleaned = cleaned.Replace(',', '.');
             }
             else if (lastDot > lastComma)
             {
-                // Dot is decimal separator, remove commas (thousands separator)
                 cleaned = cleaned.Replace(",", "");
             }
-            else
+            else if (lastComma >= 0)
             {
-                // Only one or none present, treat ',' as decimal if no dots
-                if (cleaned.Contains(",") && !cleaned.Contains("."))
-                {
-                    cleaned = cleaned.Replace(',', '.');
-                }
-                else
-                {
-                    // else no changes needed
-                }
+                cleaned = cleaned.Replace(',', '.');
             }
 
-            // Parse as invariant culture decimal
-            if (decimal.TryParse(cleaned, NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out decimal result))
+            if (decimal.TryParse(
+                cleaned,
+                NumberStyles.AllowDecimalPoint |
+                NumberStyles.AllowLeadingSign,
+                CultureInfo.InvariantCulture,
+                out decimal result))
             {
                 return result;
             }
@@ -15025,53 +16014,190 @@ where cl.enquiryId='" + InquiryID + "' and cl.sampleID='" + sampleidID + "'";
             dt = GetDataUsingQuery(sQuery);
             return dt;
         }
-        public DataTable GetAllPO(string from, string to, string PONumber, string Unit, string VendorID, string StoreType, string Amount, string ProjectID)
+        //public DataTable GetAllPO(string from, string to, string PONumber, string Unit, string VendorID, string StoreType, string Amount, string ProjectID)
+        //{
+        //    sQuery = @"SELECT DISTINCT e.enquiryid, po.PONumber, po.PODate, pd.DeliveryDate,po.SpecialInstructions,
+        //po.ReportFileName, vd.VendorName, po.PurchaseOrderID, vd.VendorID, ps.POStatus, po.reason
+        //FROM PurchaseOrder po 
+        //LEFT JOIN PurchaseOrderDetails pd ON po.PurchaseOrderID = pd.PurchaseOrderID
+        //LEFT JOIN EnquiryDetails e ON e.EnquiryDetailsID = pd.EnquiryDetailsID
+        //LEFT JOIN POStatus ps ON ps.POStatusID = po.PurchaseOrderStatus
+        //INNER JOIN items i ON i.ItemID = pd.ItemID
+        //LEFT JOIN VendorDetails vd ON vd.VendorID = po.VendorID 
+        //WHERE 1=1";
+
+        //    if (from != "")
+        //    {
+        //        sQuery += " AND " + from;
+        //    }
+        //    if (to != "")
+        //    {
+        //        sQuery += " AND " + to;
+        //    }
+        //    if (PONumber != "")
+        //    {
+        //        sQuery += " AND " + PONumber;
+        //    }
+        //    if (Unit != "")
+        //    {
+        //        sQuery += " AND " + Unit;
+        //    }
+        //    if (VendorID != "")
+        //    {
+        //        sQuery += " AND " + VendorID;
+        //    }
+        //    if (StoreType != "")
+        //    {
+        //        sQuery += " AND " + StoreType;
+        //    }
+        //    if (Amount != "")
+        //    {
+        //        sQuery += " AND " + Amount;
+        //    }
+        //    if (ProjectID != "")
+        //    {
+        //        sQuery += " AND " + ProjectID;
+        //    }
+
+        //    sQuery += " ORDER BY po.PODate DESC";
+        //    dt = GetDataUsingQuery(sQuery);
+        //    return dt;
+        //}
+        public DataTable GetAllPO(
+            string from,
+            string to,
+            string PONumber,
+            string Unit,
+            string VendorID,
+            string StoreType,
+            string Amount,
+            string POStatus = "")
         {
-            sQuery = @"SELECT DISTINCT e.enquiryid, po.PONumber, po.PODate, pd.DeliveryDate,po.SpecialInstructions,
-        po.ReportFileName, vd.VendorName, po.PurchaseOrderID, vd.VendorID, ps.POStatus, po.reason
-        FROM PurchaseOrder po 
-        LEFT JOIN PurchaseOrderDetails pd ON po.PurchaseOrderID = pd.PurchaseOrderID
-        LEFT JOIN EnquiryDetails e ON e.EnquiryDetailsID = pd.EnquiryDetailsID
-        LEFT JOIN POStatus ps ON ps.POStatusID = po.PurchaseOrderStatus
-        INNER JOIN items i ON i.ItemID = pd.ItemID
-        LEFT JOIN VendorDetails vd ON vd.VendorID = po.VendorID 
-        WHERE 1=1";
+            DataTable dt = new DataTable();
 
-            if (from != "")
+            StringBuilder query = new StringBuilder();
+
+            query.Append(@"
+        SELECT DISTINCT
+            e.EnquiryID,
+            po.PONumber,
+            po.PODate,
+            pd.DeliveryDate,
+            po.SpecialInstructions,
+            po.ReportFileName,
+            vd.VendorName,
+            po.PurchaseOrderID,
+            vd.VendorID,
+            ps.POStatus,
+            po.Reason
+        FROM PurchaseOrder po
+        LEFT JOIN PurchaseOrderDetails pd
+            ON po.PurchaseOrderID = pd.PurchaseOrderID
+        LEFT JOIN EnquiryDetails e
+            ON e.EnquiryDetailsID = pd.EnquiryDetailsID
+        LEFT JOIN POStatus ps
+            ON ps.POStatusID = po.PurchaseOrderStatus
+        INNER JOIN Items i
+            ON i.ItemID = pd.ItemID
+        LEFT JOIN VendorDetails vd
+            ON vd.VendorID = po.VendorID
+        WHERE 1=1
+    ");
+
+            List<SqlParameter> parameters = new List<SqlParameter>();
+
+            // From Date
+            if (!string.IsNullOrWhiteSpace(from))
             {
-                sQuery += " AND " + from;
-            }
-            if (to != "")
-            {
-                sQuery += " AND " + to;
-            }
-            if (PONumber != "")
-            {
-                sQuery += " AND " + PONumber;
-            }
-            if (Unit != "")
-            {
-                sQuery += " AND " + Unit;
-            }
-            if (VendorID != "")
-            {
-                sQuery += " AND " + VendorID;
-            }
-            if (StoreType != "")
-            {
-                sQuery += " AND " + StoreType;
-            }
-            if (Amount != "")
-            {
-                sQuery += " AND " + Amount;
-            }
-            if (ProjectID != "")
-            {
-                sQuery += " AND " + ProjectID;
+                query.Append(" AND po.CreatedDate >= @FromDate");
+                parameters.Add(new SqlParameter("@FromDate", SqlDbType.DateTime)
+                {
+                    Value = DateTime.Parse(from)
+                });
             }
 
-            sQuery += " ORDER BY po.PODate DESC";
-            dt = GetDataUsingQuery(sQuery);
+            // To Date (exclusive next day)
+            if (!string.IsNullOrWhiteSpace(to))
+            {
+                query.Append(" AND po.CreatedDate < @ToDate");
+                parameters.Add(new SqlParameter("@ToDate", SqlDbType.DateTime)
+                {
+                    Value = DateTime.Parse(to).AddDays(1)
+                });
+            }
+
+            // PO Number
+            if (!string.IsNullOrWhiteSpace(PONumber))
+            {
+                query.Append(" AND po.PONumber LIKE @PONumber");
+                parameters.Add(new SqlParameter("@PONumber", SqlDbType.VarChar, 100)
+                {
+                    Value = "%" + PONumber.Trim() + "%"
+                });
+            }
+
+            // Unit
+            if (!string.IsNullOrWhiteSpace(Unit))
+            {
+                query.Append(" AND i.Unit = @Unit");
+                parameters.Add(new SqlParameter("@Unit", SqlDbType.VarChar, 50)
+                {
+                    Value = Unit
+                });
+            }
+
+            // Vendor
+            if (!string.IsNullOrWhiteSpace(VendorID))
+            {
+                query.Append(" AND po.VendorID = @VendorID");
+                parameters.Add(new SqlParameter("@VendorID", SqlDbType.Int)
+                {
+                    Value = Convert.ToInt32(VendorID)
+                });
+            }
+
+          
+            // Amount
+            if (!string.IsNullOrWhiteSpace(Amount))
+            {
+                query.Append(@"
+            AND EXISTS
+            (
+                SELECT 1
+                FROM PurchaseOrderDetails pd2
+                WHERE pd2.PurchaseOrderID = po.PurchaseOrderID
+                GROUP BY pd2.PurchaseOrderID
+                HAVING SUM(pd2.Rate * pd2.Quantity) >= @Amount
+            )");
+
+                parameters.Add(new SqlParameter("@Amount", SqlDbType.Decimal)
+                {
+                    Precision = 18,
+                    Scale = 2,
+                    Value = Convert.ToDecimal(Amount)
+                });
+            }
+
+            // PO Status
+            if (!string.IsNullOrWhiteSpace(POStatus))
+            {
+                query.Append(" AND po.PurchaseOrderStatus = @POStatus");
+                parameters.Add(new SqlParameter("@POStatus", SqlDbType.Int)
+                {
+                    Value = Convert.ToInt32(POStatus)
+                });
+            }
+
+            query.Append(" ORDER BY po.PODate DESC");
+
+            using (SqlConnection con = new SqlConnection(cs))
+            using (SqlCommand cmd = new SqlCommand(query.ToString(), con))
+            using (SqlDataAdapter da = new SqlDataAdapter(cmd))
+            {
+                cmd.Parameters.AddRange(parameters.ToArray());
+                da.Fill(dt);
+            }
+
             return dt;
         }
         private string[][] ParseGroupedFieldData(string fieldData)
@@ -17867,6 +18993,7 @@ IssueDate,
             dt = GetDataUsingQuery(sQuery);
             return dt;
         }
+        
         public int UpdateQuotationSampleReturn(DAL.CM obj)
         {
             string sQuery = "Update QuotationMaster set SampleReturn='" + obj.SampleReturn + "', SampleReturnDate='" + obj.ReturnDate + "' where QuotationMasterID='" + obj.QuotationID + "'";
@@ -18199,7 +19326,7 @@ IssueDate,
         public DataTable GetPRStatus(string PRDID)
         {
             sQuery = @"SELECT  
-                    pr.PRID,
+                    pr.PRID,pd.purchaserequisitionid,
                     pr.PRNumber, MAX(ps.StatusID) AS StatusID, 
 
                     MAX(CASE WHEN ps.ApprovalLevel = 1 THEN ps.StatusType END) AS DeptStatus,
@@ -18244,7 +19371,7 @@ IssueDate,
                 WHERE pd.PurchaseRequisitionID = " + PRDID +
 
                 @" GROUP BY 
-                    pr.PRID,
+                    pr.PRID,pd.purchaserequisitionid,
                     pr.PRNumber;";
             //            sQuery = @"SELECT 
             //    pr.PRID,
@@ -21389,25 +22516,78 @@ ReceiptDate =@ReceiptDate,
         public DataTable GetGRNDetailsForPI(int InwardID)
         {
             DataTable dt = new DataTable();
-            string sQuery = @"select tm.InwardID,
-                                tm.ReceivedDate,
-                                tm.GRNNumber,
-                                i.ItemCode,
-                                i.ItemDescription,
-                                td.ReceivedQty as Quantity,
-                                u.UOMName,pd.rate,pd.discount,
-                                (pd.rate * td.ReceivedQty)- (pd.rate * td.ReceivedQty * pd.discount/100) as amount,
-                                v.VAT,vt.Percentage
-								from TransactionMaster tm
-								inner join Transactiondetails td on td.InwardID = tm.InwardID
-								inner join PurchaseOrderDetails pd on td.PODetailsID=pd.PODetailsID
-                                inner join PurchaseOrder p on pd.PurchaseOrderID = p.PurchaseOrderID
-                                inner join VendorDetails v on v.VendorID = p.VendorID
-                                inner join VAT vt on vt.VATID = v.VAT
-								inner join items i on i.ItemID = pd.ItemID
-                                inner join UOM u on u.UOMId = i.UOMID
-								where tm.InwardID = " + InwardID + " order by tm.ReceivedDate asc,tm.GRNNumber asc";
-            dt = GetDataUsingQuery(sQuery);
+
+            string sQuery = @"
+        SELECT
+            tm.InwardID,
+            tm.ReceivedDate,
+            tm.GRNNumber,
+
+            td.PODetailsID,
+            pd.ItemID,
+
+            i.ItemCode,
+            i.ItemDescription,
+
+            td.ReceivedQty AS Quantity,
+
+            u.UOMName,
+
+            pd.rate,
+            pd.discount,
+
+            (pd.rate * td.ReceivedQty) AS GrossAmount,
+
+            (pd.rate * td.ReceivedQty * pd.discount / 100)
+                AS DiscountAmount,
+
+            (pd.rate * td.ReceivedQty)
+            - (pd.rate * td.ReceivedQty * pd.discount / 100)
+                AS amount,
+
+            v.VAT,
+            vt.Percentage
+
+        FROM TransactionMaster tm
+
+        INNER JOIN TransactionDetails td
+            ON td.InwardID = tm.InwardID
+
+        INNER JOIN PurchaseOrderDetails pd
+            ON td.PODetailsID = pd.PODetailsID
+
+        INNER JOIN PurchaseOrder p
+            ON pd.PurchaseOrderID = p.PurchaseOrderID
+
+        INNER JOIN VendorDetails v
+            ON v.VendorID = p.VendorID
+
+        INNER JOIN VAT vt
+            ON vt.VATID = v.VAT
+
+        INNER JOIN Items i
+            ON i.ItemID = pd.ItemID
+
+        INNER JOIN UOM u
+            ON u.UOMId = i.UOMID
+
+        WHERE tm.InwardID = @InwardID
+
+        ORDER BY
+            tm.ReceivedDate ASC,
+            tm.GRNNumber ASC";
+
+            using (SqlConnection con = new SqlConnection(cs))
+            using (SqlCommand cmd = new SqlCommand(sQuery, con))
+            {
+                cmd.Parameters.Add("@InwardID", SqlDbType.Int).Value = InwardID;
+
+                using (SqlDataAdapter da = new SqlDataAdapter(cmd))
+                {
+                    da.Fill(dt);
+                }
+            }
+
             return dt;
         }
         public DataTable GetGRNDO(int InwardID)
@@ -23448,7 +24628,7 @@ INNER join ReportFormat rf on rf.ReportFormatID = ci.ReportFormat
                                INNER JOIN CompanyDetails cd ON cd.CustomerMasterId = ci.CustomerMasterId
                                INNER JOIN InquiryStatus i ON i.InquiryStatusID = sd.SampleStatus
                                LEFT JOIN TestResultDetails trd ON trd.SampleId = sd.ID
-                               WHERE sd.samplestatus = 29 AND ci.departmentid= '" + DepartmentID + "'" +
+                               WHERE sd.samplestatus = 24 AND ci.departmentid= '" + DepartmentID + "'" +
                             @"   AND sd.OrganizationID = " + HttpContext.Current.Session["OrganizationID"].ToString() + @"
                                  AND YEAR(sd.Created) = " + year + @"
                                  AND MONTH(sd.Created) = " + month + @"
@@ -24104,7 +25284,7 @@ INNER join ReportFormat rf on rf.ReportFormatID = ci.ReportFormat
             DataTable dt = new DataTable();
             using (SqlConnection con = new SqlConnection(cs))
             {
-                using (SqlCommand cmd = new SqlCommand("sp_OrgHierarchy", con))
+                using (SqlCommand cmd = new SqlCommand("sp_OrgHierarchyNew", con))
                 {
                     cmd.CommandType = CommandType.StoredProcedure;
 
@@ -24118,6 +25298,26 @@ INNER join ReportFormat rf on rf.ReportFormatID = ci.ReportFormat
             }
             return dt;
         }
+        public DataTable BindApprovalHierarchyNew(int EmployeeID)
+        {
+            DataTable dt = new DataTable();
+            using (SqlConnection con = new SqlConnection(cs))
+            {
+                using (SqlCommand cmd = new SqlCommand("sp_OrgHierarchyNew", con))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+
+                    cmd.Parameters.Add("@EmployeeID", SqlDbType.Int).Value = EmployeeID;
+
+                    using (SqlDataAdapter da = new SqlDataAdapter(cmd))
+                    {
+                        da.Fill(dt);
+                    }
+                }
+            }
+            return dt;
+        }
+
         public void CreatePRApproval(int PRID, int EmployeeID)
         {
             DataTable dtHierarchy = BindApprovalHierarchy(EmployeeID);
@@ -25761,6 +26961,1419 @@ VALUES
         {
             DataTable dt = new DataTable();
             string sQuery = @"select * from Agreement where CustomerMasterID='" + CustomerMasterID + "'";
+            dt = GetDataUsingQuery(sQuery);
+            return dt;
+        }
+        public DataTable GetPRTrackingDetails(int prID)
+        {
+            DataTable dt = new DataTable();
+
+            string query = @"
+    ;WITH GRNData AS
+    (
+        SELECT
+           TM.InwardID, TD.PODetailsID,
+            SUM(ISNULL(TD.Quantity, 0)) AS ReceivedQty,
+            STRING_AGG(TM.GRNNumber, ', ') AS GRNNumbers
+        FROM TransactionDetails TD
+        INNER JOIN TransactionMaster TM
+            ON TM.InwardID = TD.InwardID
+        GROUP BY TM.InwardID,TD.PODetailsID
+    ),
+    POItemData AS
+    (
+        SELECT
+            POD.PurchaseOrderID,
+            POD.ItemID,POD.VendorQuotationID,
+            SUM(ISNULL(POD.Quantity, 0)) AS OrderedQty,
+            SUM(ISNULL(G.ReceivedQty, 0)) AS ReceivedQty,
+            STRING_AGG(CAST(PO.PONumber AS VARCHAR(MAX)), ', ') AS PONumbers,
+            STRING_AGG(CAST(G.GRNNumbers AS VARCHAR(MAX)), ', ') AS GRNNumbers, G.InwardID
+        FROM PurchaseOrderDetails POD
+        INNER JOIN PurchaseOrder PO
+            ON PO.PurchaseOrderID = POD.PurchaseOrderID
+        LEFT JOIN GRNData G
+            ON G.PODetailsID = POD.PODetailsID
+        GROUP BY
+            POD.PurchaseOrderID,VendorQuotationID,
+            POD.ItemID,G.InwardID
+    )
+    SELECT
+        PRD.PRID,
+        RIGHT('0000' + CAST(PRNumber AS VARCHAR(4)), 4) + '/' + RIGHT('0' + CAST(MONTH(RequestDate) AS VARCHAR(2)), 2) + '/' + cast(year(RequestDate) as varchar) + '/' + deptcode AS PRNumber,
+        PRD.PurchaseRequisitionID,
+        PRD.ItemCode,
+        I.ItemName,U.UOMName,
+        PRD.Quantity,
+        PRD.EnquiryID,
+        PRD.EnquiryID,
+        PRD.PurchaseOrderID,
+        POD.VendorQuotationID,
+        ISNULL(POD.OrderedQty, 0) AS OrderedQty,
+        ISNULL(POD.ReceivedQty, 0) AS ReceivedQty,
+
+        ISNULL(PRD.Quantity, 0)
+          - ISNULL(POD.OrderedQty, 0) AS PendingPOQty,
+
+        ISNULL(POD.OrderedQty, 0)
+          - ISNULL(POD.ReceivedQty, 0) AS PendingGRNQty,
+
+        ISNULL(POD.PONumbers, '') AS PONumbers,
+        ISNULL(POD.GRNNumbers, '') AS GRNNumbers,
+        POD.InwardID,
+
+        CASE
+            WHEN ISNULL(POD.OrderedQty, 0) > 0
+            THEN 1 ELSE 0
+        END AS POCompleted,
+
+        CASE
+            WHEN ISNULL(POD.OrderedQty, 0) > 0
+             AND ISNULL(POD.ReceivedQty, 0) >=
+                 ISNULL(POD.OrderedQty, 0)
+            THEN 1 ELSE 0
+        END AS GRNCompleted
+
+    FROM PurchaseRequisitionDetails PRD
+    INNER JOIN PurchaseRequisition pr on pr.PRID=PRD.PRID
+    inner JOIN EmployeeDepartment d ON d.EmployeeDepartmentID = pr.DepartmentID
+    LEFT JOIN Items I
+        ON I.ItemCode = PRD.ItemCode
+    
+    INNER JOIN UOM u 
+        ON u.UOMId = i.UOMID
+
+    LEFT JOIN POItemData POD
+        ON POD.PurchaseOrderID = PRD.PurchaseOrderID
+        AND POD.ItemID = I.ItemID
+
+    WHERE PRD.PRID = @PRID
+
+    ORDER BY PRD.PurchaseRequisitionID;";
+
+            using (SqlConnection con = new SqlConnection(
+                ConfigurationManager.ConnectionStrings["CM"].ConnectionString))
+            {
+                using (SqlCommand cmd = new SqlCommand(query, con))
+                {
+                    cmd.Parameters.Add("@PRID", SqlDbType.Int).Value = prID;
+
+                    using (SqlDataAdapter da = new SqlDataAdapter(cmd))
+                    {
+                        da.Fill(dt);
+                    }
+                }
+            }
+
+            return dt;
+        }
+        public void SetTrackingStatus(DataRow row)
+        {
+            decimal requestedQty = Convert.ToDecimal(row["Quantity"]);
+            decimal orderedQty = Convert.ToDecimal(row["OrderedQty"]);
+            decimal receivedQty = Convert.ToDecimal(row["ReceivedQty"]);
+
+            // Detect actual transaction references
+            bool hasEnquiry =
+                row["EnquiryID"] != DBNull.Value &&
+                Convert.ToInt32(row["EnquiryID"]) > 0;
+
+            bool hasPO =
+                row["PurchaseOrderID"] != DBNull.Value &&
+                Convert.ToInt32(row["PurchaseOrderID"]) > 0;
+
+            bool hasGRN = receivedQty > 0;
+
+            bool grnCompleted =
+                hasPO && orderedQty > 0 &&
+                receivedQty >= orderedQty;
+
+            // STAGE 1 - PR
+            row["PRStageClass"] = "completed";
+
+            // STAGE 2 - ENQUIRY
+            row["EnquiryStageClass"] =
+                hasEnquiry ? "completed" : "pending";
+
+            // STAGE 3 - QUOTATION
+            // PO creation indicates quotation process is completed.
+            row["QuotationStageClass"] =
+                hasPO ? "completed" : "pending";
+
+            // STAGE 4 - PO
+            row["POStageClass"] =
+                hasPO ? "completed" : "pending";
+
+            // STAGE 5 - GRN
+            if (grnCompleted)
+                row["GRNStageClass"] = "completed";
+            else if (hasPO)
+                row["GRNStageClass"] = "current";
+            else
+                row["GRNStageClass"] = "pending";
+
+            // PROGRESS LINES
+            row["PREnquiryLineClass"] =
+                hasEnquiry ? "completed" : "pending";
+
+            row["EnquiryQuotationLineClass"] =
+                hasEnquiry ? "completed" : "pending";
+
+            row["QuotationPOLineClass"] =
+                hasPO ? "completed" : "pending";
+
+            row["POGRNLineClass"] =
+                hasPO ? "completed" : "pending";
+
+            // OVERALL STATUS
+            string status;
+            string statusClass;
+            string nextAction;
+
+            if (grnCompleted)
+            {
+                status = "Fully Received";
+                statusClass = "status-completed";
+                nextAction = "Procurement completed";
+            }
+            else if (hasPO && hasGRN)
+            {
+                status = "Partially Received";
+                statusClass = "status-partial";
+                nextAction = "Follow up for balance delivery";
+            }
+            else if (hasPO)
+            {
+                status = "PO Issued";
+                statusClass = "status-po";
+                nextAction = "Follow up for delivery";
+            }
+            else if (hasEnquiry)
+            {
+                status = "Enquiry Created";
+                statusClass = "status-pending";
+                nextAction = "Follow up for quotation";
+            }
+            else
+            {
+                status = "PR Approved";
+                statusClass = "status-pending";
+                nextAction = "Create supplier enquiry";
+            }
+
+            // Partial ordering
+            if (hasPO && orderedQty > 0 &&
+                orderedQty < requestedQty)
+            {
+                status = "Partially Ordered";
+                statusClass = "status-partial";
+                nextAction = "Create PO for balance quantity";
+            }
+
+            row["OverallStatus"] = status;
+            row["OverallStatusClass"] = statusClass;
+            row["NextAction"] = nextAction;
+
+            row["PendingPOQty"] =
+                Math.Max(0, requestedQty - orderedQty);
+
+            row["PendingGRNQty"] =
+                Math.Max(0, orderedQty - receivedQty);
+        }
+        public void PrepareTrackingColumns(DataTable dt)
+        {
+            string[] columns =
+            {
+                "PRStageClass",
+                "EnquiryStageClass",
+                "QuotationStageClass",
+                "POStageClass",
+                "GRNStageClass",
+
+                "PREnquiryLineClass",
+                "EnquiryQuotationLineClass",
+                "QuotationPOLineClass",
+                "POGRNLineClass",
+
+                "OverallStatus",
+                "OverallStatusClass",
+                "NextAction"
+            };
+
+            foreach (string column in columns)
+            {
+                if (!dt.Columns.Contains(column))
+                {
+                    dt.Columns.Add(column, typeof(string));
+                }
+            }
+        }
+        public DataTable GetPendingPRApproval(int employeeID)
+        {
+            DataTable dt = new DataTable();
+
+           string query = @"
+                            SELECT distinct
+                            RIGHT('0000' + CAST(PRNumber AS VARCHAR(4)), 4) + '/' + RIGHT('0' + CAST(MONTH(RequestDate) AS VARCHAR(2)), 2) + '/' + cast(year(RequestDate) as varchar) + '/' + deptcode AS PR,
+                            pr.PRID AS PRID,
+                            Upper(e2.EmployeeName) EmployeeName,
+                            d.EmployeeDepartmentName,
+                            pr.RequestDate,
+                            ps.Status,
+                            pr.StoreType,
+                            A.employeeid,
+                            A.ApprovalLevel
+                        FROM PRHistory A
+                        INNER JOIN PurchaseRequisition pr ON pr.PRID = A.PRID
+                        inner join PurchaseRequisitionDetails pd on pd.PurchaseRequisitionID = a.PurchaseRequisitionDetailsID
+                        inner join employees e1 on e1.ID=a.employeeid
+                        LEFT JOIN Employees e2 ON e2.ID = pr.RequestBy
+                        inner join PurchaseRequisitionStatus ps on ps.StatusID = pr.StatusID
+                        inner JOIN EmployeeDepartment d ON d.EmployeeDepartmentID = pr.DepartmentID
+                        WHERE
+                            e1.ID = @EmployeeID AND A.Status = 1 and pd.StatusID not in(1010,1012,1014,1016)
+                        ORDER BY
+                            pr.RequestDate DESC";
+
+            using (SqlConnection con = new SqlConnection(cs))
+            {
+                using (SqlCommand cmd = new SqlCommand(query, con))
+                {
+                    cmd.Parameters.Add("@EmployeeID", SqlDbType.Int).Value = employeeID;
+
+                    using (SqlDataAdapter da = new SqlDataAdapter(cmd))
+                    {
+                        da.Fill(dt);
+                    }
+                }
+            }
+            return dt;
+        }
+        public DataTable GetActivePRApproval(int PRID, int employeeID)
+        {
+            sQuery = @"SELECT TOP 1 * FROM PRHistory p
+                    inner join employees e on e.ID=p.employeeid
+                    left join ApprovalLevels a on a.ApprovalLevel = p.ApprovalLevel
+                    WHERE PRID = " + PRID + " AND e.ID = " + employeeID + " AND Status = 1";
+            dt = GetDataUsingQuery(sQuery);
+            return dt;
+        }
+        public DataTable GetNextPRApproval(int prID, int currentLevel)
+        {
+            DataTable dt = new DataTable();
+
+            string query = @"
+        SELECT TOP 1
+            PRApprovalID,
+            ApprovalLevel,
+            ApproverID
+        FROM PRApproval
+        WHERE PRID = @PRID
+          AND ApprovalLevel > @CurrentLevel
+          AND Status = 0
+        ORDER BY ApprovalLevel";
+
+            using (SqlConnection con = new SqlConnection(cs))
+            using (SqlCommand cmd = new SqlCommand(query, con))
+            {
+                cmd.Parameters.Add("@PRID", SqlDbType.Int).Value = prID;
+                cmd.Parameters.Add("@CurrentLevel", SqlDbType.Int).Value = currentLevel;
+
+                using (SqlDataAdapter da = new SqlDataAdapter(cmd))
+                {
+                    da.Fill(dt);
+                }
+            }
+
+            return dt;
+        }
+        public bool IsHighestApprovalLevel(int PRID, int currentEmployeeID)
+        {
+            //    string query = @"
+            //       SELECT COUNT(1)
+            //FROM PurchaseRequisition pr
+            //INNER JOIN Employees e
+            //    ON e.EmployeeID = pr.HighestApprovalOrgTreeID
+            //INNER JOIN PRHistory pa
+            //    ON pa.PRID = pr.PRID
+            //   AND pa.employeeid = pr.HighestApprovalOrgTreeID
+            //WHERE pr.PRID = @PRID
+            //  AND e.ID = @EmployeeID
+            //  AND pa.Status = 1";
+
+            string query = @"SELECT COUNT(1)
+                                FROM PurchaseRequisition pr
+                                INNER JOIN Employees e ON e.EmployeeID = pr.HighestApprovalOrgTreeID
+                                WHERE pr.PRID = @PRID and e.ID=@EmployeeID";
+
+            using (SqlConnection con = new SqlConnection(
+                ConfigurationManager.ConnectionStrings["CM"].ConnectionString))
+            using (SqlCommand cmd = new SqlCommand(query, con))
+            {
+                cmd.Parameters.AddWithValue("@PRID", PRID);
+                cmd.Parameters.AddWithValue("@EmployeeID", currentEmployeeID);
+
+                con.Open();
+
+                return Convert.ToInt32(cmd.ExecuteScalar()) > 0;
+            }
+        }
+        public DataTable IsHighestApprover(int prID, int currentLevel, int CurrentEmployeeID)
+        {
+            DataTable dt = new DataTable();
+
+            string query = @"SELECT TOP 1
+                                pa.PRApprovalID,
+                                pa.ApprovalLevel,
+                                pa.ApproverID
+                            FROM PRApproval pa
+                            INNER JOIN PurchaseRequisition pr
+                                ON pr.PRID = pa.PRID
+                            INNER JOIN Employees e
+                                ON e.EmployeeID = pr.HighestApprovalOrgTreeID
+                            WHERE pa.PRID = @PRID
+                              AND pa.ApprovalLevel > @CurrentLevel
+                              AND pa.Status = 0
+                              AND e.ID <> @CurrentEmployeeID
+                            ORDER BY pa.ApprovalLevel";
+
+            using (SqlConnection con = new SqlConnection(cs))
+            using (SqlCommand cmd = new SqlCommand(query, con))
+            {
+                cmd.Parameters.Add("@PRID", SqlDbType.Int).Value = prID;
+                cmd.Parameters.Add("@CurrentLevel", SqlDbType.Int).Value = currentLevel;
+                cmd.Parameters.Add("@CurrentEmployeeID", SqlDbType.Int).Value = CurrentEmployeeID;
+
+                using (SqlDataAdapter da = new SqlDataAdapter(cmd))
+                {
+                    da.Fill(dt);
+                }
+            }
+
+            return dt;
+        }
+        public DataTable GetEmployeeByID(int employeeID)
+        {
+            DataTable dt = new DataTable();
+
+            using (SqlConnection con = new SqlConnection(
+                ConfigurationManager.ConnectionStrings["CM"].ConnectionString))
+            {
+                string query = @"
+            SELECT 
+                ID,
+                EmployeeName
+            FROM Employees
+            WHERE EmployeeID = @EmployeeID";
+
+                using (SqlCommand cmd = new SqlCommand(query, con))
+                {
+                    cmd.Parameters.Add("@EmployeeID", SqlDbType.Int).Value = employeeID;
+
+                    using (SqlDataAdapter da = new SqlDataAdapter(cmd))
+                    {
+                        da.Fill(dt);
+                    }
+                }
+            }
+
+            return dt;
+        }
+        public int GetCurrentApprovalTier(int PRID)
+        {
+            string query = @"
+                    SELECT TOP 1 ph.ApprovalLevel,a.Approver FROM PRHistory ph
+                    inner join ApprovalLevels a on a.ApprovalLevel = ph.ApprovalLevel
+                    WHERE PRID = @PRID AND Status = 1 and ph.ApprovalLevel is not null
+                    ORDER BY ph.ApprovalLevel";
+
+            using (SqlConnection con = new SqlConnection(ConfigurationManager.ConnectionStrings["CM"].ConnectionString))
+            using (SqlCommand cmd = new SqlCommand(query, con))
+            {
+                cmd.Parameters.AddWithValue("@PRID", PRID);
+
+                con.Open();
+
+                object result = cmd.ExecuteScalar();
+
+                return result == null || result == DBNull.Value
+                    ? 0
+                    : Convert.ToInt32(result);
+            }
+        }
+        public DataTable GetFunctionalManagers()
+        {
+            DataTable dt = new DataTable();
+
+            using (SqlConnection con = new SqlConnection(
+                ConfigurationManager.ConnectionStrings["CM"].ConnectionString))
+            {
+                string query = @"
+            SELECT distinct
+                e.ID as EmployeeID,
+                (Rolename + ' - ' + EmployeeName) as EmployeeName
+            FROM Employees e
+            inner join users u on u.employeeID = e.ID
+            inner join Roles r on r.RoleID=u.roleid
+            WHERE rolename in(select approver from ApprovalLevels where approvallevel=3) 
+            ORDER BY EmployeeName";
+
+                using (SqlCommand cmd = new SqlCommand(query, con))
+                {
+                    using (SqlDataAdapter da = new SqlDataAdapter(cmd))
+                    {
+                        da.Fill(dt);
+                    }
+                }
+            }
+
+            return dt;
+        }
+        public bool ApproveCurrentLevel(int prID,
+                                        int currentLevel,
+                                        int employeeID)
+        {
+            using (SqlConnection con = new SqlConnection(
+                ConfigurationManager.ConnectionStrings["CM"].ConnectionString))
+            {
+                con.Open();
+
+                using (SqlTransaction tran = con.BeginTransaction())
+                {
+                    try
+                    {
+                        string approveQuery = @"
+                            UPDATE PRHistory
+                            SET Status = 2,
+                                CreatedDate = GETDATE()
+                            WHERE PRID = @PRID
+                              AND ApprovalLevel = @CurrentLevel
+                              AND EmployeeID = @EmployeeID
+                              AND Status = 1";
+
+                        using (SqlCommand cmd = new SqlCommand(
+                            approveQuery, con, tran))
+                        {
+                            cmd.Parameters.Add("@PRID", SqlDbType.Int).Value = prID;
+                            cmd.Parameters.Add("@CurrentLevel", SqlDbType.Int).Value = currentLevel;
+                            cmd.Parameters.Add("@EmployeeID", SqlDbType.Int).Value = employeeID;
+
+                            try
+                            {
+                                int rowsAffected = cmd.ExecuteNonQuery();
+
+                                if (rowsAffected == 0)
+                                {
+                                    throw new Exception(
+                                        "No pending approval found for this employee and level.");
+                                }
+                            }
+                            catch (SqlException ex)
+                            {
+                                throw new Exception(
+                                    "SQL Error while approving PR: " + ex.Message, ex);
+                            }
+                        }
+
+                        tran.Commit();
+
+                        return true;
+                    }
+                    catch
+                    {
+                        tran.Rollback();
+                        throw;
+                    }
+                }
+            }
+        }
+        public bool AdvancePRApproval(
+    int prID,
+    int currentLevel,
+    int employeeID,
+    int selectedApproverID,
+    int selectedApprovalLevel)
+        {
+            using (SqlConnection con = new SqlConnection(
+                ConfigurationManager.ConnectionStrings["CM"].ConnectionString))
+            {
+                con.Open();
+
+                using (SqlTransaction tran = con.BeginTransaction())
+                {
+                    try
+                    {
+                        // ---------------------------------------------------------
+                        // 1. Verify current active approval belongs to this employee
+                        // ---------------------------------------------------------
+                        string verifyQuery = @"
+                    SELECT COUNT(1)
+                    FROM PRHistory a
+                    INNER JOIN Employees e
+                        ON e.ID = a.employeeid
+                    WHERE a.PRID = @PRID
+                      AND a.ApprovalLevel = @CurrentLevel
+                      AND e.ID = @EmployeeID
+                      AND a.Status = 1";
+
+                        using (SqlCommand cmd = new SqlCommand(
+                            verifyQuery, con, tran))
+                        {
+                            cmd.Parameters.AddWithValue("@PRID", prID);
+                            cmd.Parameters.AddWithValue(
+                                "@CurrentLevel", currentLevel);
+                            cmd.Parameters.AddWithValue(
+                                "@EmployeeID", employeeID);
+
+                            if (Convert.ToInt32(cmd.ExecuteScalar()) == 0)
+                            {
+                                throw new Exception(
+                                    "You are not the active approver for this PR.");
+                            }
+                        }
+
+
+                        // ---------------------------------------------------------
+                        // 2. Get Highest Approval Level
+                        // HighestApprovalOrgTreeID contains OrgTree.ID
+                        // ---------------------------------------------------------
+                        int highestApprovalLevel = 0;
+
+                        string highestLevelQuery = @"
+                    SELECT MAX(pa.ApprovalLevel)
+                    FROM PRHistory pa
+                    INNER JOIN PurchaseRequisition pr
+                        ON pr.PRID = pa.PRID
+                    WHERE pa.PRID = @PRID
+                      AND pa.employeeid = pr.HighestApprovalOrgTreeID";
+
+                        using (SqlCommand cmd = new SqlCommand(
+                            highestLevelQuery, con, tran))
+                        {
+                            cmd.Parameters.AddWithValue("@PRID", prID);
+
+                            object result = cmd.ExecuteScalar();
+
+                            if (result != null && result != DBNull.Value)
+                            {
+                                highestApprovalLevel =
+                                    Convert.ToInt32(result);
+                            }
+                        }
+
+
+                        // ---------------------------------------------------------
+                        // 3. Validate selected level
+                        // ---------------------------------------------------------
+
+                        if (selectedApprovalLevel <= currentLevel)
+                        {
+                            throw new Exception(
+                                "Invalid next approval level selected.");
+                        }
+
+                        //// Cannot route beyond Highest Approval
+                        //if (highestApprovalLevel > 0 &&
+                        //    selectedApprovalLevel > highestApprovalLevel)
+                        //{
+                        //    throw new Exception(
+                        //        "Selected approver is beyond the highest approval level.");
+                        //}
+
+                        int functionalManagerLevel = 0;
+
+                        string fmLevelQuery = @"
+                        SELECT TOP 1 ApprovalLevel
+                        FROM PRHistory
+                        WHERE PRID = @PRID
+                          AND Remarks = 'Pending functional-manager assignment'
+                        ORDER BY ApprovalLevel";
+
+                        using (SqlCommand cmd = new SqlCommand(
+                            fmLevelQuery, con, tran))
+                        {
+                            cmd.Parameters.AddWithValue("@PRID", prID);
+
+                            object result = cmd.ExecuteScalar();
+
+                            if (result != null && result != DBNull.Value)
+                                functionalManagerLevel = Convert.ToInt32(result);
+                        }
+
+                        bool isFunctionalManagerLevel =
+                            functionalManagerLevel > 0 &&
+                            selectedApprovalLevel == functionalManagerLevel;
+                        // ---------------------------------------------------------
+                        // 4. Level 2 selecting T3:
+                        //    Validate Functional Manager
+                        //
+                        //    IMPORTANT:
+                        //    Only do this when selected level = 3.
+                        //
+                        //    If Level 2 selects T4/T5, this validation is skipped.
+                        // ---------------------------------------------------------
+                        //if (currentLevel == 2 &&
+                        //    selectedApprovalLevel == 3)
+                        //{
+                        //    string validateManager = @"
+                        //SELECT COUNT(1)
+                        //FROM Employees
+                        //WHERE ID = @ApproverID
+                        //  AND ID IN
+                        //  (
+                        //      SELECT DISTINCT e.ID
+                        //      FROM Employees e
+                        //      INNER JOIN Users u
+                        //          ON u.EmployeeID = e.ID
+                        //      INNER JOIN Roles r
+                        //          ON r.RoleID = u.RoleID
+                        //      WHERE r.RoleName IN
+                        //      (
+                        //          SELECT Approver
+                        //          FROM ApprovalLevels
+                        //          WHERE ApprovalLevel = 3
+                        //      )
+                        //  )";
+
+                        //    using (SqlCommand cmd = new SqlCommand(
+                        //        validateManager, con, tran))
+                        //    {
+                        //        cmd.Parameters.AddWithValue(
+                        //            "@ApproverID", selectedApproverID);
+
+                        //        if (selectedApproverID <= 0 ||
+                        //            Convert.ToInt32(cmd.ExecuteScalar()) == 0)
+                        //        {
+                        //            throw new Exception(
+                        //                "Please select a valid functional manager.");
+                        //        }
+                        //    }
+                        //}
+
+
+                        // ---------------------------------------------------------
+                        // 5. If T3 is selected, assign Functional Manager
+                        //
+                        //    If T4/T5 is selected, T3 is skipped instead.
+                        // ---------------------------------------------------------
+
+                        // ---------------------------------------------------------
+                        // Assign Functional Manager dynamically
+                        // Functional Manager may be T2 or T3 depending on hierarchy
+                        // ---------------------------------------------------------
+
+                        // ---------------------------------------------------------
+                        // 5. Assign Functional Manager only when its level is selected
+                        // ---------------------------------------------------------
+
+                        if (isFunctionalManagerLevel)
+                        {
+                            string assignQuery = @"
+                                UPDATE PRHistory
+                                SET EmployeeID = @SelectedApproverID
+                                WHERE PRID = @PRID
+                                  AND ApprovalLevel = @FunctionalManagerLevel
+                                  AND Remarks = 'Pending functional-manager approval'
+                                  AND ISNULL(Status, 0) = 0
+                                  AND EmployeeID IS NULL";
+
+                            using (SqlCommand cmd = new SqlCommand(
+                                assignQuery, con, tran))
+                            {
+                                cmd.Parameters.AddWithValue(
+                                    "@SelectedApproverID", selectedApproverID);
+
+                                cmd.Parameters.AddWithValue("@PRID", prID);
+
+                                cmd.Parameters.AddWithValue(
+                                    "@FunctionalManagerLevel", functionalManagerLevel);
+
+                                if (cmd.ExecuteNonQuery() == 0)
+                                {
+                                    throw new Exception(
+                                        "Functional Manager approval row not found or already assigned.");
+                                }
+                            }
+                        }
+
+
+
+                        // ---------------------------------------------------------
+                        // 6. Approve current level
+                        // ---------------------------------------------------------
+                        string approveQuery = @"
+                                UPDATE PA
+                                SET PA.Status = 2,
+                                    PA.createddate = GETDATE()
+                                FROM PRHistory PA
+                                WHERE PA.PRID = @PRID
+                                  AND PA.ApprovalLevel = @CurrentLevel
+                                  AND PA.EmployeeID = @EmployeeID
+                                  AND PA.Status = 1";
+
+                        using (SqlCommand cmd = new SqlCommand(
+                            approveQuery, con, tran))
+                        {
+                            cmd.Parameters.AddWithValue("@PRID", prID);
+                            cmd.Parameters.AddWithValue("@CurrentLevel", currentLevel);
+                            cmd.Parameters.AddWithValue("@EmployeeID", employeeID);
+
+                            int rowsAffected = cmd.ExecuteNonQuery();
+
+                            if (rowsAffected == 0)
+                            {
+                                throw new Exception(
+                                    "No pending approval records found for this employee.");
+                            }
+                        }
+
+
+                        // ---------------------------------------------------------
+                        // 7. Skip intermediate levels
+                        //
+                        // Example:
+                        //
+                        // Current = 1
+                        // Selected = 4
+                        //
+                        // T2 -> Skipped
+                        // T3 -> Skipped
+                        // T4 -> Pending
+                        // ---------------------------------------------------------
+                        if (selectedApprovalLevel > currentLevel + 1)
+                        {
+                            string skipQuery = @"
+                        UPDATE PRHistory
+                        SET Status = 3,
+                            CreatedDate = GETDATE()
+                        WHERE PRID = @PRID
+                          AND ApprovalLevel > @CurrentLevel
+                          AND ApprovalLevel < @SelectedLevel
+                          AND isnull(Status,0) = 0";
+
+                            using (SqlCommand cmd = new SqlCommand(
+                                skipQuery, con, tran))
+                            {
+                                cmd.Parameters.AddWithValue(
+                                    "@PRID", prID);
+
+                                cmd.Parameters.AddWithValue(
+                                    "@CurrentLevel", currentLevel);
+
+                                cmd.Parameters.AddWithValue(
+                                    "@SelectedLevel",
+                                    selectedApprovalLevel);
+
+                                cmd.Parameters.AddWithValue(
+                                    "@EmployeeID", employeeID);
+
+                                cmd.ExecuteNonQuery();
+                            }
+                        }
+
+
+                        // ---------------------------------------------------------
+                        // 8. Get selected approver from PRApproval
+                        // ---------------------------------------------------------
+                        int targetApproverID = selectedApproverID;
+
+                        // For T4/T5/etc, the ApproverID already exists in PRApproval.
+                        if (selectedApprovalLevel != 3)
+                        {
+                            string getApproverQuery = @"
+                        SELECT EmployeeID
+                        FROM PRHistory
+                        WHERE PRID = @PRID
+                          AND ApprovalLevel = @SelectedLevel
+                          AND isnull(Status,0) = 0";
+
+                            using (SqlCommand cmd = new SqlCommand(
+                                getApproverQuery, con, tran))
+                            {
+                                cmd.Parameters.AddWithValue(
+                                    "@PRID", prID);
+
+                                cmd.Parameters.AddWithValue(
+                                    "@SelectedLevel",
+                                    selectedApprovalLevel);
+
+                                object result = cmd.ExecuteScalar();
+
+                                if (result == null ||
+                                    result == DBNull.Value)
+                                {
+                                    throw new Exception(
+                                        "Selected approval level has no assigned approver.");
+                                }
+
+                                targetApproverID =
+                                    Convert.ToInt32(result);
+                            }
+                        }
+
+
+                        // ---------------------------------------------------------
+                        // 9. Activate selected level
+                        // ---------------------------------------------------------
+
+                        string activateQuery = @"
+                                UPDATE PRHistory
+                                SET Status = 1
+                                WHERE PRID = @PRID
+                                  AND ISNULL(Status, 0) = 0
+                                  AND EmployeeID = @ApproverID
+                                  AND
+                                  (
+                                      (
+                                          Remarks = 'Pending functional-manager assignment'
+                                      )
+                                      OR
+                                      (
+                                          Remarks = 'Pending approval'
+                                          AND ApprovalLevel = @SelectedLevel
+                                      )
+                                  )";
+
+                        using (SqlCommand cmd = new SqlCommand(
+                            activateQuery, con, tran))
+                        {
+                            cmd.Parameters.Add("@PRID", SqlDbType.Int)
+                                .Value = prID;
+
+                            cmd.Parameters.Add("@SelectedLevel", SqlDbType.Int)
+                                .Value = selectedApprovalLevel;
+
+                            cmd.Parameters.Add("@ApproverID", SqlDbType.Int)
+                                .Value = targetApproverID;
+
+                            int rowsAffected = cmd.ExecuteNonQuery();
+
+                            if (rowsAffected == 0)
+                            {
+                                throw new Exception(
+                                    "Could not activate the selected approver. " +
+                                    "Check PRHistory EmployeeID, ApprovalLevel and Status.");
+                            }
+                        }
+
+
+                        // ---------------------------------------------------------
+                        // 10. Commit
+                        // ---------------------------------------------------------
+                        tran.Commit();
+
+                        return true;
+                    }
+                    catch
+                    {
+                        tran.Rollback();
+                        throw;
+                    }
+                }
+            }
+        }
+        public int GetCurrentApprovalLevel(int prID)
+        {
+            using (SqlConnection con = new SqlConnection(
+                ConfigurationManager.ConnectionStrings["CM"].ConnectionString))
+            {
+                string query = @"
+            SELECT TOP 1 ApprovalLevel
+            FROM PRHistory
+            WHERE PRID = @PRID
+              AND Status = 1
+            ORDER BY ApprovalLevel";
+
+                using (SqlCommand cmd = new SqlCommand(query, con))
+                {
+                    cmd.Parameters.Add("@PRID", SqlDbType.Int).Value = prID;
+
+                    con.Open();
+
+                    object result = cmd.ExecuteScalar();
+
+                    if (result != null && result != DBNull.Value)
+                        return Convert.ToInt32(result);
+
+                    // No active approval found
+                    return 0;
+                }
+            }
+        }
+
+        public bool UpdatePRApprovalRouting(
+                                        int PRID,
+                                        int currentTier,
+                                        int selectedTier,
+                                        int EmployeeID)
+        {
+            string query = @"
+        BEGIN TRANSACTION;
+
+        BEGIN TRY
+
+            -- Current approver has approved
+            UPDATE PRApproval
+            SET Status = 2,
+                ActionDate = GETDATE(),
+                ActionBy = @EmployeeID
+            WHERE PRID = @PRID
+              AND ApprovalLevel = @CurrentTier
+              AND Status = 1;
+
+            -- Skip all levels between current and selected level
+            UPDATE PRApproval
+            SET Status = 3,
+                ActionDate = GETDATE(),
+                ActionBy = @EmployeeID
+            WHERE PRID = @PRID
+              AND ApprovalLevel > @CurrentTier
+              AND ApprovalLevel < @SelectedTier
+              AND Status = 0;
+
+            -- Selected level becomes current/pending
+            UPDATE PRApproval
+            SET Status = 1
+            WHERE PRID = @PRID
+              AND ApprovalLevel = @SelectedTier
+              AND Status = 0;
+
+            COMMIT TRANSACTION;
+
+            SELECT 1;
+
+        END TRY
+        BEGIN CATCH
+
+            IF @@TRANCOUNT > 0
+                ROLLBACK TRANSACTION;
+
+            THROW;
+
+        END CATCH";
+
+            using (SqlConnection conn = new SqlConnection(
+                ConfigurationManager.ConnectionStrings["CM"].ConnectionString))
+            using (SqlCommand cmd = new SqlCommand(query, conn))
+            {
+                cmd.Parameters.AddWithValue("@PRID", PRID);
+                cmd.Parameters.AddWithValue("@CurrentTier", currentTier);
+                cmd.Parameters.AddWithValue("@SelectedTier", selectedTier);
+                cmd.Parameters.AddWithValue("@EmployeeID", EmployeeID);
+
+                conn.Open();
+
+                return Convert.ToInt32(cmd.ExecuteScalar()) == 1;
+            }
+        }
+        public DataTable GetApprovedPRHistory(string prId)
+        {
+            DataTable dt = new DataTable();
+
+            string query = @"
+        SELECT distinct
+            ph.ApprovalLevel,
+            ph.PRStatus,
+            ph.EmployeeID,
+            ph.UserID,
+            e.EmployeeName,
+            d.DesignationName,
+            CONVERT(date,ph.CreatedDate) AS ApprovedDate,ph.Status
+        FROM PRHistory ph
+        LEFT JOIN Employees e
+            ON e.ID = ph.EmployeeID
+        LEFT Join designation d 
+            on d.DesignationID = e.DesignationID
+        INNER JOIN PurchaseRequisition pr
+            ON pr.PRID = ph.PRID
+        WHERE ph.PRID = @PRID and PRStatus not in(1) and ph.EmployeeID is not null
+        ORDER BY ph.ApprovalLevel, ApprovedDate";
+
+            using (SqlConnection con = new SqlConnection(
+                ConfigurationManager.ConnectionStrings["CM"].ConnectionString))
+            using (SqlCommand cmd = new SqlCommand(query, con))
+            using (SqlDataAdapter da = new SqlDataAdapter(cmd))
+            {
+                cmd.Parameters.Add("@PRID", SqlDbType.Int).Value = prId;
+                da.Fill(dt);
+            }
+
+            return dt;
+        }
+        public DataTable GetLSSMApplicationStatus()
+        {
+            DataTable dt = new DataTable();
+
+            using (SqlConnection con = new SqlConnection(cs))
+            {
+                using (SqlCommand cmd = new SqlCommand("sp_GetLSSMApplicationStatus", con))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    using (SqlDataAdapter da = new SqlDataAdapter(cmd))
+                    {
+                        da.Fill(dt);
+                    }
+                }
+            }
+
+            return dt;
+        }
+        public DataTable GetLSProApplicationStatus()
+        {
+            DataTable dt = new DataTable();
+
+            using (SqlConnection con = new SqlConnection(cs))
+            {
+                using (SqlCommand cmd = new SqlCommand("sp_GetLSProApplicationStatus", con))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+                    using (SqlDataAdapter da = new SqlDataAdapter(cmd))
+                    {
+                        da.Fill(dt);
+                    }
+                }
+            }
+
+            return dt;
+        }
+        public DataTable GetLSSMApplications(int? applicationStatusID = null)
+        {
+            DataTable dt = new DataTable();
+
+            using (SqlConnection con = new SqlConnection(cs))
+            {
+                using (SqlCommand cmd = new SqlCommand("sp_GetLSSMApplications", con))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+
+                    cmd.Parameters.Add("@ApplicationStatusID", SqlDbType.Int).Value =
+                        (object)applicationStatusID ?? DBNull.Value;
+
+                    using (SqlDataAdapter da = new SqlDataAdapter(cmd))
+                    {
+                        da.Fill(dt);
+                    }
+                }
+            }
+
+            return dt;
+        }
+        public DataTable GetLSProApplications(int? applicationStatusID = null)
+        {
+            DataTable dt = new DataTable();
+
+            using (SqlConnection con = new SqlConnection(cs))
+            {
+                using (SqlCommand cmd = new SqlCommand("sp_GetLSProApplications", con))
+                {
+                    cmd.CommandType = CommandType.StoredProcedure;
+
+                    cmd.Parameters.Add("@ApplicationStatusID", SqlDbType.Int).Value =
+                        (object)applicationStatusID ?? DBNull.Value;
+
+                    using (SqlDataAdapter da = new SqlDataAdapter(cmd))
+                    {
+                        da.Fill(dt);
+                    }
+                }
+            }
+
+            return dt;
+        }
+        public decimal GetTimeDifference(int organizationID)
+        {
+            decimal difference = 0;
+
+            using (SqlConnection con = new SqlConnection(cs))
+            using (SqlCommand cmd = new SqlCommand(
+                @"SELECT TimeZoneHourDifference FROM Organization WHERE ID = @OrganizationID", con))
+            {
+                cmd.Parameters.AddWithValue(
+                    "@OrganizationID", organizationID);
+
+                con.Open();
+
+                object result = cmd.ExecuteScalar();
+
+                if (result != null && result != DBNull.Value)
+                    difference = Convert.ToDecimal(result);
+            }
+            return difference;
+        }
+        
+        public bool UpdateApplicationStatus(int applicationID, int statusID)
+        {
+            string sql = @"UPDATE LSSM_Application SET ApplicationstatusID = @ApplicationstatusID WHERE ApplicationID = @ApplicationID";
+
+            using (SqlConnection con = new SqlConnection(cs))
+            using (SqlCommand cmd = new SqlCommand(sql, con))
+            {
+                cmd.Parameters.AddWithValue("@ApplicationID", applicationID);
+                cmd.Parameters.AddWithValue("@ApplicationstatusID", statusID);
+
+                con.Open();
+                int rowsAffected = cmd.ExecuteNonQuery();
+
+                return rowsAffected > 0;
+            }
+        }
+        public bool UpdateAssignmentStatus(int assignmentID, int statusID)
+        {
+            string sql = @"UPDATE LSSM_S2_AuditAssignment SET AuditStatusId = @AuditStatusId WHERE AssignmentID = @AssignmentID";
+
+            using (SqlConnection con = new SqlConnection(cs))
+            using (SqlCommand cmd = new SqlCommand(sql, con))
+            {
+                cmd.Parameters.AddWithValue("@AssignmentID", assignmentID);
+                cmd.Parameters.AddWithValue("@AuditStatusId", statusID);
+
+                con.Open();
+                int rowsAffected = cmd.ExecuteNonQuery();
+
+                return rowsAffected > 0;
+            }
+        }
+        public int GetApplicationStatus(int applicationID)
+        {
+            string sql = "SELECT ISNULL(ApplicationstatusID, 0) FROM [LSSM_Application] WHERE ApplicationID = @ID";
+
+            using (SqlConnection con = new SqlConnection(ConfigurationManager.ConnectionStrings["CM"].ConnectionString))
+            using (SqlCommand cmd = new SqlCommand(sql, con))
+            {
+                cmd.Parameters.AddWithValue("@ID", applicationID);
+                con.Open();
+                object o = cmd.ExecuteScalar();
+                return o == null ? 0 : Convert.ToInt32(o);
+            }
+        }
+        public DataTable getApprovalList(int employeeID, int currentTier)
+        {
+            DataTable dt = new DataTable();
+
+            using (SqlConnection con = new SqlConnection(cs))
+            {
+                string query = @"
+
+CREATE TABLE #Hierarchy
+(
+    ApprovalLevel INT,
+    ID INT,
+    PID INT,
+    EID INT,
+    Name NVARCHAR(250)
+);
+
+INSERT INTO #Hierarchy
+EXEC sp_OrgHierarchyNew @employeeID;
+
+;WITH RankedHierarchy AS
+(
+    SELECT
+        ROW_NUMBER() OVER (ORDER BY ApprovalLevel) AS ApprovalLevel,
+        ID,
+        PID,
+        EID,
+        Name as Approver
+    FROM #Hierarchy
+)
+SELECT TOP 1 *
+FROM RankedHierarchy
+WHERE ApprovalLevel > @CurrentTier
+ORDER BY ApprovalLevel;
+
+DROP TABLE #Hierarchy;
+        ";
+
+                using (SqlCommand cmd = new SqlCommand(query, con))
+                {
+                    cmd.Parameters.AddWithValue("@EmployeeID", employeeID);
+                    cmd.Parameters.AddWithValue("@CurrentTier", currentTier);
+
+                    using (SqlDataAdapter da = new SqlDataAdapter(cmd))
+                    {
+                        da.Fill(dt);
+                    }
+                }
+            }
+
+            return dt;
+            //DataTable dt = new DataTable();
+            //string sQuery = @"select currenttier,currentApproverRole, al.* from PaymentRequisitionMaster pr
+            //                left join ApprovalLevels al on al.ApprovalLevel = pr.currentTier+1
+            //                where PaymentRequisitionID ='" + PRID + "' ";
+
+            //dt = GetDataUsingQuery(sQuery);
+            //return dt;
+        }
+        public int TestResultsNewAdd_LED(int sampleId, string sampleIdSeries, int reportID, string RequestNo, string workOrderNo,
+                                        string productName, string productBrand, string Typesofproducts, string standardID, string standardName,
+                                        string TestMethod, string testCategory,
+                                        string temperature, string humidity, string testDate, string testCompletationDate,
+                                        string equipmentIds, string TestEquipmentNo)
+        {
+            int modified = 0;
+           
+            //Start Reseed to avoid identity jump
+            int prevIdentity = GetReseedIdentity("TestResultsLED", "ResultID");
+            ReseedIdentity("TestResultsLED", prevIdentity);
+            //End Reseed to avoid identity jump
+
+            string GetDateTime = DateTime.Today.ToString("dd-MMM-yyyy") + " " + DateTime.Now.ToString("h:mm:ss tt");
+
+            string sQuery = @"INSERT INTO TestResultsLED 
+                              (SampleID, SampleIDSeries, ReportID, RequestNumber, WorkOrderNo, ProductName, ProductBrand, Typesofproducts,TestMethod, 
+                               StandardID, StandardName, Temperature, Humidity, TestDate, TestCompletationDate, EquipmentIds, TestEquipmentNumber,
+                               TestCategory, CreatedDateTime) 
+                              OUTPUT INSERTED.ResultID values 
+                              (@SampleID, @SampleIDSeries, @ReportID, @RequestNumber, @WorkOrderNo, @ProductName, @ProductBrand, @Typesofproducts, @TestMethod,
+                               @StandardID, @StandardName, @Temperature, @Humidity, @TestDate, @TestCompletationDate, @EquipmentIds, @TestEquipmentNumber,
+                               @TestCategory, @CreatedDateTime)";
+            using (SqlConnection _sCon = new SqlConnection(cs))
+            {
+                using (SqlCommand cmd = new SqlCommand(sQuery, _sCon))
+                {
+                    cmd.Parameters.AddWithValue("@SampleID", sampleId);
+                    cmd.Parameters.AddWithValue("@SampleIDSeries", sampleIdSeries);
+                    cmd.Parameters.AddWithValue("@ReportID", reportID);
+                    cmd.Parameters.AddWithValue("@RequestNumber", RequestNo);
+                    cmd.Parameters.AddWithValue("@WorkOrderNo", workOrderNo);
+                    cmd.Parameters.AddWithValue("@ProductName", productName);
+                    cmd.Parameters.AddWithValue("@ProductBrand", productBrand);
+                    cmd.Parameters.AddWithValue("@Typesofproducts", Typesofproducts);
+                    cmd.Parameters.AddWithValue("@StandardID", standardID);
+                    cmd.Parameters.AddWithValue("@StandardName", standardName);
+                    cmd.Parameters.AddWithValue("@TestMethod", TestMethod);
+                    cmd.Parameters.AddWithValue("@TestCategory", testCategory);
+                    cmd.Parameters.AddWithValue("@Temperature", temperature);
+                    cmd.Parameters.AddWithValue("@Humidity", humidity);
+                    cmd.Parameters.AddWithValue("@TestDate", testDate);
+                    cmd.Parameters.AddWithValue("@TestCompletationDate", testCompletationDate);
+                    cmd.Parameters.AddWithValue("@EquipmentIds", equipmentIds);
+                    cmd.Parameters.AddWithValue("@TestEquipmentNumber", TestEquipmentNo);
+                    cmd.Parameters.AddWithValue("@CreatedDateTime", GetDateTime);
+
+                    try
+                    {
+                        _sCon.Open();
+                        modified = (int)cmd.ExecuteScalar();
+                    }
+                    catch (Exception ex)
+                    {
+                        string s = ex.Message;
+                    }
+                }
+                if (_sCon.State == ConnectionState.Open)
+                    _sCon.Close();
+                return modified;
+            }
+        }
+
+        public int GetPlanIdByApplication(int applicationID, int auditStage)
+        {
+            string sql = "SELECT ISNULL(MAX(p.PlanID), 0) FROM [LSSM_S2_AuditPlan] p " +
+                         "INNER JOIN [LSSM_S2_AuditAssignment] a ON a.AssignmentID = p.AssignmentID " +
+                         "WHERE a.ApplicationID = @App AND a.AuditStage = @Stage AND ISNULL(a.Deleted, 0) = 0";
+
+            using (SqlConnection con = new SqlConnection(ConfigurationManager.ConnectionStrings["CM"].ConnectionString))
+            using (SqlCommand cmd = new SqlCommand(sql, con))
+            {
+                cmd.Parameters.AddWithValue("@App", applicationID);
+                cmd.Parameters.AddWithValue("@Stage", auditStage);
+                con.Open();
+                object o = cmd.ExecuteScalar();
+                return o == null || o == DBNull.Value ? 0 : Convert.ToInt32(o);
+            }
+        }
+
+        public int GetStepStatus(int applicationID, params int[] statusIds)
+        {
+            if (statusIds == null || statusIds.Length == 0) return 0;
+
+            string ids = string.Join(",", statusIds);   // ints only, safe to join
+
+            string sql = "SELECT ISNULL(MAX(AuditStatusId), 0) FROM [LSSM_S2_AuditAssignment] " +
+                         "WHERE ApplicationID = @ID AND AuditStatusId IN (" + ids + ") " +
+                         "AND ISNULL(Deleted, 0) = 0";
+
+            using (SqlConnection con = new SqlConnection(ConfigurationManager.ConnectionStrings["CM"].ConnectionString))
+            using (SqlCommand cmd = new SqlCommand(sql, con))
+            {
+                cmd.Parameters.AddWithValue("@ID", applicationID);
+                con.Open();
+                object o = cmd.ExecuteScalar();
+                return o == null ? 0 : Convert.ToInt32(o);
+            }
+        }
+
+        public void UpdateAuditAssignmentStatus(int assignmentID, int statusID)
+        {
+            string sql = "UPDATE [LSSM_S2_AuditAssignment] SET AuditStatusId = @Status WHERE AssignmentID = @ID";
+
+            using (SqlConnection con = new SqlConnection(ConfigurationManager.ConnectionStrings["CM"].ConnectionString))
+            using (SqlCommand cmd = new SqlCommand(sql, con))
+            {
+                cmd.Parameters.AddWithValue("@Status", statusID);
+                cmd.Parameters.AddWithValue("@ID", assignmentID);
+                con.Open();
+                cmd.ExecuteNonQuery();
+            }
+        }
+
+        //public DataTable[] BindApprovalTimeline(int prID)
+        //{
+        //    DataSet ds = new DataSet();
+        //    DataTable[] dt = new DataTable[2];
+        //    string conStr = ConfigurationManager
+        //        .ConnectionStrings["CM"].ConnectionString;
+
+        //    using (SqlConnection con = new SqlConnection(conStr))
+        //    using (SqlCommand cmd = new SqlCommand(
+        //        "sp_GetPRApprovalTimeline", con))
+        //    {
+        //        cmd.CommandType = CommandType.StoredProcedure;
+
+        //        cmd.Parameters.Add("@PRID", SqlDbType.Int).Value = prID;
+
+        //        using (SqlDataAdapter da = new SqlDataAdapter(cmd))
+        //        {
+        //            da.Fill(ds);
+        //        }
+        //    }
+
+        //    dt[0] = ds.Tables[0];
+        //    dt[1] = ds.Tables[1];
+        //    return dt;
+        //}
+        public DataTable GetPRApprovalTimeline(int prID)
+        {
+            DataTable dt = new DataTable();
+
+            string conStr = ConfigurationManager
+                .ConnectionStrings["CM"]
+                .ConnectionString;
+
+            using (SqlConnection con = new SqlConnection(conStr))
+            using (SqlCommand cmd = new SqlCommand(
+                "sp_GetPRApprovalTimeline", con))
+            {
+                cmd.CommandType = CommandType.StoredProcedure;
+
+                cmd.Parameters.Add("@PRID", SqlDbType.Int).Value = prID;
+
+                using (SqlDataAdapter da = new SqlDataAdapter(cmd))
+                {
+                    da.Fill(dt);
+                }
+            }
+
+            return dt;
+        }
+        public DataTable GetGRNByVendor(string VendorID)
+        {
+            sQuery = @"select distinct InwardID,GRNNumber,p.VendorID from TransactionMaster t
+                        inner join PurchaseOrder p on p.PurchaseOrderID = t.PurchaseOrderID
+                        inner join VendorDetails v on v.VendorID = p.VendorID
+                        where p.VendorID='" + VendorID + "'";
             dt = GetDataUsingQuery(sQuery);
             return dt;
         }

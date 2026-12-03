@@ -17,23 +17,13 @@
 
         .a4-page {
             background: white;
-            width: 21cm;
-            min-height: 29.7cm;
-            display: flex;
-            flex-direction: column;
-            margin: 0 auto 0.5cm auto;
+            width: 26cm;
+            display: block;
+            margin: 0 auto;
+            margin-bottom: 0.5cm;
             box-shadow: 0 0 0.5cm rgba(0, 0, 0, 0.5);
             box-sizing: border-box;
             padding: 1cm 1.5cm;
-        }
-
-
-        table tfoot td {
-            background: #FFFFFF;
-            /* border-bottom: none; */
-            font-size: 1.2em;
-            white-space: nowrap;
-            /* border-top: 1px solid #AAAAAA; */
         }
 
         .tab1 {
@@ -69,71 +59,6 @@
         .right-align {
             text-align: right;
         }
-        .table-responsive {
-            width: 100%;
-        }
-
-        /* Main content */
-        .pr-content {
-            flex: 0 0 auto;
-        }
-
-        /* Push approval signatures to the bottom */
-        .signature-section {
-            width: 100%;
-            margin-top: auto;
-            padding-top: 10px;
-            display: block !important;
-            visibility: visible !important;
-            color: #000;
-            page-break-inside: avoid;
-            break-inside: avoid;
-        }
-
-            .signature-section table {
-                width: 100% !important;
-                border-collapse: collapse;
-            }
-
-        @media print {
-            @page {
-                size: A4 portrait;
-                margin: 0;
-            }
-
-            html, body {
-                margin: 0 !important;
-                padding: 0 !important;
-                width: 100%;
-                overflow: visible !important;
-            }
-
-            .a4-page {
-                width: 21cm;
-                height: 29.7cm;
-                min-height: 0;
-                margin: 0;
-                padding: 1cm 1.5cm;
-                box-shadow: none;
-                display: flex;
-                flex-direction: column;
-                box-sizing: border-box;
-            }
-
-            .signature-section {
-                position: static !important;
-                margin-top: auto !important;
-                display: block !important;
-                visibility: visible !important;
-                break-inside: avoid;
-                page-break-inside: avoid;
-            }
-
-                .signature-section img {
-                    print-color-adjust: exact;
-                    -webkit-print-color-adjust: exact;
-                }
-        }
     </style>
 </head>
 <body>
@@ -148,8 +73,8 @@
                             </td>
                             <td colspan="3" align="center" style="width: 15%; border-bottom: 1px solid; border-right: 2px solid; ">
                                 <img src="assets/img/logo.png" alt="PT Qualis" height="80" />
-                            </td>
-                        </tr>
+                            </td>   
+                        </tr>                       
                     </thead>
                     <tbody>
                         <tr>
@@ -208,13 +133,11 @@
                         <tr><td colspan="4"></td></tr>
                         <tr>
                             <td colspan="4">
+                                {Approval}
                             </td>
                         </tr>
                     </tfoot>
                 </table>
-                <div class="signature-section">
-                    {Approval}
-                </div>
             </div>
         </center>
     </div>

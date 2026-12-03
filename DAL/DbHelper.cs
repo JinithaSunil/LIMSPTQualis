@@ -12,24 +12,50 @@ namespace LIMS.DAL
     {
         private static string connStr = ConfigurationManager.ConnectionStrings["CM"].ConnectionString;
 
-        public static DataTable ExecuteQuery(string query, params SqlParameter[] parameters)
+        //public static DataTable ExecuteQuery(string query, params SqlParameter[] parameters)
+        //{
+        //    using (SqlConnection conn = new SqlConnection(connStr))
+        //    {
+        //        using (SqlCommand cmd = new SqlCommand(query, conn))
+        //        {
+        //            if (parameters != null) cmd.Parameters.AddRange(parameters);
+        //            using (SqlDataAdapter da = new SqlDataAdapter(cmd))
+        //            {
+        //                DataTable dt = new DataTable();
+        //                da.Fill(dt);
+        //                return dt;
+        //            }
+        //        }
+        //    }
+
+        //}
+        public static DataTable ExecuteQuery(
+    string query,
+    params SqlParameter[] parameters)
         {
-            using (SqlConnection conn = new SqlConnection(connStr))
+            if (string.IsNullOrWhiteSpace(query))
             {
-                using (SqlCommand cmd = new SqlCommand(query, conn))
+                throw new ArgumentException(
+                    "SQL query cannot be null or empty.",
+                    nameof(query));
+            }
+
+            using (SqlConnection conn = new SqlConnection(connStr))
+            using (SqlCommand cmd = new SqlCommand(query, conn))
+            {
+                if (parameters != null && parameters.Length > 0)
                 {
-                    if (parameters != null) cmd.Parameters.AddRange(parameters);
-                    using (SqlDataAdapter da = new SqlDataAdapter(cmd))
-                    {
-                        DataTable dt = new DataTable();
-                        da.Fill(dt);
-                        return dt;
-                    }
+                    cmd.Parameters.AddRange(parameters);
+                }
+
+                using (SqlDataAdapter da = new SqlDataAdapter(cmd))
+                {
+                    DataTable dt = new DataTable();
+                    da.Fill(dt);
+                    return dt;
                 }
             }
-            
         }
-
         public static int ExecuteNonQuery(string query, params SqlParameter[] parameters)
         {
             using (SqlConnection conn = new SqlConnection(connStr))

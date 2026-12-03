@@ -123,7 +123,8 @@
                                         <asp:TemplateField HeaderText="PR#">
                                             <ItemTemplate>
                                                 <asp:HyperLink ID="hypPRID" runat="server"
-                                                    Text='<%# Eval("RequisitionNumber") %>' Target="_blank" />
+                                                    Text='<%# Eval("RequisitionNumber") %>'
+                                                    NavigateUrl='<%# Eval("PaymentRequisitionID", "GeneratePaymentRequisition.aspx?ID={0}") %>' Target="_blank" />
                                             </ItemTemplate>
                                         </asp:TemplateField>
                                         <asp:BoundField DataField="EmployeeName" HeaderText="Emp. Name" />
@@ -143,7 +144,7 @@
                                         </asp:TemplateField>
                                     </Columns>
                                 </asp:GridView>
-                             
+
                                 <asp:HiddenField ID="hfTotalRows" runat="server" />
                                 <asp:HiddenField ID="hfApprovedRows" runat="server" Value="0" />
                         </ContentTemplate>

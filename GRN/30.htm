@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>LPB</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+        .page-container {
+            width: 100%;
+            margin: 0;
+            padding: 0;
+        }
+
+        .header {
+            width: 100%;
+            padding: 0;
+            margin: 0 0 1mm 0;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            width: 100%;
+        }
+
+        .company-logo img {
+            height: 80px;
+            width: auto;
+            margin-left: 0px;
+        }
+
+        .company-name {
+            font-weight: bold;
+            font-size: 15px;
+            line-height: 1.1;
+        }
+
+        .company-address {
+            font-size: 12px;
+            line-height: 1.2;
+        }
+
+        .po-title {
+            text-align: center;
+            font-size: 12px;
+            font-weight: bold;
+            margin: 2mm 0 1.5mm 0;
+            text-decoration: underline;
+        }
+
+        .po-info {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 10px;
+            margin: 0 0 1mm 0;
+            table-layout: fixed;
+            font-size: 11px;
+        }
+
+            .po-info td {
+                padding: 0.8mm 1mm;
+                vertical-align: top;
+                border: none;
+                line-height: 1.15;
+                word-wrap: break-word;
+            }
+
+
+            .po-info tr:not(:last-child) td {
+                padding-bottom: 6px;
+            }
+
+        .contact-info {
+            margin: 10px 0;
+            font-size: 12px;
+        }
+
+        .greeting {
+            margin: 10px 0;
+            font-size: 12px;
+            line-height: 1.4;
+            padding: 5px;
+        }
+
+        .terms-section {
+            margin-top: 15px;
+            font-size: 12px;
+        }
+
+        .terms-table {
+            width: 70%;
+            font-size: 12px;
+            margin-bottom: 10px;
+        }
+
+            .terms-table td {
+                padding: 4px;
+                vertical-align: top;
+            }
+
+        .signature-section {
+            width: 100%;
+            margin-top: 0px;
+            font-size: 12px;
+        }
+
+            .signature-section table {
+                width: 100%;
+                border-collapse: collapse;
+            }
+
+            .signature-section td {
+                width: 50%;
+                padding: 0;
+                vertical-align: top;
+                text-align: center;
+            }
+
+            /* Important if signatures contain images */
+            .signature-section img {
+                max-height: 15mm !important;
+                max-width: 35mm !important;
+                width: auto;
+            }
+
+        .items-table {
+            width: 100% !important;
+            border-collapse: collapse;
+            margin: 1mm 0;
+            font-size: 12px;
+            table-layout: fixed;
+        }
+
+            .items-table th {
+                border: 1px solid #999;
+                padding: 0.8mm 1mm;
+                text-align: center;
+                line-height: 1.1;
+            }
+
+            .items-table td {
+                border: 1px solid #999;
+                padding: 0.7mm 1mm;
+                line-height: 1.1;
+            }
+
+
+        .text-right {
+            text-align: right;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .note {
+            margin-top: 10px;
+            font-size: 11px;
+            font-style: italic;
+        }
+        @media print {
+
+           
+            html,
+            body {
+                width: auto !important;
+                height: auto !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                background: white !important;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body>
+        <div class="no-print">
+            <button onclick="window.print()">Print</button>
+        </div>
+        <center>
+            <div class='a5-page'>
+                <div class="page-container">
+                    <div class="header">
+                        <div class="header-content">
+                            <table width="100%">
+                                <tr>
+                                    <td style="width:5%" class="company-logo">
+                                        <img src=".\assets\img\logo.png" alt="Company Logo">
+                                    </td>
+                                    <td style="width: 25%;vertical-align:top">
+                                        <span class="company-name">
+                                            PT Qualis Indonesia<br />
+                                        </span>
+                                        <span class="company-address">
+                                            JL. Pajajaran No. 17, Desa Gandasari,<br />
+                                            Kecamatan Jatiuwung, Tangerang 15137
+                                        </span>
+                                    </td>
+                                    </tr>
+                                </table>
+                        </div>
+                    </div>
+
+                    <div class="po-title">
+                        Laporan Penerimaan Barang
+                    </div>
+
+                    <table class="po-info">
+                        <tr>
+                            <td style="width:15% !important">Laporan penerimaan barang </td>
+                            <td style="width:20% !important"><strong>:GRN/2026/0030</strong></td>
+                            <td style="width:10% !important">Tgl.</td>
+                            <td style="width:20% !important"><strong>:17-09-2026</strong></td>
+                        </tr>
+                        <tr>
+                            <td style="width:15% !important">Penjual </td>
+                            <td style="width:20% !important"><strong>:SHOPEE</strong></td>
+                            <td style="width:10% !important">PO No./Tgl.</td>
+                            <td style="width:20% !important"><strong>:0066-09-2026/PQI-PO-BAT</strong></td>
+                        </tr>
+                        <tr>
+                            <td>Alamat</td>
+                            <td>
+                                :--------------------<br>
+                                <br>
+                            </td>
+                            <td>No. PR/PP No.</td>
+                            <td><strong>:PP-0998/09/2026/BAT,</strong></td>
+                        </tr>
+                        <tr>
+                            <td>No. Surat Jalan</td>
+                            <td colspan="3">
+                                :
+                                        <div>
+                                            <a href='UploadedFiles/GRNDocs/30_9516d643.pdf' target='_blank'>
+                                                📎 JT10622935485
+                                            </a>
+                                        </div><br>
+                            </td>
+                        </tr>
+
+                    </table>
+
+
+                    
+                    <table class='po-info'>
+                        <tr>
+                            <td style='border-top:1px solid !important;border-bottom:1px solid !important;width: 5%; text-align: center;'>NO.</td>
+                            <td style='border-top:1px solid !important;border-bottom:1px solid !important;width: 25%; text-align: center;'>DESCRIPTION</td>
+                            <td style='border-top:1px solid !important;border-bottom:1px solid !important;width: 10%; text-align: center;'>ORDER QTY</td>
+                            <td style='border-top:1px solid !important;border-bottom:1px solid !important;width: 10%; text-align: center;'>RECEIVED QTY</td>
+                            <td style='border-top:1px solid !important;border-bottom:1px solid !important;width: 10%; text-align: center;'>UoM</td>
+                            <td style='border-top:1px solid !important;border-bottom:1px solid !important;width: 15%; text-align: center;'>PR REQUESTED BY</td>
+                        </tr>
+                        <tr><td style='text-align:center'>1</td><td>AQUABIDEST, 20L</td><td style='text-align:center'>30</td><td style='text-align:center'>30</td><td style='text-align:center'>Nos.</td><td style='text-align:center'>Olga Andini F. Samosir</td></tr><tr><td colspan='6'><hr/></td></tr><tr><td colspan='4'>&nbsp;</td></tr><tr><td colspan='4'>&nbsp;</td></tr></table>
+
+
+                    <div class="signature-section">
+                        <table width="100%">
+                            <tr>
+                                <td style="width: 50%;">
+                                    <div style='width:auto;text-align:center;font-family:Times New Roman;'><div style='font-family:SignatureFont,cursive;font-size:20px;line-height:40px;height:40px;font-weight:bold'>Soma</div></div>Diterima oleh</div><br />
+                                    <br />
+                                </td>
+                                <td style="width: 50%;">
+                                    <div style='width:auto;text-align:center;font-family:Times New Roman;'><div style='font-family:SignatureFont,cursive;font-size:20px;line-height:40px;height:40px;font-weight:bold'>Olga Andini F. Samosir</div></div>Request By<br />
+                                </td>
+                            </tr>
+                        </table>
+                    </div>
+
+                </div>
+            </div>
+        </center>
+    </body>
+</html>

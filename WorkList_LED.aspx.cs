@@ -323,9 +323,10 @@ namespace LIMS
 
                 Session["sampleID"] = sampleID;
                 Session["CloneCRFSampleID"] = CloneCRFSampleID;
-                url = lblCodefile.Text + "?s=" + sampleID + "&r=" + ReportId;
-
+                //url = lblCodefile.Text + "?s=" + sampleID + "&r=" + ReportId;
                 /*url = lblCodefile.Text + "?s=" + sampleID + "&r=" + ReportId + "&tsi=" + lblTestStandardID.Text;*/
+
+                url = "LEDRecordsUpload.aspx" + "?s=" + sampleID + "&r=" + ReportId;
 
                 StringBuilder sb = new StringBuilder();
                 sb.Append("<script type = 'text/javascript'>");

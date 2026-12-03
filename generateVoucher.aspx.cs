@@ -81,7 +81,25 @@ namespace LIMS
                             sb.Append("</tr>");
                         }
                     }
-                   
+                    if (PaymentType == "3")// Customer Advance
+                    {
+                        dt = _ap.GetCustomerAdvance(paymentid);
+                        voucherID = dt.Rows[0]["VoucherCount"].ToString();
+                        sb.Append("<tr><td>Bank Account</td><td>Acc. No. </td><td>Acc. Name</td>");
+                        sb.Append("<td>Total Amount</td>");
+                        sb.Append("<td>Current Payment</td></tr>");
+                        foreach (DataRow dr in dt.Rows)
+                        {
+                            sb.Append("<tr>");
+                            sb.Append("<td>" + dr["BankAccountCode"].ToString() + "</td>");
+                            sb.Append("<td>" + dr["COAAccountCode"].ToString() + "</td>");
+                            sb.Append("<td>" + dr["AccountName"].ToString() + "</td>");
+                            sb.Append("<td>" + dr["TotalAmount"].ToString() + "</td>");
+                            sb.Append("<td>" + dr["PaymentAmount"].ToString() + "</td>");
+                            sb.Append("</tr>");
+                        }
+                    }
+
                     sb.Append("</table>");
                     string body = objEmail.PrepareMailBodyWith("Voucher.html",
                         "{pgNo}", "1",

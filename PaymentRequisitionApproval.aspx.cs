@@ -60,13 +60,16 @@ namespace LIMS
             DataTable dtPR = _cm.GetPaymentRequisition(PRID);
             if (dtPR.Rows.Count > 0)
             {
+                int CurrentTier = Convert.ToInt32(dtPR.Rows[0]["CurrentTier"].ToString());
+                hdCurrentTier.Value = CurrentTier.ToString();
+                int employeeID = Convert.ToInt32(Session["EmployeeID"]);
                 Session["PRDepartment"] = dtPR.Rows[0]["DepartmentID"].ToString();
-                DataTable dtApprovals = _pr.getApprovalList(PRID);
+                DataTable dtApprovals = _cm.getApprovalList(employeeID, CurrentTier);
                 if (dtApprovals.Rows.Count > 0)
                 {
-                    hdCurrentTier.Value = dtApprovals.Rows[0]["CurrentTier"].ToString();
-                    hdCurrentApprover.Value = dtApprovals.Rows[0]["CurrentApproverRole"].ToString();
-                    if (dtApprovals.Rows[0]["CurrentTier"].ToString() != "4")
+                   
+                    //hdCurrentApprover.Value = dtApprovals.Rows[0]["CurrentApproverRole"].ToString();
+                    if (CurrentTier != 4)
                     {
                         ddl.DataSource = dtApprovals;
                         ddl.DataTextField = "Approver";

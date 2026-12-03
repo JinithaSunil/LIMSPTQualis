@@ -1,7 +1,122 @@
-﻿<%@ Page Title="" Language="C#" MasterPageFile="~/PTQualisMaster.Master" AutoEventWireup="true" CodeBehind="PurchaseRequisitionList.aspx.cs" Inherits="LIMS.PurchaseRequisitionList" %>
+﻿<%@ Page Title="" Language="C#" MasterPageFile="~/PTQualisMasterFull.Master" AutoEventWireup="true" CodeBehind="PurchaseRequisitionList.aspx.cs" Inherits="LIMS.PurchaseRequisitionList" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <style>
+        .approval-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: center;
+        }
+
+        .approval-tier {
+            padding: 0px !important;
+            border-right: 1px solid #e5e7eb;
+            vertical-align: top;
+        }
+
+            .approval-tier:last-child {
+                border-right: none;
+            }
+
+        /* Tier row */
+        .approval-level {
+            padding: 12px 5px;
+            font-size: 13px;
+            font-weight: 700;
+            color: #374151;
+            background: #f8f9fa;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        /* Approver row */
+        .approver-row {
+            min-height: 55px;
+            padding: 10px 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .approver-name {
+            font-size: 13px;
+            line-height: 1.4;
+            color: #374151;
+            font-weight: 500;
+        }
+
+        /* Status row */
+        .approval-status-row {
+            min-height: 50px;
+            padding: 8px 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .status-text {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 30px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .approval-tier {
+            border: 1px solid #ddd;
+            background: #f8f9fa;
+            padding: 10px 8px;
+            vertical-align: top;
+            min-width: 50px;
+        }
+
+        .approval-level {
+            font-weight: 600;
+            font-size: 13px;
+            color: #555;
+            margin-bottom: 6px;
+        }
+
+        .approver-name {
+            display: block;
+            font-size: 12px;
+            font-weight: 500;
+            color: #333;
+            min-height: 32px;
+        }
+
+        .status-text {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            margin-top: 5px;
+        }
+
+            .status-text.green {
+                background: #dff3e4;
+                color: #247a3d;
+            }
+
+            .status-text.yellow {
+                background: #fff3cd;
+                color: #856404;
+            }
+
+            .status-text.red {
+                background: #fde2e2;
+                color: #b42318;
+            }
+
+            .status-text.gray {
+                background: #e9ecef;
+                color: #6c757d;
+            }
+
         .status-circle {
             width: 32px;
             height: 32px;
@@ -31,6 +146,19 @@
             color: #666;
         }
 
+        .pending {
+            background:#ffff00ab;
+            color: #666;
+        }
+
+        .skipped {
+            background:#dbeafe;
+            color: #666;
+        }
+         .not-set {
+             background:#ddd;
+             color: #666;
+         }
         .status-text.green {
             color: #2ecc71;
             font-weight: 600;
@@ -58,6 +186,57 @@
             gap: 10px;
             align-items: center;
         }
+
+        .po-status-table {
+            width: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+        }
+
+            .po-status-table td {
+                border: 1px solid #e5e7eb;
+                text-align: center;
+                vertical-align: middle;
+            }
+
+            .po-status-table .status-title {
+                padding: 10px;
+                text-align: center;
+                font-weight: 600;
+                color: #7c3aed;
+                background: #f3f4f6;
+            }
+
+        .po-status-header td {
+            padding: 10px 12px;
+            font-weight: 600;
+            color: #374151;
+            text-align: center;
+        }
+
+        .po-status-values td {
+            padding: 12px;
+            text-align: center;
+            height: 45px;
+        }
+
+        .po-status-label {
+            display: inline-block;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+            .po-status-label.green {
+                background: #dcfce7;
+                color: #16a34a;
+            }
+
+            .po-status-label.red {
+                background: #fee2e2;
+                color: #ef4444;
+            }
 
         .form-control {
             width: 100%;
@@ -272,60 +451,99 @@
                                                 <asp:Repeater ID="rptStatus" runat="server" OnItemDataBound="rptStatus_ItemDataBound">
                                                     <ItemTemplate>
                                                         <div class="status-box">
-                                                            <table width="100%" style="text-align: center">
-                                                                <tr>
-                                                                    <td colspan="4">
-                                                                        <div class="status-title">Status PR</div>
+                                                            <asp:Repeater ID="rptApprovalLevels" runat="server"
+                                                                OnItemDataBound="rptApprovalLevels_ItemDataBound">
+
+                                                                <HeaderTemplate>
+                                                                    <table class="approval-table">
+                                                                        <tr>
+                                                                </HeaderTemplate>
+
+                                                                <ItemTemplate>
+
+                                                                    <td class="approval-tier">
+
+                                                                        <!-- Tier row -->
+                                                                        <div class="approval-level">
+                                                                            <%# "T" + Eval("ApprovalLevel") %>
+                                                                        </div>
+
+                                                                        <!-- Approver row -->
+                                                                        <div class="approver-row">
+                                                                            <asp:Label ID="lblApprover"
+                                                                                runat="server"
+                                                                                CssClass="approver-name">
+                                                                            </asp:Label>
+                                                                        </div>
+
+                                                                        <!-- Status row -->
+                                                                        <div class="approval-status-row">
+                                                                            <asp:Label ID="lblApprovalStatus"
+                                                                                runat="server"
+                                                                                Text='<%#Eval("Status") %>' 
+                                                                                CssClass="status-circle">
+                                                                            </asp:Label>
+                                                                            <asp:HiddenField ID="hdPRStatus" runat="server" Value='<%#Eval("StatusName") %>' />
+                                                                        </div>
+
                                                                     </td>
-                                                                </tr>
-                                                                <tr>
-                                                                    <td>Dept</td>
-                                                                    <td>IT/HCGA</td>
-                                                                    <td>Dir Sales/Lab</td>
-                                                                    <td>Director</td>
-                                                                </tr>
-                                                                <tr>
-                                                                    <td>
-                                                                        <asp:HiddenField ID="hdStatusID" runat="server" Value='<%#Eval("StatusID") %>' />
-                                                                        <asp:Label ID="lblDeptStatus" runat="server" Text='<%# Eval("DeptStatus") ?? "-" %>'></asp:Label>
-                                                                    </td>
-                                                                    <td>
-                                                                        <asp:Label ID="lblITHCGAStatus" runat="server" Text='<%# Eval("ITHCGAStatus") ?? "-" %>'></asp:Label>
-                                                                    </td>
-                                                                    <td>
-                                                                        <asp:Label ID="lblDirSalesStatus" runat="server" Text='<%# Eval("DirSalesStatus") ?? "-" %>'></asp:Label>
-                                                                    </td>
-                                                                    <td>
-                                                                        <asp:Label ID="lblDirectorStatus" runat="server" Text='<%# Eval("DirectorStatus") ?? "-" %>'></asp:Label>
-                                                                    </td>
-                                                                </tr>
-                                                            </table>
+
+                                                                </ItemTemplate>
+
+                                                                <FooterTemplate>
+                                                                    </tr>
+                                                                </table>
+                                                                </FooterTemplate>
+
+                                                            </asp:Repeater>
                                                             <br />
-                                                            <table width="100%">
+                                                            <table class="po-status-table">
+
                                                                 <tr>
-                                                                    <td colspan="3" style="text-align: center" class="status-title">Status PO</td>
+                                                                    <td colspan="3" class="status-title">Status PO
+                                                                    </td>
                                                                 </tr>
-                                                                <tr>
+
+                                                                <tr class="po-status-header">
                                                                     <td>Quote</td>
                                                                     <td>PO</td>
                                                                     <td>GRN</td>
                                                                 </tr>
-                                                                <tr>
-                                                                    <td class="status-text <%# Eval("QuoteStatus").ToString()=="Create"?"green":"red" %>">
-                                                                        <asp:Label ID="lblQuote" runat="server" Text='<%# Eval("QuoteStatus") ?? "-" %>'></asp:Label>
+
+                                                                <tr class="po-status-values">
+
+                                                                    <td>
+                                                                        <asp:Label ID="lblQuote"
+                                                                            runat="server"
+                                                                            Text='<%# Eval("QuoteStatus") == DBNull.Value ? "-" : Eval("QuoteStatus").ToString() %>'
+                                                                            CssClass='<%# Eval("QuoteStatus") != DBNull.Value && Eval("QuoteStatus").ToString() == "Create" ? "po-status-label green" : "po-status-label red" %>'>
+                                                                        </asp:Label>
                                                                     </td>
-                                                                    <td class="status-text <%# Eval("POStatus").ToString()=="Create"?"green":"red" %>">
-                                                                        <asp:Label ID="lblPO" runat="server" Text='<%# Eval("POStatus") ?? "-" %>'></asp:Label>
+
+                                                                    <td>
+                                                                        <asp:Label ID="lblPO"
+                                                                            runat="server"
+                                                                            Text='<%# Eval("POStatus") == DBNull.Value ? "-" : Eval("POStatus").ToString() %>'
+                                                                            CssClass='<%# Eval("POStatus") != DBNull.Value && Eval("POStatus").ToString() == "Create" ? "po-status-label green" : "po-status-label red" %>'>
+                                                                        </asp:Label>
                                                                     </td>
-                                                                    <td class="status-text <%# Eval("GRNStatus").ToString()=="Create"?"green":"red" %>">
-                                                                        <asp:Label ID="lblGRN" runat="server" Text='<%# Eval("GRNStatus") ?? "-" %>'></asp:Label>
+
+                                                                    <td>
+                                                                        <asp:Label ID="lblGRN"
+                                                                            runat="server"
+                                                                            Text='<%# Eval("GRNStatus") == DBNull.Value ? "-" : Eval("GRNStatus").ToString() %>'
+                                                                            CssClass='<%# Eval("GRNStatus") != DBNull.Value && Eval("GRNStatus").ToString() == "Create" ? "po-status-label green" : "po-status-label red" %>'>
+                                                                        </asp:Label>
                                                                     </td>
+
                                                                 </tr>
+
                                                             </table>
 
                                                         </div>
                                                     </ItemTemplate>
                                                 </asp:Repeater>
+
 
                                             </ItemTemplate>
                                         </asp:TemplateField>

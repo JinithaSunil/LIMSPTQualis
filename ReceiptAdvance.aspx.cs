@@ -1,16 +1,17 @@
-﻿using LIMS.DAL;
+﻿using ClosedXML.Excel;
+using DocumentFormat.OpenXml.Math;
+using LIMS.DAL;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
+using System.Data;
+using System.Data.SqlClient;
+using System.Drawing;
 using System.Linq;
 using System.Net.Http;
-using System.Data;
-using System.Drawing;
 using System.Web.UI.WebControls;
-using DocumentFormat.OpenXml.Math;
-using ClosedXML.Excel;
-using static LIMS.DAL.GLModule;
 using static LIMS.DAL.ARModule;
+using static LIMS.DAL.GLModule;
 
 namespace LIMS
 {
@@ -82,12 +83,13 @@ namespace LIMS
         protected void ddlCustomers_SelectedIndexChanged(object sender, EventArgs e)
         {
             getQuotationList();
+            LoadAdvanceReceipts();
         }
         protected void getQuotationList()
         {
             if (ddlCustomers.SelectedIndex != -1)
             {
-                var quotations = ARModule.GetPendingQuotations(ddlCustomers.SelectedValue);
+                var quotations = _ar.GetCustomerQuotation(ddlCustomers.SelectedValue);
                 if (quotations != null)
                 {
                     ddlQuotation.DataSource = quotations;
@@ -107,30 +109,29 @@ namespace LIMS
         {
             ddlCustomers.ClearSelection();
             ddlQuotation.ClearSelection();
+            ddlProformaInvoice.ClearSelection();
             txtReference.Text = "";
             txtAmount.Text = "";
             txtAdvanceAmount.Text = "";
+            radPaymentMode.ClearSelection();
+            txtAmountPaid.Text = "";
         }
         protected void ddlQuotation_SelectedIndexChanged(object sender, EventArgs e)
         {
-            decimal totalAmount = 0; decimal AmountPaid = 0;
-
+            DataTable dt = new DataTable();
             if (ddlQuotation.SelectedIndex != 0)
             {
-                DataTable dt = _ar.GetQuotationDetails(Convert.ToInt32(ddlQuotation.SelectedValue));
+                dt = _ar.GetProformaInvoiceForQuotation(Convert.ToInt32(ddlQuotation.SelectedValue));
                 if (dt.Rows.Count > 0)
                 {
-                    totalAmount = Convert.ToDecimal(dt.Rows[0]["GrandTotal"].ToString());
-                    _ar.arVar.PayerName = ddlCustomers.SelectedItem.ToString();
-                    _ar.arVar.QuotationNumber = ddlQuotation.SelectedItem.ToString();
-                    txtReference.Text = "Advance Received — " + _ar.arVar.PayerName + " - " + _ar.arVar.QuotationNumber;
+                    ddlProformaInvoice.DataSource = dt;
+                    ddlProformaInvoice.DataValueField = "ProformaInvoiceID";
+                    ddlProformaInvoice.DataTextField = "ProformaInvoiceNumber";
+                    ddlProformaInvoice.DataBind();
+                    ddlProformaInvoice.Items.Insert(0, "Select Proforma Invoice");
                 }
+                LoadAdvanceReceipts();
             }
-
-            //hdInvoiceNumber.Value = InvoiceNo;
-            hdAmountPaid.Value = AmountPaid.ToString();
-            txtAmount.Text = totalAmount.ToString();
-            txtAdvanceAmount.Text= totalAmount.ToString();
         }
         protected void radPaymentMode_SelectedIndexChanged(object sender, EventArgs e)
         {
@@ -179,6 +180,15 @@ namespace LIMS
             if (ddlQuotation.SelectedIndex == 0) { flag = 1; ddlQuotation.BackColor = Color.LightPink; } else { ddlQuotation.BackColor = Color.Empty; }
             if (ddlAccount.SelectedIndex == 0) { flag = 1; ddlAccount.BackColor = Color.LightPink; } else { ddlAccount.BackColor = Color.Empty; }
             if (txtAmount.Text == "") { flag = 1; txtAmount.BorderColor = Color.Red; } else { txtAmount.BorderColor = Color.Empty; }
+            if (radPaymentMode.SelectedItem == null)
+            {
+                flag = 1;
+                radPaymentMode.BackColor = Color.LightPink;
+            }
+            else
+            {
+                radPaymentMode.BackColor = Color.Empty;
+            }
             if (flag == 0)
             {
                 hdAccountCode.Value = ddlAccount.SelectedValue;
@@ -192,7 +202,7 @@ namespace LIMS
                                     ? int.Parse(ddlQuotation.SelectedValue)
                                     : 0;
 
-                decimal amount = decimal.Parse(txtAmount.Text);
+                decimal amount = decimal.Parse(txtAdvanceAmount.Text);
 
                 int bankAccountId = Convert.ToInt32(hdAccountID.Value);
 
@@ -201,7 +211,9 @@ namespace LIMS
                 _ar.CustomerID = customerId;
                 _ar.QuotationID = quotationId.ToString();
                 _ar.TotalAmount = amount;
+                _ar.ProformaInvoiceID = ddlProformaInvoice.SelectedValue;
                 int AdvanceID = _gl.InsertCustomerAdvance(_ar);
+                _ar.AdvanceID = AdvanceID;
 
                 // 2. Insert Receipt
                 _ar.ReceiptType = "ADVANCE";
@@ -216,8 +228,7 @@ namespace LIMS
                 _ar.CreatedOn = DateTime.Now;
                 _ar.PayerType = "Customer";
                 _ar.PayerName = ddlCustomers.SelectedItem.ToString();
-                if (hdInvoiceID.Value == "") { _ar.InvoiceID = "0"; }
-                else { _ar.InvoiceID = hdInvoiceID.Value; }
+                _ar.InvoiceID = ddlProformaInvoice.SelectedValue;
                 _ar.Year = _ar.ReceiptDate.ToString("yyyy");
                 DataTable dtLast = _ar.GetLast("Receipts", "VoucherYear", _ar.Year);
                 if (dtLast.Rows.Count == 0) { _ar.Counter = 1; }
@@ -226,7 +237,7 @@ namespace LIMS
                     _ar.Counter = dtLast.Rows.Count + 1;
                 }
                 _ar.Number = _ar.Counter.ToString("D4") + "-" + _ar.ReceiptDate.ToString("MM") + "-" + _ar.Year + "/" + _ar.Number;
-                List<AdvancePayment> quotation = new List<AdvancePayment>();
+                List<InvoicePayment> quotation = new List<InvoicePayment>();
                 quotation = _ar.GetQuotationDetails(ddlQuotation.SelectedValue);
                 _ar.ReceiptID = _ar.AddAdvanceReceipt(_ar, quotation);
 
@@ -260,8 +271,8 @@ namespace LIMS
                     voucher.BankClearingAccountID = Convert.ToInt32(hdAccountID.Value);// Convert.ToInt32(ddlAccount.SelectedValue);
                     voucher.PaymentMode = radPaymentMode.SelectedItem.ToString();
                     VoucherID = _gl.SaveVoucher(voucher);
-                    _ar.VoucherID = VoucherID;
-                    _ar.UpdateVoucherID(_ar); // Update VoucherID in Receipts
+                    _ar.VoucherID = VoucherID;                    
+                    _ar.UpdateVoucherIDCustomerAdvance(_ar); // Update VoucherID in CustomerAdvance
                 }
                 if (radPaymentMode.SelectedItem.ToString() == "CHEQUE")
                 {
@@ -311,8 +322,76 @@ namespace LIMS
                     log.Amount = Convert.ToDecimal(bnk.Amount);
                     _gl.LogAccountActivity(log);
                 }
+                _ar.UpdateQuotationPayment(Convert.ToInt32(ddlQuotation.SelectedValue), Convert.ToDecimal(txtAdvanceAmount.Text));
+                _ar.UpdateProformaPayment(Convert.ToInt32(ddlProformaInvoice.SelectedValue), Convert.ToDecimal(txtAdvanceAmount.Text));
+                LoadAdvanceReceipts();
+                Clear();
             }
-            Clear();
+            
+        }
+
+        protected void ddlProformaInvoice_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            decimal totalAmount = 0; decimal AmountPaid = 0;
+
+            if (ddlProformaInvoice.SelectedIndex != 0)
+            {
+                DataTable dt = _ar.GetProformaInvoice(Convert.ToInt32(ddlProformaInvoice.SelectedValue));
+                if (dt.Rows.Count > 0)
+                {
+                    totalAmount = Convert.ToDecimal(dt.Rows[0]["GrandTotal"].ToString());
+                    AmountPaid = Convert.ToDecimal(dt.Rows[0]["DownPayment"].ToString());
+                    _ar.arVar.PayerName = ddlCustomers.SelectedItem.ToString();
+                    _ar.arVar.QuotationNumber = ddlQuotation.SelectedItem.ToString();
+                    txtReference.Text = "Adv Received — " + _ar.arVar.PayerName + " - " + _ar.arVar.QuotationNumber + " - " + ddlProformaInvoice.SelectedItem.ToString();
+                }
+            }
+
+            //hdInvoiceNumber.Value = InvoiceNo;
+            hdAmountPaid.Value = AmountPaid.ToString();
+            txtAmountPaid.Text = AmountPaid.ToString();
+            txtAmount.Text = totalAmount.ToString();
+            txtAdvanceAmount.Text = (totalAmount-AmountPaid).ToString();
+            LoadAdvanceReceipts();
+        }
+        private void LoadAdvanceReceipts()
+        {
+            int customerId = 0;
+            int quotationId = 0;
+            int proformaInvoiceId = 0;
+
+            if (ddlCustomers.SelectedIndex > 0)
+                customerId = Convert.ToInt32(ddlCustomers.SelectedValue);
+
+            if (ddlQuotation.SelectedIndex > 0)
+                quotationId = Convert.ToInt32(ddlQuotation.SelectedValue);
+
+            if (ddlProformaInvoice.SelectedIndex > 0)
+                proformaInvoiceId =
+                    Convert.ToInt32(ddlProformaInvoice.SelectedValue);
+
+            string query = @"
+                        SELECT * FROM dbo.CustomerAdvance CA
+                        inner join VoucherMaster v on v.VoucherID = CA.VoucherID
+                        inner join ProformaInvoiceMaster p on p.ProformaInvoiceID = CA.ProformaInvoiceID
+                        left join Invoices i on i.InvoiceID = CA.InvoiceID
+                        WHERE CA.CustomerID = @CustomerID
+                          AND (@QuotationID = 0 OR CA.QuotationID = @QuotationID)
+                          AND (@ProformaInvoiceID = 0
+                               OR CA.ProformaInvoiceID = @ProformaInvoiceID)
+                        ORDER BY CA.AdvanceID DESC;";
+
+            SqlParameter[] parameters =
+            {
+        new SqlParameter("@CustomerID", customerId),
+        new SqlParameter("@QuotationID", quotationId),
+        new SqlParameter("@ProformaInvoiceID", proformaInvoiceId)
+    };
+
+            DataTable dt = DbHelper.ExecuteQuery(query, parameters);
+
+            gvAdvanceReceipts.DataSource = dt;
+            gvAdvanceReceipts.DataBind();
         }
     }
 }
