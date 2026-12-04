@@ -42,13 +42,15 @@ namespace LIMS
                 return;
             }
 
-            if (!IsPostBack && Request.QueryString["ID"] != null)
-                LoadData(ToInt(Request.QueryString["ID"]));
+            //if (!IsPostBack && Request.QueryString["ID"] != null)
+              //  LoadData(ToInt(Request.QueryString["ID"]));
+            if (!IsPostBack && Request.QueryString["ApplicationId"] != null)
+                LoadData(ToInt(Request.QueryString["ApplicationId"]));
         }
 
         private int RequestID
         {
-            get { return ToInt(Request.QueryString["ID"]); }
+            get { return ToInt(Request.QueryString["ApplicationId"]); }
         }
 
         private void LoadData(int requestID)

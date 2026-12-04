@@ -60,13 +60,13 @@ namespace LIMS
         protected global::System.Web.UI.WebControls.DropDownList ddlPO;
 
         /// <summary>
-        /// btnViewPO control.
+        /// btnAddPO control.
         /// </summary>
         /// <remarks>
         /// Auto-generated field.
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
-        protected global::System.Web.UI.WebControls.LinkButton btnViewPO;
+        protected global::System.Web.UI.WebControls.LinkButton btnAddPO;
 
         /// <summary>
         /// txtAmount control.
@@ -76,6 +76,15 @@ namespace LIMS
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::System.Web.UI.WebControls.TextBox txtAmount;
+
+        /// <summary>
+        /// gvSelectedPO control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.GridView gvSelectedPO;
 
         /// <summary>
         /// ddlPaymentTerms control.

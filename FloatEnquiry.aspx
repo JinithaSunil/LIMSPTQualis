@@ -250,6 +250,7 @@
                                         <asp:ListItem Text="25" Value="25" />
                                         <asp:ListItem Text="50" Value="50" />
                                         <asp:ListItem Text="100" Value="100" />
+                                        <asp:ListItem Text="500" Value="500" />
                                     </asp:DropDownList>
 
                                     <span>records</span>

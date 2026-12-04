@@ -4623,3 +4623,37 @@ StackTrace:    at System.Web.Compilation.AssemblyBuilder.Compile()
    at System.Web.HttpApplication.ExecuteStep(IExecutionStep step, Boolean& completedSynchronously)
 InnerException: None
 --------------------------------------------------
+Error ID: 36278e79-62e4-4770-8eb9-40aa8831b9a8
+Date: 2026-12-03 11:43:51
+URL: http://localhost:41413/AccountsReceivable.aspx
+User: elan.susanti@qualis-indonesia.com
+File: 
+Line Number: 0
+Error: Exception of type 'System.Web.HttpUnhandledException' was thrown.
+Exception Type: System.Web.HttpUnhandledException
+StackTrace:    at System.Web.UI.Page.HandleError(Exception e)
+   at System.Web.UI.Page.<ProcessRequestMainAsync>d__523.MoveNext()
+--- End of stack trace from previous location where exception was thrown ---
+   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()
+   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)
+   at System.Web.Util.WithinCancellableCallbackTaskAwaitable.WithinCancellableCallbackTaskAwaiter.GetResult()
+   at System.Web.UI.Page.<ProcessRequestAsync>d__515.MoveNext()
+--- End of stack trace from previous location where exception was thrown ---
+   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()
+   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)
+   at System.Web.UI.Page.<ProcessRequestAsync>d__554.MoveNext()
+--- End of stack trace from previous location where exception was thrown ---
+   at System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw()
+   at System.Runtime.CompilerServices.TaskAwaiter.HandleNonSuccessAndDebuggerNotification(Task task)
+   at System.Web.TaskAsyncHelper.EndTask(IAsyncResult ar)
+   at ASP.accountsreceivable_aspx.EndProcessRequest(IAsyncResult ar) in c:\Users\JUPITER3\AppData\Local\Temp\Temporary ASP.NET Files\vs\17c02d5e\1336ec9d\App_Web_accountsreceivable.aspx.cdcab7d2.wmpzj9ue.0.cs:line 0
+   at System.Web.HttpApplication.CallHandlerExecutionStep.System.Web.HttpApplication.IExecutionStep.Execute()
+   at System.Web.HttpApplication.<>c__DisplayClass285_0.<ExecuteStepImpl>b__0()
+   at System.Web.HttpApplication.ExecuteStepImpl(IExecutionStep step)
+   at System.Web.HttpApplication.ExecuteStep(IExecutionStep step, Boolean& completedSynchronously)
+InnerException: System.NullReferenceException: Object reference not set to an instance of an object.
+   at LIMS.AccountsReceivable.btnReceipt_Click(Object sender, EventArgs e) in D:\Projects\LIMSPTQualis\AccountsReceivable.aspx.cs:line 303
+   at System.Web.UI.WebControls.Button.OnClick(EventArgs e)
+   at System.Web.UI.WebControls.Button.RaisePostBackEvent(String eventArgument)
+   at System.Web.UI.Page.<ProcessRequestMainAsync>d__523.MoveNext()
+--------------------------------------------------

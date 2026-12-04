@@ -20,7 +20,7 @@ namespace LIMS
 
         private const string TemplateFile = "~/InputFiles/DocumentEvaluationTemplate.docx";
         private const string EvalFolder = "~/LSPRODocEval/";
-        private const string BackupFolder = "~/LSPRO_Documnets_backup/";
+        private const string BackupFolder = "~/LSPRO_Documents_backup/";
 
         private DataTable Docs
         {
@@ -68,8 +68,11 @@ namespace LIMS
 
             if (!IsPostBack)
             {
-                if (Request.QueryString["ID"] != null)
-                    hfRequestID.Value = ToInt(Request.QueryString["ID"]).ToString();
+                //if (Request.QueryString["ID"] != null)
+                //  hfRequestID.Value = ToInt(Request.QueryString["ID"]).ToString();
+                if (Request.QueryString["ApplicationId"] != null)
+                    hfRequestID.Value = ToInt(Request.QueryString["ApplicationId"]).ToString();
+
 
                 ddlDocument.DataSource = objBLL.GetDocuments();
                 ddlDocument.DataTextField = "DocumentName";

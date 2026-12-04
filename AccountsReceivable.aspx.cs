@@ -71,6 +71,7 @@ namespace LIMS
 
         protected void ddlCustomers_SelectedIndexChanged(object sender, EventArgs e)
         {
+            Clear();
             getInvoiceList();
         }
         protected void getInvoiceList()
@@ -179,15 +180,58 @@ namespace LIMS
 
                 _ar.InvoiceARID = _ar.AddInvoice(_ar);
 
-                Clear();
+                if (_ar.InvoiceARID !="")
+                {
+                    Clear();
+                    ddlCustomers.SelectedIndex = 0;
+                }
             }
 
             LoadInvoices();
         }
-        protected void Clear()
+        private void Clear()
         {
-            ddlCustomers.ClearSelection();
+            // Clear customer
+            
+            ddlCustomers.BackColor = Color.Empty;
+
+            // Clear currency
+            if (ddlCurrency.Items.Count > 0)
+                ddlCurrency.SelectedIndex = 0;
+
+            // Clear amount
             txtAmount.Text = "";
+
+            // Clear dates
+            txtInvoiceDate.Text = "";
+            txtDueDate.Text = "";
+
+            // Clear hidden fields
+            hdInvoiceNumber.Value = "";
+            hdAmountPaid.Value = "";
+
+            // Clear selected invoice checkboxes
+            foreach (RepeaterItem item in rptInvoice.Items)
+            {
+                CheckBox chk = (CheckBox)item.FindControl("chkInvoice");
+
+                if (chk != null)
+                    chk.Checked = false;
+            }
+
+            // Clear selected invoice grid
+            gvSelectedInvoices.DataSource = null;
+            gvSelectedInvoices.DataBind();
+
+            // Reset totals
+            ViewState["TotalInvoice"] = 0m;
+            ViewState["TotalPaid"] = 0m;
+            ViewState["TotalBalance"] = 0m;
+
+
+            // Clear invoice list
+            rptInvoice.DataSource = null;
+            rptInvoice.DataBind();
         }
         protected void radFilter_SelectedIndexChanged(object sender, EventArgs e)
         {
@@ -341,48 +385,87 @@ namespace LIMS
         protected void chkInvoice_CheckedChanged(object sender, EventArgs e)
         {
             decimal totalAmount = 0;
-            string invoiceNo = "";
             decimal amountPaid = 0;
+            string invoiceNo = "";
+
+            DataTable dtSelected = new DataTable();
+
+            dtSelected.Columns.Add("InvoiceID", typeof(int));
+            dtSelected.Columns.Add("InvoiceNumber", typeof(string));
+            dtSelected.Columns.Add("InvoiceDate", typeof(DateTime));
+            dtSelected.Columns.Add("TotalAmount", typeof(decimal));
+            dtSelected.Columns.Add("AmountPaid", typeof(decimal));
+            dtSelected.Columns.Add("Balance", typeof(decimal));
 
             foreach (RepeaterItem item in rptInvoice.Items)
             {
                 CheckBox chk = (CheckBox)item.FindControl("chkInvoice");
                 HiddenField hf = (HiddenField)item.FindControl("hfInvoiceID");
+                HiddenField hfInvoiceNumber = (HiddenField)item.FindControl("hfInvoiceNumber");
 
                 if (chk != null && chk.Checked && hf != null)
                 {
-                    string invoiceID = hf.Value;
+                    int invoiceID = Convert.ToInt32(hf.Value);
 
-                    // Get invoice number
-                    string text = "";
-
-                    if (item.FindControl("lnkInvoice") is HyperLink lnk)
-                    {
-                        text = lnk.Text;
-                    }
-
-                    DataTable dt = _ar.GetInvoiceDetails(Convert.ToInt32(invoiceID));
+                    DataTable dt = _ar.GetInvoiceDetails(invoiceID);
 
                     if (dt.Rows.Count > 0)
                     {
-                        invoiceNo += text + ",";
+                        DataRow dr = dt.Rows[0];
 
-                        totalAmount += Convert.ToDecimal(dt.Rows[0]["TotalAmount"]);
+                        decimal invoiceAmount =
+                            Convert.ToDecimal(dr["TotalAmount"]);
 
-                        amountPaid += Convert.ToDecimal(dt.Rows[0]["AmountPaid"]);
+                        decimal paid =
+                            Convert.ToDecimal(dr["AmountPaid"]);
+
+                        decimal balance = invoiceAmount - paid;
+
+                        string invoiceNumber =
+                            hfInvoiceNumber != null ? hfInvoiceNumber.Value : "";
+
+                        DataRow newRow = dtSelected.NewRow();
+
+                        newRow["InvoiceID"] = invoiceID;
+                        newRow["InvoiceNumber"] = invoiceNumber;
+                        newRow["InvoiceDate"] = Convert.ToDateTime(dr["InvoiceDate"]);
+                        newRow["TotalAmount"] = invoiceAmount;
+                        newRow["AmountPaid"] = paid;
+                        newRow["Balance"] = balance;
+
+                        dtSelected.Rows.Add(newRow);
+
+                        totalAmount += invoiceAmount;
+                        amountPaid += paid;
+
+                        invoiceNo += invoiceNumber + ",";
                     }
                 }
             }
 
-            if (invoiceNo.Length > 0)
-            {
-                invoiceNo = invoiceNo.TrimEnd(',');
-            }
+            // Calculate final totals
+            decimal totalInvoice = totalAmount;
+            decimal totalPaid = amountPaid;
+            decimal totalBalance = totalInvoice - totalPaid;
 
-            hdInvoiceNumber.Value = invoiceNo;
-            hdAmountPaid.Value = amountPaid.ToString("0.00");
-            txtAmount.Text = totalAmount.ToString("0.00");
+            // Update hidden fields
+            hdInvoiceNumber.Value = invoiceNo.TrimEnd(',');
+            hdAmountPaid.Value = totalPaid.ToString("0.00");
+
+            // Update amount textbox
+            txtAmount.Text = totalInvoice.ToString("0.00");
+
+            // Store totals for GridView footer
+            ViewState["TotalInvoice"] = totalInvoice;
+            ViewState["TotalPaid"] = totalPaid;
+            ViewState["TotalBalance"] = totalBalance;
+
+            // Bind selected invoices
+            gvSelectedInvoices.DataSource = dtSelected;
+            gvSelectedInvoices.DataBind();
+
         }
+
 
         protected void gvQuotation_RowCommand(object sender, GridViewCommandEventArgs e)
         {
@@ -395,6 +478,34 @@ namespace LIMS
                 int RevisionCount = Convert.ToInt32(gvQuotation.DataKeys[rowIndex].Values["RevisionCount"]);
                 string url = "InvoiceGenerate.aspx?ID=" + quotationMasterID + "&c=" + RevisionCount.ToString();
                 Response.Redirect(url);
+            }
+        }
+
+        protected void gvSelectedInvoices_RowDataBound(
+     object sender, GridViewRowEventArgs e)
+        {
+            if (e.Row.RowType == DataControlRowType.Footer)
+            {
+                e.Row.Cells[2].Text = "TOTAL";
+
+                e.Row.Cells[3].Text = ViewState["TotalInvoice"] != null
+                    ? Convert.ToDecimal(ViewState["TotalInvoice"]).ToString("N2")
+                    : "0.00";
+
+                e.Row.Cells[4].Text = ViewState["TotalPaid"] != null
+                    ? Convert.ToDecimal(ViewState["TotalPaid"]).ToString("N2")
+                    : "0.00";
+
+                e.Row.Cells[5].Text = ViewState["TotalBalance"] != null
+                    ? Convert.ToDecimal(ViewState["TotalBalance"]).ToString("N2")
+                    : "0.00";
+
+                // Right-align amount columns
+                e.Row.Cells[3].HorizontalAlign = HorizontalAlign.Right;
+                e.Row.Cells[4].HorizontalAlign = HorizontalAlign.Right;
+                e.Row.Cells[5].HorizontalAlign = HorizontalAlign.Right;
+
+                e.Row.Font.Bold = true;
             }
         }
     }

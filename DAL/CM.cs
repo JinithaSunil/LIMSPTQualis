@@ -28377,6 +28377,81 @@ DROP TABLE #Hierarchy;
             dt = GetDataUsingQuery(sQuery);
             return dt;
         }
+        public DataTable GetLSProApplicationsPaged(int? applicationStatusID, string searchText, DateTime? fromDate, DateTime? toDate, int pageIndex, int pageSize, out int totalRecords)
+        {
+            totalRecords = 0;
+            DataTable dt = new DataTable();
+
+            using (SqlConnection con = new SqlConnection(cs))
+            {
+                string query = @";WITH Filtered AS
+                          (SELECT a.*, a.RequestStatusId AS ApplicationStatusID, a.RequestID AS ApplicationID, s.StatusName,
+                                  COUNT(*) OVER() AS TotalRecords, ROW_NUMBER() OVER (ORDER BY a.CreatedOn DESC, a.RequestID DESC) AS RowNum
+                             FROM LSPRO_ApplicationRequest a
+                            INNER JOIN CustomerInquiry c ON c.InquiryID = a.InquiryID
+                            INNER JOIN Status_certification s ON s.StatusCertificationId = a.RequestStatusId
+                            INNER JOIN CompanyDetails cd ON cd.CustomerMasterId = a.CustomerMasterId
+                            WHERE 1 = 1";
+
+                if (applicationStatusID.HasValue)
+                    query += " AND a.RequestStatusId = @RequestStatusId";
+
+                // Application Number OR Status Name
+                if (!string.IsNullOrWhiteSpace(searchText))
+                {
+                    query += @" AND (a.RequestNumber LIKE @SearchText OR s.StatusName LIKE @SearchText)";
+                }
+
+                // From Date
+                if (fromDate.HasValue)
+                    query += " AND a.CreatedOn >= @FromDate";
+
+                // To Date
+                if (toDate.HasValue)
+                    query += " AND a.CreatedOn < DATEADD(DAY, 1, @ToDate)";
+
+                query += @")SELECT * FROM Filtered WHERE RowNum BETWEEN (@PageIndex * @PageSize) + 1 AND (@PageIndex + 1) * @PageSize ORDER BY RowNum;";
+
+                using (SqlCommand cmd = new SqlCommand(query, con))
+                {
+                    if (applicationStatusID.HasValue)
+                    {
+                        cmd.Parameters.Add("@RequestStatusId", SqlDbType.Int).Value = applicationStatusID.Value;
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(searchText))
+                    {
+                        cmd.Parameters.Add("@SearchText", SqlDbType.NVarChar, 200).Value = "%" + searchText.Trim() + "%";
+                    }
+
+                    if (fromDate.HasValue)
+                    {
+                        cmd.Parameters.Add("@FromDate", SqlDbType.DateTime).Value = fromDate.Value.Date;
+                    }
+
+                    if (toDate.HasValue)
+                    {
+                        cmd.Parameters.Add("@ToDate", SqlDbType.DateTime).Value = toDate.Value.Date;
+                    }
+
+                    cmd.Parameters.Add("@PageIndex", SqlDbType.Int).Value = pageIndex;
+                    cmd.Parameters.Add("@PageSize", SqlDbType.Int).Value = pageSize;
+                    con.Open();
+                    using (SqlDataAdapter da = new SqlDataAdapter(cmd))
+                    {
+                        da.Fill(dt);
+                    }
+                }
+            }
+
+            if (dt.Rows.Count > 0)
+            {
+                totalRecords = Convert.ToInt32(dt.Rows[0]["TotalRecords"]);
+            }
+            return dt;
+        }
+
+
     }
 
 }

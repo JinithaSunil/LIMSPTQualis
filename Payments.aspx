@@ -88,6 +88,28 @@
                         </div>
                     </div>
                     <div class="row">
+                         <div class="col-sm-6">
+                       <h4> Payment Adjustment</h4>
+                             <small>Example: PPh withholding tax deducted from supplier payment</small>
+                             </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-sm-3">
+                            <b>Adjustment COA</b>
+                        </div>
+                        <div class="col-sm-3">
+                            <b>Adjustment Amount</b>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-sm-3">
+                            <asp:DropDownList ID="ddlAdjustmentCOA" runat="server" CssClass="form-control"></asp:DropDownList>
+                        </div>
+                        <div class="col-sm-3">
+                            <asp:TextBox ID="txtAdjustmentAmount" runat="server" CssClass="form-control"></asp:TextBox>
+                        </div>
+                    </div>
+                    <div class="row">
                         <div class="col-sm-6">
                             <b>Payment Mode</b>
                             <table>

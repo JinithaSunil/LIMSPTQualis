@@ -104,6 +104,7 @@
                                         <asp:Repeater ID="rptInvoice" runat="server">
                                             <ItemTemplate>
                                                 <div class="invoice-item">
+
                                                     <asp:CheckBox
                                                         ID="chkInvoice"
                                                         runat="server"
@@ -116,12 +117,16 @@
                                                         runat="server"
                                                         Value='<%# Eval("InvoiceID") %>' />
 
+                                                    <asp:HiddenField
+                                                        ID="hfInvoiceNumber"
+                                                        runat="server"
+                                                        Value='<%# Eval("InvoiceNumber") %>' />
 
                                                     <a href='<%# "GenerateInvoice.aspx?ID=" + Eval("InvoiceID") %>'
                                                         target="_blank"
                                                         class="invoice-link">
                                                         <%# Eval("InvoiceNumber") %>
-                    </a>
+                                                    </a>
                                                 </div>
                                             </ItemTemplate>
                                         </asp:Repeater>
@@ -149,6 +154,57 @@
                                     </div>
                                 </div>
                             </div>
+                            <br />
+                            <div class="row">
+                                    <div class="col-9">
+
+                                        <asp:GridView ID="gvSelectedInvoices" runat="server"
+                                            AutoGenerateColumns="False"
+                                            ShowFooter="True" OnRowDataBound="gvSelectedInvoices_RowDataBound"
+                                            CssClass="table table-bordered table-striped">
+
+                                            <Columns>
+
+                                                <asp:TemplateField HeaderText="Sl.No">
+                                                    <ItemTemplate>
+                                                        <%# Container.DataItemIndex + 1 %>
+                                                    </ItemTemplate>
+                                                </asp:TemplateField>
+
+                                                <asp:BoundField DataField="InvoiceNumber"
+                                                    HeaderText="Invoice Number" />
+
+                                                <asp:BoundField DataField="InvoiceDate"
+                                                    HeaderText="Invoice Date"
+                                                    DataFormatString="{0:dd-MM-yyyy}" />
+
+                                                <asp:BoundField DataField="TotalAmount"
+                                                    HeaderText="Invoice Amount"
+                                                    DataFormatString="{0:N2}"
+                                                    ItemStyle-HorizontalAlign="Right" />
+
+                                                <asp:TemplateField HeaderText="Paid Amount" ItemStyle-HorizontalAlign="Right" FooterStyle-HorizontalAlign="Right">
+                                                    <ItemTemplate>
+                                                        <%# Eval("AmountPaid", "{0:N2}") %>
+                                                    </ItemTemplate>
+                                                    <FooterTemplate>
+                                                        <b>Total:</b>
+                                                    </FooterTemplate>
+                                                </asp:TemplateField>
+
+                                                <asp:TemplateField HeaderText="Balance" ItemStyle-HorizontalAlign="Right">
+                                                    <ItemTemplate>
+                                                        <%# Convert.ToDecimal(Eval("TotalAmount")) -
+                                                        Convert.ToDecimal(Eval("AmountPaid")) %>
+                                                    </ItemTemplate>
+                                                </asp:TemplateField>
+
+                                            </Columns>
+
+                                        </asp:GridView>
+                                        </div>
+                                </div>
+                                    </div>
                             <br />
                             <div class="row">
                                 <div class="col-sm-3">
@@ -234,7 +290,7 @@
                             </asp:GridView>
                             <asp:HiddenField ID="hdInvoiceID" runat="server" />
                             <asp:HiddenField ID="hdAmountPaid" runat="server" />
-                            <asp:Button ID="btnReceipt" runat="server" Text="Receive Payment" CssClass="btn btn-primary" OnClick="btnReceipt_Click" />
+                            <%--<asp:Button ID="btnReceipt" runat="server" Text="Receive Payment" CssClass="btn btn-primary" OnClick="btnReceipt_Click" />--%>
                             <asp:GridView ID="gvQuotation" runat="server"
                                 DataKeyNames="QuotationMasterID,RevisionCount" class="table table-bordered table-striped table-hover js-basic-example dataTable" AllowSorting="true" OnSorting="gvInvoices_Sorting"
                                 AutoGenerateColumns="false" OnRowCommand="gvQuotation_RowCommand">

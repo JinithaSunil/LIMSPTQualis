@@ -3,7 +3,6 @@
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
     <style>
         /* Payment Requisition checkbox */
-
     </style>
     <script type="text/javascript">     
 
@@ -14,44 +13,44 @@
 
             document.querySelectorAll(
         '#<%= gvPaymentRequisitions.ClientID %> .debit-lines-container'
-    ).forEach(function (container) {
+            ).forEach(function (container) {
 
-        var rowDebit = 0;
-        var rowCredit = 0;
+                var rowDebit = 0;
+                var rowCredit = 0;
 
-        container.querySelectorAll('.debit-line-amount')
-            .forEach(function (txt) {
-                rowDebit += parseFloat(txt.value) || 0;
+                container.querySelectorAll('.debit-line-amount')
+                    .forEach(function (txt) {
+                        rowDebit += parseFloat(txt.value) || 0;
+                    });
+
+                container.querySelectorAll('.credit-line-amount')
+                    .forEach(function (txt) {
+                        rowCredit += parseFloat(txt.value) || 0;
+                    });
+
+                var debitFooter =
+                    container.querySelector('.debit-row-total');
+
+                var creditFooter =
+                    container.querySelector('.credit-row-total');
+
+                if (debitFooter)
+                    debitFooter.textContent = rowDebit.toFixed(2);
+
+                if (creditFooter)
+                    creditFooter.textContent = rowCredit.toFixed(2);
+
+                totalDebit += rowDebit;
+                totalCredit += rowCredit;
             });
 
-        container.querySelectorAll('.credit-line-amount')
-            .forEach(function (txt) {
-                rowCredit += parseFloat(txt.value) || 0;
-            });
-
-        var debitFooter =
-            container.querySelector('.debit-row-total');
-
-        var creditFooter =
-            container.querySelector('.credit-row-total');
-
-        if (debitFooter)
-            debitFooter.textContent = rowDebit.toFixed(2);
-
-        if (creditFooter)
-            creditFooter.textContent = rowCredit.toFixed(2);
-
-        totalDebit += rowDebit;
-        totalCredit += rowCredit;
-    });
-
-    document.getElementById(
+            document.getElementById(
         '<%= txtTotalDebit.ClientID %>'
-    ).value = totalDebit.toFixed(2);
+            ).value = totalDebit.toFixed(2);
 
-    document.getElementById(
+            document.getElementById(
         '<%= txtTotalCredit.ClientID %>'
-    ).value = totalCredit.toFixed(2);
+            ).value = totalCredit.toFixed(2);
         }
 
         document.addEventListener('DOMContentLoaded', function () {
@@ -260,6 +259,27 @@
                                     <asp:Button ID="btnAdd" runat="server" Text="+" OnClick="btnAdd_Click" CssClass="btn btn-primary" />
                                     <asp:Button ID="btnAddAll" runat="server" Text="+ All" OnClick="btnAddAll_Click" CssClass="btn btn-primary" Enabled="false" />
                                     <asp:Button ID="btnClear" runat="server" Text="X" OnClick="btnClear_Click" CssClass="btn btn-primary" />
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-sm-6 card-header subheader">
+                                    <h5>Adjustment Entry</h5>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-sm-3">
+                                    <b>Adjustment COA</b>
+                                </div>
+                                <div class="col-sm-3">
+                                    <b>Adjustment Amount</b>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-sm-3">
+                                    <asp:DropDownList ID="ddlAdjustmentCOA" runat="server" CssClass="form-control"></asp:DropDownList>
+                                </div>
+                                <div class="col-sm-3">
+                                    <asp:TextBox ID="txtAdjustmentAmount" runat="server" CssClass="form-control"></asp:TextBox>
                                 </div>
                             </div>
                             <div class="row">

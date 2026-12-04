@@ -49,12 +49,12 @@
                                                         </asp:DropDownList>
                                                     </td>
                                                     <td>
-                                                        <asp:LinkButton ID="btnViewPO" runat="server"
+                                                        <asp:LinkButton ID="btnAddPO" runat="server"
                                                             CssClass="btn btn-outline-primary ml-2"
-                                                            OnClick="btnViewPO_Click"
+                                                            OnClick="btnAddPO_Click"
                                                             CausesValidation="false">
-                                                           <i class="fa fa-eye"></i>
-                                                       </asp:LinkButton>
+                                                            <i class="fa fa-plus"></i> Add PO
+                                                        </asp:LinkButton>
                                                     </td>
                                                 </tr>
                                             </table>
@@ -69,6 +69,36 @@
                                         </div>
                                     </div>
 
+                                </div>
+                                <div class="row">
+                                    <asp:GridView ID="gvSelectedPO" runat="server"
+                                        AutoGenerateColumns="False"
+                                        ShowFooter="True"
+                                        CssClass="table table-bordered table-striped"
+                                        OnRowDataBound="gvSelectedPO_RowDataBound">
+
+                                        <Columns>
+
+                                            <asp:TemplateField HeaderText="Sl.No">
+                                                <ItemTemplate>
+                                                    <%# Container.DataItemIndex + 1 %>
+                                                </ItemTemplate>
+                                            </asp:TemplateField>
+
+                                            <asp:BoundField DataField="PONumber"
+                                                HeaderText="PO Number" />
+
+                                            <asp:BoundField DataField="PODate"
+                                                HeaderText="PO Date"
+                                                DataFormatString="{0:dd-MM-yyyy}" />
+
+                                            <asp:BoundField DataField="TotalAmount"
+                                                HeaderText="PO Amount"
+                                                DataFormatString="{0:N2}"
+                                                ItemStyle-HorizontalAlign="Right" />
+
+                                        </Columns>
+                                    </asp:GridView>
                                 </div>
                                 <div class="row">
                                     <div class="col-sm-2">

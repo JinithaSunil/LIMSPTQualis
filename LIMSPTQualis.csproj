@@ -691,6 +691,7 @@
     <Content Include="LEDRecordsUpload.aspx" />
     <Content Include="LSPro_ApplicationEntry.aspx" />
     <Content Include="LSPro_ApplicationList.aspx" />
+    <Content Include="LSPRO_ApplicationListShow.aspx" />
     <Content Include="LSPRO_ApplicationRequestForm.aspx" />
     <Content Include="LSPro_ApplicationVerification.aspx" />
     <Content Include="LSPro_AttendanceList.aspx" />
@@ -8517,6 +8518,13 @@
     </Compile>
     <Compile Include="LSPro_ApplicationList.aspx.designer.cs">
       <DependentUpon>LSPro_ApplicationList.aspx</DependentUpon>
+    </Compile>
+    <Compile Include="LSPRO_ApplicationListShow.aspx.cs">
+      <DependentUpon>LSPRO_ApplicationListShow.aspx</DependentUpon>
+      <SubType>ASPXCodeBehind</SubType>
+    </Compile>
+    <Compile Include="LSPRO_ApplicationListShow.aspx.designer.cs">
+      <DependentUpon>LSPRO_ApplicationListShow.aspx</DependentUpon>
     </Compile>
     <Compile Include="LSPRO_ApplicationRequestForm.aspx.cs">
       <DependentUpon>LSPRO_ApplicationRequestForm.aspx</DependentUpon>

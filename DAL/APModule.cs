@@ -840,8 +840,8 @@ namespace LIMS.DAL
                                 decimal discountAmount =
                                     Convert.ToDecimal(grnRow["DiscountAmount"]);
 
-                                decimal netAmount =
-                                    Convert.ToDecimal(grnRow["amount"]);
+                                decimal netAmount = Convert.ToDecimal(grnRow["amount"]);
+                                decimal taxableAmount = netAmount;
 
                                 decimal discount =
                                     Convert.ToDecimal(grnRow["discount"]);
@@ -857,24 +857,26 @@ namespace LIMS.DAL
                                 AllocationID,
                                 PODetailsID,
                                 ItemID,
-                                Quantity,
+                                GRNQty,
                                 Rate,
                                 Discount,
                                 GrossAmount,
                                 DiscountAmount,
-                                NetAmount
+                                NetAmount,
+                                TaxableAmount
                             )
                             VALUES
                             (
                                 @AllocationID,
                                 @PODetailsID,
                                 @ItemID,
-                                @Quantity,
+                                @GRNQty,
                                 @Rate,
                                 @Discount,
                                 @GrossAmount,
                                 @DiscountAmount,
-                                @NetAmount
+                                @NetAmount,
+                                @TaxableAmount
                             )";
 
                                 using (SqlCommand cmd = new SqlCommand(
@@ -890,12 +892,13 @@ namespace LIMS.DAL
                                     cmd.Parameters.AddWithValue("@ItemID",
                                         grnRow["ItemID"]);
 
-                                    cmd.Parameters.AddWithValue("@Quantity", qty);
+                                    cmd.Parameters.AddWithValue("@GRNQty", qty);
                                     cmd.Parameters.AddWithValue("@Rate", rate);
                                     cmd.Parameters.AddWithValue("@Discount", discount);
                                     cmd.Parameters.AddWithValue("@GrossAmount", grossAmount);
                                     cmd.Parameters.AddWithValue("@DiscountAmount", discountAmount);
                                     cmd.Parameters.AddWithValue("@NetAmount", netAmount);
+                                    cmd.Parameters.AddWithValue("@TaxableAmount", taxableAmount);
 
                                     cmd.ExecuteNonQuery();
                                 }

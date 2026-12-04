@@ -313,6 +313,7 @@ namespace LIMS
                 Session.Remove("DT");
 
                 Clear();
+                ddlVendors.ClearSelection();
 
                 LoadInvoices();
 
@@ -341,18 +342,33 @@ namespace LIMS
         }
         protected void Clear()
         {
-            ddlVendors.ClearSelection();
+            // Clear Vendor and PO selection
+            
             ddlPO.ClearSelection();
 
+            // Clear invoice fields
             txtAmount.Text = "";
             txtVendorTaxInvoiceNumber.Text = "";
             txtInvoiceNumber.Text = "";
             txtInvoiceDate.Text = "";
             txtDueDate.Text = "";
 
+            // Clear selected PO data
+            ViewState["SelectedPO"] = null;
+            ViewState["TotalPOAmount"] = 0m;
+
+            gvSelectedPO.DataSource = null;
+            gvSelectedPO.DataBind();
+
+            // Clear GRN session data
             Session.Remove("DT");
+
             gvGRN.DataSource = null;
             gvGRN.DataBind();
+
+            // Clear selected GRN if applicable
+            if (ddlGRN.Items.Count > 0)
+                ddlGRN.ClearSelection();
         }
         protected void getVendorDetails(string VendorID)
         {
@@ -555,9 +571,10 @@ namespace LIMS
                 else
                 {
                     dtSession = (DataTable)Session["DT"];
-                    bool grnExists = dtSession.AsEnumerable()
-                       .Any(r => r.Field<string>("InwardID") == ddlGRN.SelectedItem.ToString());
+                    int selectedGRNID = Convert.ToInt32(ddlGRN.SelectedValue);
 
+                    bool grnExists = dtSession.AsEnumerable()
+                        .Any(r => r.Field<int>("InwardID") == selectedGRNID);
                     if (!grnExists)
                     {
                         foreach (DataRow row in dt.Rows)
@@ -662,8 +679,16 @@ namespace LIMS
 
         protected void ddlVendors_SelectedIndexChanged(object sender, EventArgs e)
         {
-            if ((ddlVendors.SelectedIndex != 0)&& (ddlVendors.SelectedIndex != -1))
+            // Retain selected vendor
+            string selectedVendor = ddlVendors.SelectedItem.Text;
+
+            // Clear everything else
+            Clear();
+
+            // Restore selected vendor
+            if (ddlVendors.Items.FindByText(selectedVendor) != null)
             {
+                ddlVendors.Items.FindByText(selectedVendor).Selected = true;
                 getVendorDetails(ddlVendors.SelectedValue);
                 getPOList(ddlVendors.SelectedValue);
             }            
@@ -672,18 +697,91 @@ namespace LIMS
         {
             return _cm.ToAnyCurrency("IDR", value);
         }
-        protected void btnViewPO_Click(object sender, EventArgs e)
+        protected void btnAddPO_Click(object sender, EventArgs e)
         {
             if (ddlPO.SelectedIndex <= 0)
                 return;
 
-            int poID = Convert.ToInt32(ddlPO.SelectedValue);
+            string poID = ddlPO.SelectedValue;
 
-            string url = ResolveUrl("~/GeneratePO.aspx?POID=" + poID);
+            DataTable dtSelectedPO = ViewState["SelectedPO"] as DataTable;
 
-            ScriptManager.RegisterStartupScript(
-                this, GetType(), "ViewPO",
-                "window.open('" + url + "', '_blank');", true);
+            if (dtSelectedPO == null)
+            {
+                dtSelectedPO = new DataTable();
+
+                dtSelectedPO.Columns.Add("POID", typeof(int));
+                dtSelectedPO.Columns.Add("PONumber", typeof(string));
+                dtSelectedPO.Columns.Add("PODate", typeof(DateTime));
+                dtSelectedPO.Columns.Add("TotalAmount", typeof(decimal));
+                dtSelectedPO.Columns.Add("Quantity", typeof(decimal));
+                dtSelectedPO.Columns.Add("Discount", typeof(decimal));
+            }
+
+            bool exists = dtSelectedPO.AsEnumerable()
+                            .Any(r => Convert.ToString(r["POID"]) == poID);
+
+            if (exists)
+            {
+                BindSelectedPO(dtSelectedPO);
+                return;
+            }
+
+            // Replace this with your existing PO details retrieval method
+            DataTable dt = _cm.GetPODetails(poID);
+
+            if (dt.Rows.Count > 0)
+            {
+                DataRow dr = dt.Rows[0];
+
+                DataRow newRow = dtSelectedPO.NewRow();
+
+                newRow["POID"] = poID;
+                newRow["PONumber"] = dr["PONumber"];
+                newRow["PODate"] = Convert.ToDateTime(dr["PODate"]);
+                newRow["TotalAmount"] = Convert.ToDecimal(dr["TotalAmount"]);
+                newRow["Quantity"] = Convert.ToDecimal(dr["Quantity"]);
+                newRow["Discount"] = Convert.ToDecimal(dr["Discount"]);
+
+                dtSelectedPO.Rows.Add(newRow);
+            }
+
+            ViewState["SelectedPO"] = dtSelectedPO;
+
+            BindSelectedPO(dtSelectedPO);
+        }
+        private void BindSelectedPO(DataTable dt)
+        {
+            decimal totalAmount = 0;
+
+            if (dt != null && dt.Rows.Count > 0)
+            {
+                totalAmount = Convert.ToDecimal(
+                    dt.Compute("SUM(TotalAmount)", ""));
+            }
+
+            ViewState["TotalPOAmount"] = totalAmount;
+
+            gvSelectedPO.DataSource = dt;
+            gvSelectedPO.DataBind();
+
+            txtAmount.Text = totalAmount.ToString("0.00");
+        }
+        protected void gvSelectedPO_RowDataBound(
+    object sender, GridViewRowEventArgs e)
+        {
+            if (e.Row.RowType == DataControlRowType.Footer)
+            {
+                e.Row.Cells[1].Text = "TOTAL";
+
+                e.Row.Cells[3].Text =
+                    Convert.ToDecimal(ViewState["TotalPOAmount"] ?? 0)
+                        .ToString("N2");
+
+                e.Row.Cells[3].HorizontalAlign = HorizontalAlign.Right;
+
+                e.Row.Font.Bold = true;
+            }
         }
         protected void btnViewGRN_Click(object sender, EventArgs e)
         {

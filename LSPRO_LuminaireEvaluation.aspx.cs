@@ -47,7 +47,8 @@ namespace LIMS
             if (!IsPostBack)
             {
                 // ID in the address is the request id
-                hfRequestID.Value = ToInt(Request.QueryString["ID"]).ToString();
+                //  hfRequestID.Value = ToInt(Request.QueryString["ID"]).ToString();
+                hfRequestID.Value = ToInt(Request.QueryString["ApplicationId"]).ToString();
                 Activities = CreateTable();
                 LoadData(ToInt(hfRequestID.Value));
             }

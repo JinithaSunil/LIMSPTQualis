@@ -60,6 +60,15 @@ namespace LIMS
         protected global::System.Web.UI.WebControls.TextBox txtAmount;
 
         /// <summary>
+        /// gvSelectedInvoices control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.GridView gvSelectedInvoices;
+
+        /// <summary>
         /// txtInvoiceDate control.
         /// </summary>
         /// <remarks>
@@ -121,15 +130,6 @@ namespace LIMS
         /// To modify move field declaration from designer file to code-behind file.
         /// </remarks>
         protected global::System.Web.UI.WebControls.HiddenField hdAmountPaid;
-
-        /// <summary>
-        /// btnReceipt control.
-        /// </summary>
-        /// <remarks>
-        /// Auto-generated field.
-        /// To modify move field declaration from designer file to code-behind file.
-        /// </remarks>
-        protected global::System.Web.UI.WebControls.Button btnReceipt;
 
         /// <summary>
         /// gvQuotation control.

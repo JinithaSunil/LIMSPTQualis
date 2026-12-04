@@ -40,8 +40,10 @@ namespace LIMS
                 return;
             }
 
-            if (!IsPostBack && Request.QueryString["ID"] != null)
-                LoadData(ToInt(Request.QueryString["ID"]));
+            //if (!IsPostBack && Request.QueryString["ID"] != null)
+            //    LoadData(ToInt(Request.QueryString["ID"]));
+            if (!IsPostBack && Request.QueryString["ApplicationId"] != null)
+                LoadData(ToInt(Request.QueryString["ApplicationId"]));
         }
 
         private void LoadData(int verificationID)
@@ -74,7 +76,7 @@ namespace LIMS
         }
 
         protected void btnSave_Click(object sender, EventArgs e)
-        {
+       {
             if (!Page.IsValid) return;
 
             try

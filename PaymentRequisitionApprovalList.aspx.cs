@@ -66,31 +66,35 @@ namespace LIMS
                     break;
                 case "22":
                     Role = "IT Manager";
-                    BindGrid(Role, 2);
+                    BindGrid(Role, 3);
                     break;
                 case "23":
                     Role = "QMS Manager";
-                    BindGrid(Role, 2);
+                    BindGrid(Role, 3);
                     break;
                 case "24":
                     Role = "HCGA Manager";
-                    BindGrid(Role, 2);
+                    BindGrid(Role, 3);
                     break;
                 case "25":
                     Role = "Maintenance Manager";
-                    BindGrid(Role, 2);
+                    BindGrid(Role, 3);
                     break;
                 case "26":
                     Role = "Director[Sales Marketing]";
-                    BindGrid(Role, 3);
+                    BindGrid(Role, 4);
                     break;
                 case "27":
                     Role = "Director[Lab]";
-                    BindGrid(Role, 3);
+                    BindGrid(Role, 4);
                     break;
                 case "28":
                     Role = "Director";
-                    BindGrid(Role, 4);
+                    BindGrid(Role, 5);
+                    break;
+                case "32":
+                    Role = "Division Head";
+                    BindGrid(Role, 2);
                     break;
                 default:
                     break;

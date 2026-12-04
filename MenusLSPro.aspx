@@ -1,8 +1,7 @@
 ﻿<%@ Page Title="" Language="C#" MasterPageFile="~/PTQualisMaster.Master" AutoEventWireup="true" CodeBehind="MenusLSPro.aspx.cs" Inherits="LIMS.MenusLSPro" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="head" runat="server">
-    <link rel="stylesheet"
-        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 
     <style>
         body {
@@ -135,8 +134,8 @@
         });
     </script>
 </asp:Content>
+
 <asp:Content ID="Content2" ContentPlaceHolderID="ContentPlaceHolderBody" runat="server">
-    <!-- Basic Examples -->
     <div class="page-wrapper">
         <div class="page-content">
 
@@ -160,23 +159,23 @@
                                             <div class="divider"></div>
 
                                             <div class="grid3">
-                                                <div class="card1"><a href="#" target="_blank"><i class="fa fa-plus"></i>Customer Master</a></div>
-                                                <div class="card1"><a href="#" target="_blank"><i class="fa fa-file-lines"></i>Site Locations</a></div>
-                                                <div class="card1"><a href="#" target="_blank"><i class="fa fa-file-lines"></i>Organization Structure</a></div>
-                                                <div class="card1"><a href="CustomerInquiry.aspx" target="_blank"><i class="fa fa-file"></i>New Enquiry</a></div>
-                                                <div class="card1"><a href="CustomerInquiryView.aspx" target="_blank"><i class="fa fa-file"></i>Enquiries</a></div>
-
+                                                <div class="card1"><a class="menu-link" runat="server" href="#" target="_blank"><i class="fa fa-plus"></i>Customer Master</a></div>
+                                                <div class="card1"><a class="menu-link" runat="server" href="#" target="_blank"><i class="fa fa-file-lines"></i>Site Locations</a></div>
+                                                <div class="card1"><a class="menu-link" runat="server" href="#" target="_blank"><i class="fa fa-file-lines"></i>Organization Structure</a></div>
+                                                <div class="card1"><a class="menu-link" runat="server" href="CustomerInquiry.aspx" target="_blank"><i class="fa fa-file"></i>New Enquiry</a></div>
+                                                <div class="card1"><a class="menu-link" runat="server" href="CustomerInquiryView.aspx" target="_blank"><i class="fa fa-file"></i>Enquiries</a></div>
                                             </div>
                                         </div>
                                         <br />
                                     </div>
                                 </div>
                             </div>
+
                             <div class="row">
                                 <div class="col-md-12">
                                     <div class="card" style="padding: 10px">
                                         <br />
-                                        <!-- Banking & Cash -->
+                                        <!-- APPLICATION -->
                                         <div class="section">
                                             <div class="section-header blue">
                                                 <i class="fa fa-file"></i>
@@ -185,131 +184,170 @@
                                             <div class="divider"></div>
 
                                             <div class="grid3">
-
-                                                <div class="card1"><a href="ApplicationList.aspx?d=LSPro" target="_blank"><i class="fa fa-file"></i>Application List<span id="spnAll" runat="server"></span></a></div>
-                                                <div class="card1"><a href="ApplicationList.aspx?t=16" target="_blank"><i class="fa fa-file"></i>Application Verification<span id="spnVerification" runat="server"></span></a></div>
+                                                <div class="card1">
+                                                    <a class="menu-link" runat="server" href="DocumentEvaluation.aspx" target="_blank">
+                                                        <i class="fa fa-file"></i>List of SNI Application Documents<span id="spnAll" runat="server"></span>
+                                                    </a>
+                                                </div>
+                                                <div class="card1">
+                                                    <a class="menu-link" runat="server" href="LSPRO_Sample_ApplicationVerification.aspx" target="_blank">
+                                                        <i class="fa fa-file"></i>Application Verification<span id="spnVerification" runat="server"></span>
+                                                    </a>
+                                                </div>
+                                               
                                             </div>
                                         </div>
                                         <br />
                                     </div>
                                 </div>
                             </div>
+
                             <div class="row">
                                 <div class="col-md-12">
                                     <div class="card" style="padding: 10px">
                                         <br />
-                                        <!-- Invoicing & Sales -->
+                                        <!-- PREPARATION SPK -->
                                         <div class="section">
                                             <div class="section-header">
                                                 <i class="fa fa-file-invoice"></i>
-                                                <span>AUDIT PLAN</span>
+                                                <span>2. PREPARATION SPK</span>
                                             </div>
                                             <div class="divider"></div>
 
                                             <div class="grid3">
-                                                <div class="card1"><a href="ApplicationList.aspx?t=19" target="_blank"><i class="fa fa-check"></i>Auditor Team Assignment<span id="spnS1AuditPlan" runat="server"></span></a></div>
-                                                <div class="card1"><a href="ApplicationList.aspx?t=20" target="_blank"><i class="fa fa-check"></i>Prepare SPK<span id="spnS1Register" runat="server"></span></a></div>
-                                                <div class="card1"><a href="ApplicationList.aspx?t=21" target="_blank"><i class="fa fa-check"></i>Prepare Audit Plan<span id="spnS1Declaration" runat="server"></span></a></div>
+                                                <div class="card1">
+                                                    <a class="menu-link" runat="server" href="LSPro_PreparationSPK.aspx" target="_blank">
+                                                        <i class="fa fa-check"></i>Preparation SPK
+                                                        <span id="LSProPreparationSPK" runat="server"></span>
+                                                    </a>
+                                                </div>
+                                                <div class="card1">
+                                                    <a class="menu-link" runat="server" href="#" target="_blank">
+                                                        <i class="fa fa-check"></i>Preparation PP
+                                                        <span id="LSProPreparationPP" runat="server"></span>
+                                                    </a>
+                                                </div>
                                             </div>
                                         </div>
                                         <br />
                                     </div>
                                 </div>
                             </div>
+
                             <div class="row">
                                 <div class="col-md-12">
                                     <div class="card" style="padding: 10px">
                                         <br />
-                                        <!-- Purchase & Inventory -->
+                                        <!-- AUDIT / SAMPLE COLLECTION -->
                                         <div class="section">
                                             <div class="section-header">
                                                 <i class="fa fa-box"></i>
-                                                <span>AUDIT</span>
+                                                <span>3. AUDIT / SAMPLE COLLECTION</span>
                                             </div>
                                             <div class="divider"></div>
 
                                             <div class="grid3">
-                                                <div class="card1"><a href="LSSM_S2_AuditAssignment.aspx?t=24" target="_blank"><i class="fa fa-check"></i>Audit / Factory Assessment <span id="spnS2AuditAssignment" runat="server"></span></a></div>
-                                                <div class="card1"><a href="LSSM_S2_AuditPlan.aspx?t=25" target="_blank"><i class="fa fa-check"></i>Audit Findings <span id="spnS2AuditPlan" runat="server"></span></a></div>
-                                                <div class="card1"><a href="LSSM_S2_AttendanceRegister.aspx?t=26" target="_blank"><i class="fa fa-check"></i>Corrective Action <span id="spnS2Register" runat="server"></span></a></div>
-
+                                                <div class="card1">
+                                                    <a class="menu-link" runat="server" href="LSPro_AuditPlan.aspx" target="_blank">
+                                                        <i class="fa fa-check"></i>Audit Plan
+                                                        <span id="LSProAuditPlan" runat="server"></span>
+                                                    </a>
+                                                </div>
+                                                <div class="card1">
+                                                    <a class="menu-link" runat="server" href="LSPro_AttendanceList.aspx" target="_blank">
+                                                        <i class="fa fa-check"></i>Audit Attendance List
+                                                        <span id="LSProAttendanceList" runat="server"></span>
+                                                    </a>
+                                                </div>
+                                                <div class="card1">
+                                                    <a class="menu-link" runat="server" href="LSPro_NonConformityReport.aspx" target="_blank">
+                                                        <i class="fa fa-check"></i>Non-Conformity Report
+                                                        <span id="LSProNonConformityReport" runat="server"></span>
+                                                    </a>
+                                                </div>
+                                                <div class="card1">
+                                                    <a class="menu-link" runat="server" href="LSPro_SamplingPlan.aspx" target="_blank">
+                                                        <i class="fa fa-check"></i>Sampling Plan
+                                                        <span id="LSProSamplingPlan" runat="server"></span>
+                                                    </a>
+                                                </div>
+                                                <div class="card1">
+                                                    <a class="menu-link" runat="server" href="LSPRO_SamplingReport.aspx" target="_blank">
+                                                        <i class="fa fa-check"></i>Sampling Report
+                                                        <span id="LSPROSamplingReport" runat="server"></span>
+                                                    </a>
+                                                </div>
+                                                <div class="card1">
+                                                    <a class="menu-link" runat="server" href="LSPro_SummaryReport.aspx" target="_blank">
+                                                        <i class="fa fa-check"></i>Summary Report
+                                                        <span id="LSProSummaryReport" runat="server"></span>
+                                                    </a>
+                                                </div>
                                             </div>
                                         </div>
                                         <br />
                                     </div>
                                 </div>
                             </div>
+
                             <div class="row">
                                 <div class="col-md-12">
                                     <div class="card" style="padding: 10px">
                                         <br />
-                                        <!-- Reports -->
+                                        <!-- PANEL REVIEW -->
                                         <div class="section">
                                             <div class="section-header teal">
                                                 <i class="fa fa-chart-column"></i>
                                                 <span>PANEL REVIEW</span>
                                             </div>
                                             <div class="divider"></div>
-
                                             <div class="grid4">
-                                                <div class="card1"><a href="LSSM_PanelAssignment.aspx" target="_blank"><i class="fa fa-check"></i>Panel Review</a></div>
-                                                <div class="card1"><a href="LSSM_PanelMeeting.aspx" target="_blank"><i class="fa fa-check"></i>Panel Decision</a></div>
+
+
+                                                <div class="card1"><a class="menu-link" runat="server" href="LSPRO_PanelTeamEvaluation.aspx" target="_blank"><i class="fa fa-check"></i>Panel Meeting</a></div>                                                                                               
+                                                <div class="card1"><a class="menu-link" runat="server" href="LSPRO_MeetingAttendance.aspx" target="_blank"><i class="fa fa-check"></i>Meeting attendance list</a></div>
+                                                <div class="card1"><a class="menu-link" runat="server" href="LSPRO_PanelTeamMinutes.aspx" target="_blank"><i class="fa fa-check"></i>Panel Team Minutes</a></div>
+                                                <div class="card1"><a class="menu-link" runat="server" href="PanelInvitation.aspx" target="_blank"><i class="fa fa-check"></i>Panel Invitation </a></div>
+                                                <div class="card1"><a class="menu-link" runat="server" href="LSPRO_LuminaireEvaluation.aspx" target="_blank"><i class="fa fa-check"></i> Evaluation of Product</a></div>
+                                                 <div class="card1"><a class="menu-link" runat="server" href="PanelTeamAssignmentLetter.aspx" target="_blank"><i class="fa fa-check"></i>Panel Assignment</a></div>
+                                               
                                             </div>
                                         </div>
                                         <br />
                                     </div>
                                 </div>
                             </div>
+
                             <div class="row">
                                 <div class="col-md-12">
                                     <div class="card" style="padding: 10px">
                                         <br />
-                                        <!-- Reports -->
+                                        <!-- CERTIFICATE -->
                                         <div class="section">
                                             <div class="section-header teal">
                                                 <i class="fa fa-chart-column"></i>
-                                                <span>CERTIFICATION REGISTRATION & ISSUANCE</span>
+                                                <span>CERTIFICATE</span>
                                             </div>
                                             <div class="divider"></div>
 
                                             <div class="grid4">
-                                                <div class="card1"><a href="LSSM_IMSCertificate.aspx" target="_blank"><i class="fa fa-check"></i>Certificate Registration</a></div>
-                                                <div class="card1"><a href="LSSM_IMSCertificate.aspx" target="_blank"><i class="fa fa-check"></i>Certificate Issuance</a></div>
-                                                <div class="card1"><a href="LSSM_IMSCertificate.aspx" target="_blank"><i class="fa fa-check"></i>Sb License Agreement</a></div>
-                                                <div class="card1"><a href="LSSM_IMSCertificate.aspx" target="_blank"><i class="fa fa-check"></i>SPPT SNI</a></div>
-
+                                                <div class="card1">
+                                                    <a class="menu-link" runat="server" href="LSPRO_Certificate.aspx" target="_blank">
+                                                        <i class="fa fa-check"></i>PRODUCT CERTIFICATE
+                                                    </a>
+                                                </div>
+                                                <%--<div class="card1"><a class="menu-link" runat="server" href="LSSM_IMSCertificate.aspx" target="_blank"><i class="fa fa-check"></i>IMS Certificate</a></div>--%>
                                             </div>
                                         </div>
                                         <br />
                                     </div>
                                 </div>
                             </div>
-                            <div class="row">
-                                <div class="col-md-12">
-                                    <div class="card" style="padding: 10px">
-                                        <br />
-                                        <!-- Reports -->
-                                        <div class="section">
-                                            <div class="section-header teal">
-                                                <i class="fa fa-chart-column"></i>
-                                                <span>CERTIFICATE MONITORING</span>
-                                            </div>
-                                            <div class="divider"></div>
 
-                                            <div class="grid4">
-                                                <div class="card1"><a href="LSSM_IMSCertificate.aspx" target="_blank"><i class="fa fa-check"></i>Surveillance Audit</a></div>
-                                                <div class="card1"><a href="LSSM_IMSCertificate.aspx" target="_blank"><i class="fa fa-check"></i>Type Addition</a></div>
-                                                <div class="card1"><a href="LSSM_IMSCertificate.aspx" target="_blank"><i class="fa fa-check"></i>Certificate Monitoring & Follow-up</a></div>
-
-                                            </div>
-                                        </div>
-                                        <br />
-                                    </div>
-                                </div>
-                            </div>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
+    </div>
 </asp:Content>

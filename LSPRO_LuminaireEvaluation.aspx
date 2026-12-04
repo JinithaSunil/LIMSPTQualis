@@ -6,7 +6,7 @@
     <div class="container-fluid">
         <div class="panel panel-primary">
             <div class="panel-heading">
-                <h4>Evaluation of Luminaire Testing (TSQ-LSP-QAF-174)</h4>
+                <h4>Evaluation of Luminaire Testing</h4>
             </div>
             <div class="panel-body">
                 <asp:HiddenField ID="hfRequestID" runat="server" />

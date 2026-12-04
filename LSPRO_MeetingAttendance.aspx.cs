@@ -41,7 +41,9 @@ namespace LIMS
 
             if (!IsPostBack)
             {
-                hfRequestID.Value = ToInt(Request.QueryString["ID"]).ToString();
+                //    hfRequestID.Value = ToInt(Request.QueryString["ID"]).ToString();
+                hfRequestID.Value = ToInt(Request.QueryString["ApplicationId"]).ToString();
+
                 Attendees = CreateTable();
                 LoadData(ToInt(hfRequestID.Value));
             }

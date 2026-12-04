@@ -75,6 +75,7 @@ namespace LIMS
         {
             gvPayments.DataSource = _ap.GetPayments(ddlPayeeType.SelectedItem.Text);
             gvPayments.DataBind();
+            ddlPayeeType.Enabled = false;
         }
         private void LoadDrAccounts()
         {
@@ -123,6 +124,7 @@ namespace LIMS
             BindPayee();
             ddlPayee.ClearSelection();
             ddlPayee.Items.FindByText(_ap.apVar.PayeeName).Selected = true;
+            ddlPayee.Enabled = false;
             hdPayeeID.Value = ddlPayee.SelectedValue;
             ddlCOA.ClearSelection();
             txtDate.Text = DateTime.Now.ToString("yyyy-MM-dd");

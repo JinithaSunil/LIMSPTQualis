@@ -6,7 +6,7 @@
     <div class="container-fluid">
         <div class="panel panel-primary">
             <div class="panel-heading">
-                <h4>Panel Team Assignment Letter (TSQ-LSP-QAF-199)</h4>
+                <h4>Panel Team Assignment Letter</h4>
             </div>
             <div class="panel-body">
                 <asp:HiddenField ID="hfRequestID" runat="server" />

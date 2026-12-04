@@ -267,6 +267,24 @@ namespace LIMS
         protected global::System.Web.UI.WebControls.TextBox txtBalance;
 
         /// <summary>
+        /// ddlAdjustmentCOA control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.DropDownList ddlAdjustmentCOA;
+
+        /// <summary>
+        /// txtAdjustmentAmount control.
+        /// </summary>
+        /// <remarks>
+        /// Auto-generated field.
+        /// To modify move field declaration from designer file to code-behind file.
+        /// </remarks>
+        protected global::System.Web.UI.WebControls.TextBox txtAdjustmentAmount;
+
+        /// <summary>
         /// radPaymentMode control.
         /// </summary>
         /// <remarks>

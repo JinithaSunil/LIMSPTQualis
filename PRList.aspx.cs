@@ -359,7 +359,7 @@ namespace LIMS
             {
                 gvRequests.Visible = true;
                 gvCompleted.Visible = false;
-                BindPR();
+                BindPendingPR();
             }
             else
             {
